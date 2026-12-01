@@ -4,6 +4,7 @@ import { redirectIfSandboxRowExpired } from "@/lib/judge/redirect-if-expired"
 import { publicNickname } from "@/lib/sharing/identity"
 import AppNav from "@/components/app-nav"
 import { CopiedItemProvider } from "@/lib/copied-item-context"
+import DashboardCachePersister from "@/components/dashboard-cache-persister"
 
 export default async function DashboardLayout({
   children,
@@ -31,6 +32,8 @@ export default async function DashboardLayout({
 
   return (
     <div className="min-h-screen bg-background">
+      {/* First, so the kept cache is restored before the dashboard's queries start. */}
+      <DashboardCachePersister userId={authUser.id} />
       <AppNav name={displayName} sandbox={user?.is_sandbox === true} />
       <CopiedItemProvider>{children}</CopiedItemProvider>
     </div>
