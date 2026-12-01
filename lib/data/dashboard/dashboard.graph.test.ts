@@ -265,6 +265,58 @@ describe("dashboard browse slice: neo4j matches supabase", () => {
     expect(fromSupabase.revision).toMatch(/^\d+$/)
   })
 
+  it("box tree: the SQL function, the two-step read and the graph give the same rows in the same order", async () => {
+    const supabase = world.owner.supabase
+    const viaFunction = await loadSupabaseBoxTree(supabase, world.owner.id)
+    const inTwoSteps = await loadSupabaseBoxTree(supabase, world.owner.id, null, undefined, { rpc: false })
+    const fromGraph = await graph.loadBoxTree(world.owner.id, null)
+    if (viaFunction.status !== "ok" || inTwoSteps.status !== "ok" || fromGraph.status !== "ok") {
+      throw new Error("expected three trees")
+    }
+    // Row for row, column for column: the function prints a box exactly as `select *` does.
+    expect(viaFunction.boxes).toEqual(inTwoSteps.boxes)
+    expect(viaFunction.revision).toBe(inTwoSteps.revision)
+    expect(fromGraph.boxes).toEqual(viaFunction.boxes)
+    expect(viaFunction.boxes).toHaveLength(Object.keys(seeded.boxIds).length)
+
+    // The function is really the one answering: asked directly, it gives the same tree.
+    const direct = await supabase.rpc("dashboard_box_tree", {})
+    expect(direct.error).toBeNull()
+    expect((direct.data as { boxes: unknown[] }).boxes).toEqual(viaFunction.boxes)
+    expect((direct.data as { revision: string }).revision).toBe(viaFunction.revision)
+  })
+
+  it("box tree: the SQL function serves only the caller, and refuses a caller with no user", async () => {
+    // Whatever id the app passes, the function reads the session's owner.
+    const theirs = await supabaseFor(world).loadBoxTree(world.users[1].id, null)
+    const mine = await supabaseFor(world).loadBoxTree(world.owner.id, null)
+    expect(theirs).toEqual(mine)
+    const strangers = await world.users[1].supabase.rpc("dashboard_box_tree", {})
+    expect(((strangers.data as { boxes: { name: string }[] }).boxes ?? []).map((box) => box.name).sort()).toEqual([
+      "Stranger Box",
+      "Stranger Child",
+    ])
+    const refused = await world.service.rpc("dashboard_box_tree", {})
+    expect(refused.error?.code).toBe("28000")
+    // The app then reads in two steps, filtered by the id it was given.
+    const asService = await loadSupabaseBoxTree(world.service, world.owner.id)
+    expect(asService.status === "ok" && asService.boxes).toEqual(mine.status === "ok" && mine.boxes)
+  })
+
+  it("box tree: the SQL function and the two-step read agree on unchanged and too large", async () => {
+    const supabase = world.owner.supabase
+    const first = await loadSupabaseBoxTree(supabase, world.owner.id)
+    if (first.status !== "ok" || !first.revision) throw new Error("expected a tree with a revision")
+    const older = String(Number(first.revision) - 1)
+    for (const options of [{}, { rpc: false }]) {
+      expect(await loadSupabaseBoxTree(supabase, world.owner.id, first.revision, undefined, options)).toEqual({ status: "unchanged" })
+      expect((await loadSupabaseBoxTree(supabase, world.owner.id, older, undefined, options)).status).toBe("ok")
+      const count = Object.keys(seeded.boxIds).length
+      expect(await loadSupabaseBoxTree(supabase, world.owner.id, null, count - 1, options)).toEqual({ status: "too-large" })
+      expect((await loadSupabaseBoxTree(supabase, world.owner.id, null, count, options)).status).toBe("ok")
+    }
+  })
+
   it("box tree: unchanged on the current revision, read again on an older one", async () => {
     for (const store of [graph, supabaseFor(world)]) {
       const first = await store.loadBoxTree(world.owner.id, null)

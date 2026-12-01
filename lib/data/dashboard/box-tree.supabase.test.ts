@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { createFakeSupabase, type FakeRow } from "@/lib/stats/testing/fake-supabase"
 import { createSupabaseDashboard, loadSupabaseBoxTree } from "./supabase"
 
@@ -127,5 +127,78 @@ describe("loadSupabaseBoxTree", () => {
     const root = await createSupabaseDashboard(asClient(client)).loadRoot(OWNER)
     expect(root.boxTree).toBeNull()
     expect(root.boxes).toHaveLength(10)
+  })
+})
+
+describe("loadSupabaseBoxTree through the dashboard_box_tree SQL function", () => {
+  /** The paging world above, plus an `rpc` that answers as told. */
+  function withRpc(answer: { data: unknown; error: unknown }, boxRows: FakeRow[] = boxes(12)) {
+    const fake = world(boxRows)
+    const rpc = vi.fn(async () => answer)
+    return { client: asClient({ ...fake.client, rpc }), rpc, calls: fake.calls }
+  }
+
+  const rows = boxes(3)
+
+  it("asks once, with the cap and the held revision, and reads no table", async () => {
+    const { client, rpc, calls } = withRpc({ data: { revision: "9", boxes: rows }, error: null })
+    const result = await loadSupabaseBoxTree(client, OWNER, "8")
+    expect(result).toEqual({ status: "ok", revision: "9", boxes: rows })
+    expect(rpc).toHaveBeenCalledTimes(1)
+    expect(rpc).toHaveBeenCalledWith("dashboard_box_tree", { p_max_boxes: 5000, p_have_revision: "8" })
+    expect(calls).toHaveLength(0)
+  })
+
+  it("passes on unchanged and too large", async () => {
+    expect(await loadSupabaseBoxTree(withRpc({ data: { unchanged: true }, error: null }).client, OWNER, "9")).toEqual({
+      status: "unchanged",
+    })
+    expect(await loadSupabaseBoxTree(withRpc({ data: { too_large: true }, error: null }).client, OWNER)).toEqual({
+      status: "too-large",
+    })
+  })
+
+  it("keeps the cap within a Postgres integer", async () => {
+    const { client, rpc } = withRpc({ data: { revision: "9", boxes: [] }, error: null })
+    await loadSupabaseBoxTree(client, OWNER, null, Number.MAX_SAFE_INTEGER)
+    expect(rpc).toHaveBeenCalledWith("dashboard_box_tree", { p_max_boxes: 2_000_000_000, p_have_revision: null })
+  })
+
+  it("is an empty tree for an owner with no boxes, and has no revision when the function knows none", async () => {
+    const { client } = withRpc({ data: { revision: null, boxes: [] }, error: null })
+    expect(await loadSupabaseBoxTree(client, OWNER)).toEqual({ status: "ok", revision: null, boxes: [] })
+  })
+
+  it("reads in two steps when the function does not exist yet", async () => {
+    for (const code of ["PGRST202", "42883"]) {
+      const { client, calls } = withRpc({ data: null, error: { code, message: "not found" } })
+      const result = await loadSupabaseBoxTree(client, OWNER)
+      expect(result.status).toBe("ok")
+      if (result.status === "ok") {
+        expect(result.revision).toBe("7")
+        expect(result.boxes).toHaveLength(12)
+      }
+      expect(calls.map((call) => call.table)).toEqual(["users", "boxes"])
+    }
+  })
+
+  it("reads in two steps for a caller the function refuses as having no user", async () => {
+    const { client, calls } = withRpc({ data: null, error: { code: "28000", message: "requires a signed-in user" } })
+    expect((await loadSupabaseBoxTree(client, OWNER)).status).toBe("ok")
+    expect(calls.map((call) => call.table)).toEqual(["users", "boxes"])
+  })
+
+  it("throws on any other failure of the function, without reading in its place", async () => {
+    const { client, calls } = withRpc({ data: null, error: { code: "57014", message: "statement timeout" } })
+    await expect(loadSupabaseBoxTree(client, OWNER)).rejects.toMatchObject({ code: "57014" })
+    expect(calls).toHaveLength(0)
+  })
+
+  it("can be told to skip the function", async () => {
+    const { client, rpc, calls } = withRpc({ data: { revision: "9", boxes: rows }, error: null })
+    const result = await loadSupabaseBoxTree(client, OWNER, null, undefined, { rpc: false })
+    expect(rpc).not.toHaveBeenCalled()
+    expect(result.status === "ok" && result.revision).toBe("7")
+    expect(calls.map((call) => call.table)).toEqual(["users", "boxes"])
   })
 })
