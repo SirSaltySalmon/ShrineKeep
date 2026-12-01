@@ -8,9 +8,11 @@ import {
   type BoxSparklineSeries,
   type BoxSparklinesResponse,
 } from "@/lib/stats/box-sparkline"
+import { snapshotSparklines } from "@/lib/stats/stats-snapshot"
+import { BOX_SPARKLINES_QUERY_KEY } from "@/lib/dashboard/query-keys"
+import { useStatsSnapshot } from "@/lib/hooks/use-stats-snapshot"
 
-/** First element of every sparkline query key, for `invalidateQueries({ queryKey: [BOX_SPARKLINES_QUERY_KEY] })`. */
-export const BOX_SPARKLINES_QUERY_KEY = "box-sparklines"
+export { BOX_SPARKLINES_QUERY_KEY }
 
 export type BoxSparklineMap = Record<string, BoxSparklineSeries>
 
@@ -73,7 +75,12 @@ export async function fetchBoxSparklines(
 }
 
 /**
- * Sparkline series for the box cards on screen, fetched together.
+ * Sparkline series for the box cards on screen.
+ *
+ * They are worked out from the dashboard's shared stats snapshot
+ * (`useStatsSnapshot`), so a grid of other boxes costs no request. Only a
+ * collection too large for a snapshot fetches them together from
+ * `POST /api/boxes/sparklines`, as before.
  *
  * Call it once where the list of boxes is known (the grid), not in each card.
  * Look a card's series up with `sparklines[box.id]`.
@@ -87,9 +94,19 @@ export function useBoxSparklines(
   const ids = useMemo(() => (idsKey ? idsKey.split(",") : []), [idsKey])
   const queryEnabled = enabled && ids.length > 0
 
+  const snapshot = useStatsSnapshot({ enabled: queryEnabled, refreshKey, revalidateKey: idsKey })
+  const fromSnapshot = useMemo(
+    () =>
+      queryEnabled && snapshot.status === "ready" && snapshot.index
+        ? snapshotSparklines(snapshot.index, ids)
+        : null,
+    [queryEnabled, snapshot.status, snapshot.index, ids]
+  )
+
+  const perRequest = queryEnabled && snapshot.status === "fallback"
   const query = useQuery({
     queryKey: [BOX_SPARKLINES_QUERY_KEY, idsKey, refreshKey],
-    enabled: queryEnabled,
+    enabled: perRequest,
     staleTime: 60_000,
     gcTime: 5 * 60_000,
     // The read behind this is heavy and a card without its line is still a card: one retry, not three.
@@ -100,9 +117,11 @@ export function useBoxSparklines(
   })
 
   return {
-    sparklines: query.data ?? NO_SPARKLINES,
-    loading: queryEnabled ? query.isLoading : false,
-    isRefreshing: queryEnabled ? query.isFetching && !query.isLoading : false,
-    isError: queryEnabled ? query.isError : false,
+    sparklines: fromSnapshot ?? (perRequest ? query.data : undefined) ?? NO_SPARKLINES,
+    loading: queryEnabled && (perRequest ? query.isLoading : snapshot.status === "loading"),
+    isRefreshing:
+      queryEnabled &&
+      (perRequest ? query.isFetching && !query.isLoading : snapshot.status === "ready" && snapshot.isFetching),
+    isError: perRequest ? query.isError : false,
   }
 }

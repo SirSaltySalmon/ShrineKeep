@@ -1,6 +1,10 @@
 import type { createSupabaseServerClient } from "@/lib/supabase/server"
 import { getDataBackend } from "@/lib/data/backend"
-import { loadGraphBoxScopeRows, loadGraphRootStatsRows } from "@/lib/data/stats/neo4j"
+import {
+  loadGraphBoxScopeRows,
+  loadGraphRootStatsRows,
+  loadGraphStatsSnapshotRows,
+} from "@/lib/data/stats/neo4j"
 import { isUuid } from "@/lib/data/stats/types"
 import { ensureGraphUser } from "@/lib/graph/ensure-user"
 import {
@@ -12,6 +16,19 @@ import {
   type BoxStatsValueRecord,
   type ItemValueRecord,
 } from "@/lib/stats/box-stats-series"
+import {
+  buildStatsSnapshot,
+  collectSubtreeBoxIds,
+  snapshotEntryCount,
+  snapshotFromRpcRows,
+  STATS_SNAPSHOT_MAX_ENTRIES,
+  STATS_SNAPSHOT_MAX_PAGED_ROWS,
+  STATS_SNAPSHOT_MAX_ROWS,
+  type StatsSnapshot,
+  type StatsSnapshotRpcRows,
+} from "@/lib/stats/stats-snapshot"
+
+export { collectSubtreeBoxIds }
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>
 
@@ -48,14 +65,24 @@ interface Page<T> {
 /** Pass to `select(columns, { count })`: an exact count on the first page only, where it is used. */
 type PageCount = "exact" | undefined
 
+/** A read that would pass its row limit. */
+export class RowLimitError extends Error {
+  constructor(limit: number) {
+    super(`Box stats query is over the ${limit}-row limit`)
+    this.name = "RowLimitError"
+  }
+}
+
 /**
  * Read every row of a query, page by page. The first page reports the exact
  * total, so a server row cap smaller than `PAGE_SIZE` cannot cut the read short
  * unnoticed. Throws on any error rather than returning a partial set, because a
  * series built from half the history is a wrong chart, not a missing one.
+ * Throws `RowLimitError` as soon as the total is known to pass `maxRows`.
  */
 async function fetchAllRows<T>(
-  fetchPage: (from: number, to: number, count: PageCount) => PromiseLike<Page<T>>
+  fetchPage: (from: number, to: number, count: PageCount) => PromiseLike<Page<T>>,
+  maxRows: number = MAX_ROWS_PER_QUERY
 ): Promise<T[]> {
   const rows: T[] = []
   let total: number | null = null
@@ -70,16 +97,14 @@ async function fetchAllRows<T>(
     const page = data ?? []
     for (const row of page) rows.push(row)
     if (from === 0 && typeof count === "number") total = count
-    if (Math.max(total ?? 0, rows.length) > MAX_ROWS_PER_QUERY) {
-      throw new Error(`Box stats query is over the ${MAX_ROWS_PER_QUERY}-row limit`)
-    }
+    if (Math.max(total ?? 0, rows.length) > maxRows) throw new RowLimitError(maxRows)
     if (page.length === 0) break
     if (total !== null ? rows.length >= total : page.length < PAGE_SIZE) break
   }
   return rows
 }
 
-/** Run `load` over `ids` in chunks of `IN_CHUNK`, a few chunks at a time, and flatten. */
+/** Run `load` over `ids` in chunks of `IN_CHUNK`, a few chunks at a time, and flatten. A failed chunk stops the rest from starting. */
 async function loadInChunks<T>(
   ids: readonly string[],
   load: (chunk: string[]) => Promise<T[]>
@@ -91,7 +116,12 @@ async function loadInChunks<T>(
   const worker = async () => {
     while (next < chunks.length) {
       const index = next++
-      results[index] = await load(chunks[index])
+      try {
+        results[index] = await load(chunks[index])
+      } catch (error) {
+        next = chunks.length
+        throw error
+      }
     }
   }
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, chunks.length) }, worker))
@@ -100,42 +130,44 @@ async function loadInChunks<T>(
   return flat
 }
 
-/** `rootId` and every box nested under it, parents before children. Safe against cycles. */
-export function collectSubtreeBoxIds(
-  childrenByParent: ReadonlyMap<string, readonly string[]>,
-  rootId: string
-): string[] {
-  const seen = new Set<string>([rootId])
-  const ordered = [rootId]
-  for (let i = 0; i < ordered.length; i++) {
-    for (const child of childrenByParent.get(ordered[i]) ?? []) {
-      if (seen.has(child)) continue
-      seen.add(child)
-      ordered.push(child)
+/**
+ * Value history of `items`, oldest first within each chunk of items. Reached
+ * only through ids the caller already filtered by user. Throws `RowLimitError`
+ * once more than `maxRows` records have been read in total.
+ */
+async function loadValueRecordRows(
+  supabase: Supabase,
+  items: readonly ItemRow[],
+  maxRows: number = Infinity
+): Promise<BoxStatsValueRecord[]> {
+  let read = 0
+  return loadInChunks<BoxStatsValueRecord>(
+    items.map((item) => item.id),
+    async (chunk) => {
+      const rows = await fetchAllRows<BoxStatsValueRecord>(
+        (from, to, count) =>
+          supabase
+            .from("value_history")
+            .select("item_id, value, recorded_at", { count })
+            .in("item_id", chunk)
+            .order("recorded_at", { ascending: true })
+            .order("id", { ascending: true })
+            .range(from, to),
+        Math.min(MAX_ROWS_PER_QUERY, maxRows)
+      )
+      read += rows.length
+      if (read > maxRows) throw new RowLimitError(maxRows)
+      return rows
     }
-  }
-  return ordered
+  )
 }
 
-/** Value history of `items`, grouped by item. Reached only through ids the caller already filtered by user. */
+/** Value history of `items`, grouped by item. */
 async function loadValueRecords(
   supabase: Supabase,
   items: readonly ItemRow[]
 ): Promise<Map<string, ItemValueRecord[]>> {
-  const records = await loadInChunks<BoxStatsValueRecord>(
-    items.map((item) => item.id),
-    (chunk) =>
-      fetchAllRows<BoxStatsValueRecord>((from, to, count) =>
-        supabase
-          .from("value_history")
-          .select("item_id, value, recorded_at", { count })
-          .in("item_id", chunk)
-          .order("recorded_at", { ascending: true })
-          .order("id", { ascending: true })
-          .range(from, to)
-      )
-  )
-  return groupValueRecordsByItem(records)
+  return groupValueRecordsByItem(await loadValueRecordRows(supabase, items))
 }
 
 export interface LoadBoxStatsSeriesOptions {
@@ -252,8 +284,142 @@ export async function loadBoxStatsSeries(
 }
 
 function assertWithinRowLimit(count: number): void {
-  if (count > MAX_ROWS_PER_QUERY) {
-    throw new Error(`Box stats query is over the ${MAX_ROWS_PER_QUERY}-row limit`)
+  if (count > MAX_ROWS_PER_QUERY) throw new RowLimitError(MAX_ROWS_PER_QUERY)
+}
+
+export interface LoadStatsSnapshotOptions {
+  /** Defaults to today (UTC). */
+  today?: string
+  /**
+   * Most source rows (items plus value records) to build the snapshot from.
+   * Defaults to `STATS_SNAPSHOT_MAX_ROWS`, or `STATS_SNAPSHOT_MAX_PAGED_ROWS`
+   * when the rows have to be paged through PostgREST.
+   */
+  maxRows?: number
+  /** The revision the caller already holds. When it is still current, nothing is read. */
+  haveRevision?: string | null
+  /** Supabase only. False skips the `stats_snapshot` SQL function and pages the rows, as a project without it does. */
+  rpc?: boolean
+}
+
+export type LoadStatsSnapshotResult =
+  | { status: "ok"; snapshot: StatsSnapshot }
+  /** The caller's revision is still current. */
+  | { status: "unchanged" }
+  /** Too much to build or to send; the caller keeps to `loadBoxStatsSeries`. */
+  | { status: "too-large" }
+
+/** PostgREST and Postgres codes for "there is no such function": the migration has not been applied. */
+function isMissingFunction(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code
+  return code === "PGRST202" || code === "42883"
+}
+
+function withinEntryLimit(snapshot: StatsSnapshot): LoadStatsSnapshotResult {
+  return snapshotEntryCount(snapshot) > STATS_SNAPSHOT_MAX_ENTRIES
+    ? { status: "too-large" }
+    : { status: "ok", snapshot }
+}
+
+/** The owner's `sharing_revision`, or null when it cannot be read. Never throws: the revision only saves work. */
+async function loadSupabaseRevision(supabase: Supabase, userId: string): Promise<string | null> {
+  try {
+    const { data, error } = await supabase.from("users").select("sharing_revision").eq("id", userId)
+    const value = error ? null : (data as { sharing_revision?: unknown }[] | null)?.[0]?.sharing_revision
+    return value === null || value === undefined ? null : String(value)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Everything the owner's stats are computed from, in one load: the box tree
+ * and each box's daily value changes (`lib/stats/stats-snapshot.ts`). The
+ * dashboard reads this once and derives the whole collection, each box and
+ * each sparkline from it, instead of asking again for every box.
+ *
+ * Three ways to read it, all giving the same snapshot:
+ * - Supabase: the `stats_snapshot` SQL function groups the changes in the
+ *   database, in one round trip;
+ * - Supabase without that function (migration not applied): the rows are paged
+ *   through PostgREST and folded here, under a much lower row limit;
+ * - Neo4j: one statement streams a row per box and item, folded here.
+ *
+ * `haveRevision` lets a caller that already holds a snapshot ask only whether
+ * it is still current. The check and the read are one statement where the
+ * store allows it, and otherwise the revision is read first, so a write that
+ * lands in between can only make the snapshot look older than it is.
+ *
+ * Owner-only, like `loadBoxStatsSeries`: every read is filtered by `userId`.
+ * Throws when a read fails.
+ */
+export async function loadStatsSnapshot(
+  supabase: Supabase,
+  userId: string,
+  options: LoadStatsSnapshotOptions = {}
+): Promise<LoadStatsSnapshotResult> {
+  const today = options.today ?? statsToday()
+  const have = options.haveRevision ?? null
+
+  if (getDataBackend() === "neo4j") {
+    await ensureGraphUser(userId)
+    const result = await loadGraphStatsSnapshotRows(userId, options.maxRows ?? STATS_SNAPSHOT_MAX_ROWS, have)
+    if (result.status !== "ok") return result
+    const { rows } = result
+    return withinEntryLimit(buildStatsSnapshot(rows.boxes, rows.items, rows.records, today, rows.revision))
+  }
+
+  const rpc = (supabase as unknown as { rpc?: unknown }).rpc
+  if (options.rpc !== false && typeof rpc === "function") {
+    const { data, error } = await (
+      supabase as unknown as {
+        rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }>
+      }
+    ).rpc("stats_snapshot", {
+      p_today: today,
+      p_max_rows: Math.min(options.maxRows ?? STATS_SNAPSHOT_MAX_ROWS, 2_000_000_000),
+      p_have_revision: have,
+    })
+    if (!error) {
+      const answer = (data ?? {}) as Partial<StatsSnapshotRpcRows> & { unchanged?: boolean; too_large?: boolean }
+      if (answer.unchanged) return { status: "unchanged" }
+      if (answer.too_large) return { status: "too-large" }
+      return withinEntryLimit(snapshotFromRpcRows(answer as StatsSnapshotRpcRows, today))
+    }
+    if (!isMissingFunction(error)) throw error
+  }
+
+  const revision = await loadSupabaseRevision(supabase, userId)
+  if (have !== null && revision === have) return { status: "unchanged" }
+
+  const maxRows = options.maxRows ?? STATS_SNAPSHOT_MAX_PAGED_ROWS
+  try {
+    const [tree, items] = await Promise.all([
+      fetchAllRows<BoxTreeRow>((from, to, count) =>
+        supabase
+          .from("boxes")
+          .select("id, parent_box_id", { count })
+          .eq("user_id", userId)
+          .order("id", { ascending: true })
+          .range(from, to)
+      ),
+      fetchAllRows<ItemRow>(
+        (from, to, count) =>
+          supabase
+            .from("items")
+            .select(ITEM_COLUMNS, { count })
+            .eq("user_id", userId)
+            .eq("is_wishlist", false)
+            .order("id", { ascending: true })
+            .range(from, to),
+        Math.min(MAX_ROWS_PER_QUERY, maxRows)
+      ),
+    ])
+    const records = await loadValueRecordRows(supabase, items, maxRows - items.length)
+    return withinEntryLimit(buildStatsSnapshot(tree, items, records, today, revision))
+  } catch (error) {
+    if (error instanceof RowLimitError) return { status: "too-large" }
+    throw error
   }
 }
 
@@ -274,8 +440,9 @@ async function loadGraphBoxStatsSeries(
 
   if (scope === ROOT_STATS_SCOPE) {
     const { items, records } = await loadGraphRootStatsRows(userId)
+    // As on the Supabase path, where the limit is per paged query: the items are one query,
+    // the value history many small ones, so only the items can pass it.
     assertWithinRowLimit(items.length)
-    assertWithinRowLimit(records.length)
     series.set(ROOT_STATS_SCOPE, buildBoxStats(items, groupValueRecordsByItem(records), today))
     return series
   }
@@ -289,7 +456,6 @@ async function loadGraphBoxStatsSeries(
   const rows = await loadGraphBoxScopeRows(userId, candidates)
   assertWithinRowLimit(rows.boxes.length)
   assertWithinRowLimit(rows.items.length)
-  assertWithinRowLimit(rows.records.length)
 
   const owned = new Set<string>(rows.roots)
   const roots = requested.filter((id) => owned.has(id))

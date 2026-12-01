@@ -13,7 +13,8 @@
 - **Writes: Cypher wins the bulk tree operations.** At the large size, deleting a 364-box subtree takes 83 ms against 4,076 ms, pasting one 180 ms against 1,209 ms, moving one 17 ms against 37 ms. Most of the Postgres time is triggers and foreign-key checks, and the delete is dominated by a missing index (see Notes), so part of this gap closes with SQL fixes.
 - **Full-text search: Cypher wins** (45 ms against 165 ms at the large size), against a Postgres query with no full-text index. A GIN index would be the fair comparison and has not been tested.
 - **The app's current path is the slow one, and it breaks at scale.** It is 5 to 20 times slower than best SQL on tree reads because it makes one round trip per tree level (breadcrumbs 32.5 ms against 1.7 ms). At the large size seven app paths fail outright (row cap of 1,000, request URL too long). The visible-tree walk behind public stats takes 9.3 s against 7.4 ms for hand-written SQL.
-- **Stats are not a database problem.** The chart calculation takes 16 to 48 s at the large size whichever store supplies the data.
+- **Stats were a calculation and transport problem, now fixed on both stores (2026-12-01).** The chart calculation used to take 16 to 48 s at the large size whichever store supplied the data. It is now linear (daily changes, whole cents), and the dashboard reads one snapshot of per-box daily changes instead of every item and value record. A whole dashboard visit (open, then open the busiest box) at the medium size went from 7.9 s (Supabase) and 5.3 s (Neo4j) to 0.8 s and 1.0 s; at the small size from 117 ms and 220 ms to 44 ms and 67 ms. Asking again when nothing changed costs 3 to 7 ms on either store. Postgres is slightly ahead, and one direct SQL statement is still the fastest.
+- **Neo4j's slow large reads were the driver, not the server.** One record holding 150,000 collected maps took the JavaScript driver about 41 s to decode after the server had answered in 5 s; the same data as one row per item takes about 2 s. The stats reads now stream rows and return timestamps as numbers. Other Neo4j reads still collect into one row, which is the likely cause of the 3 to 9 times gap on reads returning many rows noted above; they have not been converted or re-measured yet.
 
 **Cloud run on the real data (37 users, 47 boxes, 182 items), measured from a laptop in England:** the Aura instance answered every read path 3.6 to 9.9 times faster than the app's Supabase path (dashboard 15 ms against 70 ms, subtree count 14 ms against 139 ms). This is not the engine. One Aura round trip costs about 14.5 ms from here and one Supabase API round trip about 50 ms: the Supabase project is in `eu-north-1` (Stockholm) behind an API gateway and PostgREST, the Aura instance is closer and reached directly over Bolt. The app path then pays that 50 ms two to five times where Neo4j mode pays 14.5 ms once. A single SQL call through the same Supabase API would still cost about 50 ms from here.
 
@@ -76,7 +77,7 @@ Machine and versions (all on one machine, local Docker; no network between the c
 - 12th Gen Intel(R) Core(TM) i7-12700H, 20 logical cores, 16 GB RAM, Windows_NT 10.0.26300 (the machine that generated this report)
 - Node v24.14.1
 - Postgres `postgres:17`, PostgREST `postgrest/postgrest:v13.0.7`, Neo4j `neo4j:2026.10.2` (bench/docker-compose.yml)
-- Results: s+m+l run at 2026-12-01 03:39 UTC; s run at 2026-12-01 04:52 UTC; m run at 2026-12-01 05:02 UTC; l run at 2026-12-01 05:49 UTC
+- Results: s run at 2026-12-01 04:52 UTC; m run at 2026-12-01 05:02 UTC; l run at 2026-12-01 05:49 UTC; s+m+l run at 2026-12-01 17:05 UTC
 
 ## Local results
 
@@ -171,20 +172,36 @@ Times in milliseconds, p50 / p95. One table per scenario group across scales.
 ### stats
 
 - `stats-box-subtree`: Value-over-time stats of one top-level box and its whole subtree _App path: loadBoxStatsSeries (lib/services/boxes/load-box-stats.ts) pages through PostgREST 1000 rows at a time: the box tree, then the items of the boxes in scope (100 box ids per request), then their value history (100 item ids per request, 4 requests in flight). SQL and Cypher load the same items and value history in one statement. Every contender then runs buildBoxStats (lib/stats/box-stats-s…_
+- `stats-revisit-unchanged`: Asking for the snapshot again when nothing changed _A refocus, a remount or a reload: the browser sends the revision of the snapshot it holds and the server answers 'unchanged' without reading the collection. One round trip on each store: the revision check is the first step of the stats_snapshot function and of the Cypher statement. No SQL contender._
 - `stats-root`: Value-over-time stats of the whole collection (scope "root") _App path: loadBoxStatsSeries (lib/services/boxes/load-box-stats.ts) pages through PostgREST 1000 rows at a time: the box tree, then the items of the boxes in scope (100 box ids per request), then their value history (100 item ids per request, 4 requests in flight). SQL and Cypher load the same items and value history in one statement. Every contender then runs buildBoxStats (lib/stats/box-stats-s…_
 - `stats-sparklines`: Sparklines for every top-level box at once _App path: the dashboard (lib/hooks/use-box-sparklines.ts) posts the top-level box ids in batches of 100 to /api/boxes/sparklines, in parallel; each batch runs loadBoxSparklines, i.e. loadBoxStatsSeries (lib/services/boxes/load-box-stats.ts) pages through PostgREST 1000 rows at a time: the box tree, then the items of the boxes in scope (100 box ids per request), then their value history (100 item …_
+- `stats-visit-per-scope`: Dashboard visit, before the snapshot: every scope read again from the store _A dashboard visit: open the dashboard (whole-collection stats and a sparkline per top-level box), then open the top-level box with the most items (its stats and a sparkline per box directly inside it). Timings include building every series, wherever the app does it. Before the snapshot the app made four reads, two in parallel when the dashboard opens and two when the box does, each loading its sc…_
+- `stats-visit-snapshot`: Dashboard visit, with the snapshot: one read, every scope worked out from it _A dashboard visit: open the dashboard (whole-collection stats and a sparkline per top-level box), then open the top-level box with the most items (its stats and a sparkline per box directly inside it). Timings include building every series, wherever the app does it. With the snapshot the app makes one read (loadStatsSnapshot behind GET /api/boxes/stats-snapshot) that returns the box tree and each…_
+- `stats-visit-snapshot-paged`: Dashboard visit with the snapshot, on a Supabase project without the SQL function _A dashboard visit: open the dashboard (whole-collection stats and a sparkline per top-level box), then open the top-level box with the most items (its stats and a sparkline per box directly inside it). Timings include building every series, wherever the app does it. The same snapshot when the stats_snapshot migration has not been applied: the app pages every item and value record through PostgRES…_
 
 | Scenario | Scale | App today p50 / p95 (ms) | Best SQL p50 / p95 | Cypher p50 / p95 | Cypher vs app | Best SQL vs app | Fastest |
 |---|---|---|---|---|---|---|---|
-| stats-box-subtree | s | 88.66 / 186.69 | 66.73 / 78.31 | 86.68 / 95.77 | 1.0x faster | 1.3x faster | sql |
-| stats-box-subtree | m | 1616.87 / 1666.9 | 1419.03 / 1492.23 | 1689.32 / 1733.31 | 0.96x (slower) | 1.1x faster | sql |
-| stats-box-subtree | l | 17970.07 / 18172.84 | 16384.86 / 16510.49 | 18807.95 / 18881.49 | 0.96x (slower) | 1.1x faster | sql |
-| stats-root | s | 177.11 / 190.12 | 148.69 / 159.53 | 182.46 / 210.39 | 0.97x (slower) | 1.2x faster | sql |
-| stats-root | m | 5270.9 / 5568.52 | 4825.75 / 5135.24 | 5412.25 / 5541.45 | 0.97x (slower) | 1.1x faster | sql |
-| stats-root | l | 47663.35 / 47971.77 | 36413.51 / 36500.37 | 41858.99 / 42724.6 | 1.1x faster | 1.3x faster | sql |
-| stats-sparklines | s | 108.78 / 124.09 | 80.84 / 87.46 | 108.9 / 118.42 | 1.00x (slower) | 1.3x faster | sql |
-| stats-sparklines | m | 3603.82 / 3746.85 | 3408.64 / 3478.16 | 3957.68 / 4058.26 | 0.91x (slower) | 1.1x faster | sql |
-| stats-sparklines | l | 29251.83 / 29569.46 | 27398.56 / 27725.72 | 32462.63 / 32544.95 | 0.90x (slower) | 1.1x faster | sql |
+| stats-box-subtree | s | 33.82 / 38.08 | 12.04 / 15.67 | 31.17 / 37.2 | 1.1x faster | 2.8x faster | sql |
+| stats-box-subtree | m | 331.66 / 413.59 | 133.69 / 150.81 | 507.77 / 600.31 | 0.65x (slower) | 2.5x faster | sql |
+| stats-box-subtree | l | 2314.35 / 2382.23 | 1259.02 / 1263.2 | 3576.01 / 4156.94 | 0.65x (slower) | 1.8x faster | sql |
+| stats-revisit-unchanged | s | 3.92 / 4.65 | n/a | 3.3 / 4.32 | 1.2x faster | n/a | cypher |
+| stats-revisit-unchanged | m | 6.53 / 8.23 | n/a | 2.86 / 3.2 | 2.3x faster | n/a | cypher |
+| stats-revisit-unchanged | l | **ERROR**: no snapshot: too-large | | | | | |
+| stats-root | s | 42.05 / 49.06 | 16.73 / 20.76 | 49.59 / 58.15 | 0.85x (slower) | 2.5x faster | sql |
+| stats-root | m | 1316.91 / 1590.66 | 403.99 / 777.44 | 1079.13 / 1609.33 | 1.2x faster | 3.3x faster | sql |
+| stats-root | l | 17993.71 / 18171.27 | 2192.76 / 2385.18 | 7224.57 / 7236.92 | 2.5x faster | 8.2x faster | sql |
+| stats-sparklines | s | 44.26 / 50.24 | 19.65 / 21.77 | 51.43 / 69.51 | 0.86x (slower) | 2.3x faster | sql |
+| stats-sparklines | m | 836.61 / 925.3 | 363.84 / 451.05 | 1017.16 / 1225.27 | 0.82x (slower) | 2.3x faster | sql |
+| stats-sparklines | l | 4237.01 / 4275.14 | 2862.35 / 2873.85 | 7698.06 / 7960.18 | 0.55x (slower) | 1.5x faster | sql |
+| stats-visit-per-scope | s | 105.85 / 129.3 | n/a | 107.19 / 131.78 | 0.99x (slower) | n/a | app |
+| stats-visit-per-scope | m | 1481.66 / 1842.79 | n/a | 1176.02 / 1420.13 | 1.3x faster | n/a | cypher |
+| stats-visit-per-scope | l | 22951.55 / 23469.19 | n/a | 14951.65 / 15390.99 | 1.5x faster | n/a | cypher |
+| stats-visit-snapshot | s | 44.33 / 56.82 | 36.82 / 46.08 | 66.84 / 88.02 | 0.66x (slower) | 1.2x faster | sql |
+| stats-visit-snapshot | m | 779.18 / 2145.3 | 591.23 / 865.16 | 991.82 / 1597.06 | 0.79x (slower) | 1.3x faster | sql |
+| stats-visit-snapshot | l | **FAILS** | 4966.93 / 5555.25 | **FAILS** | n/a | n/a | sql |
+| stats-visit-snapshot-paged | s | 54.96 / 97.94 | n/a | n/a | n/a | n/a | app |
+| stats-visit-snapshot-paged | m | 977.98 / 1251.18 | n/a | n/a | n/a | n/a | app |
+| stats-visit-snapshot-paged | l | **ERROR**: every contender failed | | | | | |
 
 ### tree
 
@@ -290,6 +307,11 @@ Times in milliseconds, p50 / p95. One table per scenario group across scales.
 | items-dashboard-root | l | app | box tree: PostgREST returned 1000 of 6000 rows (row cap 1000) |
 | items-tag-filter-collection | m | app | collection items: PostgREST returned 1000 of 20000 rows (row cap 1000) |
 | items-tag-filter-collection | l | app | collection items: PostgREST returned 1000 of 150000 rows (row cap 1000) |
+| stats-revisit-unchanged | l | (whole scenario: error) | no snapshot: too-large |
+| stats-visit-snapshot | l | app | no snapshot: too-large |
+| stats-visit-snapshot | l | cypher | no snapshot: too-large |
+| stats-visit-snapshot-paged | l | app | no snapshot: too-large |
+| stats-visit-snapshot-paged | l | (whole scenario: error) | every contender failed |
 | tree-delete-subtree | m | app | TypeError: fetch failed |
 | tree-delete-subtree | l | app | Bad Request |
 | tree-descendant-counts | l | app | Error: PostgREST max-rows cut a response at 1000 rows; the app would use the partial answer as complete |
@@ -318,6 +340,8 @@ Where several users were timed on a path, each user's p50 is taken first and the
 
 - Local numbers: Postgres 17, PostgREST and Neo4j 2026.10 Community in Docker on one Windows machine, 2 GB each. Both stores are on the same host, so network distance is excluded on purpose. The cloud section covers that.
 - Stats scenarios ran with 5 iterations at the medium size and 3 at the large size because one call takes seconds; their p95 is not meaningful.
+- At the large size the stats snapshot is refused by design (more than 200,000 daily-change rows to send), so `stats-visit-snapshot` and `stats-revisit-unchanged` show as failing there for the app and Cypher columns. The app then uses the per-scope reads, which is the `stats-visit-per-scope` row. The synthetic data puts every value record on its own day; real collections cluster far more.
+- The stats rows were re-run on 2026-12-01 after the changes above; every other group is from the earlier full run.
 - "Best SQL" runs as a superuser straight to Postgres, without the PostgREST hop the app pays. "App today" includes that hop.
 - The Neo4j queries are first versions written for parity, not tuned. The dashboard and descendant-count queries count per box and could be rewritten.
 - Synthetic data: one large collection per size (1,000 / 20,000 / 150,000 items; box depth 4 / 8 / 12). Real collections are far smaller.
@@ -329,5 +353,5 @@ Where several users were timed on a path, each user's p50 is taken first and the
 - Reads that do not page are cut at 1,000 rows and treated as complete: dashboard descendant counts, the search page's tag filter.
 - `.in()` lists with thousands of ids make the request URL too long: subtree walk, subtree item count, paste.
 - After a large box delete the storage cleanup check fails, is logged and skipped, so the photo files stay.
-- `buildBoxStats` grows with items times distinct days and dominates every stats request.
+- `buildBoxStats` grew with items times distinct days and dominated every stats request. Fixed 2026-12-01: it now works on daily changes in one pass (`lib/stats/stats-aggregate.ts`).
 <!-- NOTES:end -->

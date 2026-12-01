@@ -6,6 +6,9 @@ import type { NextRequest } from "next/server"
 import { loadBoxSparklines } from "@/lib/services/boxes/load-box-sparklines"
 import { parseSparklineRequest, type BoxSparklinesResponse } from "@/lib/stats/box-sparkline"
 
+/** A hard stop: a stats read that runs this long is not going to be charted. */
+export const maxDuration = 30
+
 /**
  * Value and acquisition sparklines for many of the caller's boxes at once, so a
  * grid of box cards costs one request instead of one per card.

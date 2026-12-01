@@ -6,6 +6,9 @@ import type { NextRequest } from "next/server"
 import { loadBoxStatsSeries, ROOT_STATS_SCOPE } from "@/lib/services/boxes/load-box-stats"
 import { filterBoxStatsByDateRange } from "@/lib/stats/box-stats-series"
 
+/** A hard stop: a stats read that runs this long is not going to be charted. */
+export const maxDuration = 30
+
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 /**

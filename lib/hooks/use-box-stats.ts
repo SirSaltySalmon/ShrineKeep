@@ -1,11 +1,17 @@
 "use client"
 
+import { useMemo } from "react"
 import { useQuery } from "@tanstack/react-query"
 import {
   extendAcquisitionToLatestDate,
+  filterBoxStatsByDateRange,
   type AcquisitionPoint,
+  type BoxStatsSeries,
   type ValuePoint,
 } from "@/lib/stats/box-stats-series"
+import { snapshotScopeStats, STATS_SNAPSHOT_ROOT } from "@/lib/stats/stats-snapshot"
+import { useStatsSnapshot } from "@/lib/hooks/use-stats-snapshot"
+import { BOX_STATS_QUERY_KEY } from "@/lib/dashboard/query-keys"
 
 export type { AcquisitionPoint, ValuePoint }
 
@@ -51,15 +57,40 @@ interface BoxStatsResponse {
   totalAcquisition: number
 }
 
+const NO_STATS: BoxStatsSeries = {
+  valueHistory: [],
+  acquisitionHistory: [],
+  currentValue: 0,
+  totalAcquisition: 0,
+}
+
+/**
+ * Stats of one box (`"root"` for the whole collection).
+ *
+ * The figures come from the dashboard's shared stats snapshot
+ * (`useStatsSnapshot`), so another box, or another date range, is worked out
+ * in the browser with no request. Only a collection too large for a snapshot
+ * asks `GET /api/boxes/[boxId]/stats` for each box, as before.
+ */
 export function useBoxStats(
   boxId: string,
   options: UseBoxStatsOptions = {}
 ): UseBoxStatsResult {
   const { enabled = true, refreshKey = 0, fromDate, toDate } = options
   const queryEnabled = enabled && Boolean(boxId)
+  const snapshot = useStatsSnapshot({ enabled: queryEnabled, refreshKey, revalidateKey: boxId })
+  const fromSnapshot = useMemo(() => {
+    if (!queryEnabled || snapshot.status !== "ready" || !snapshot.index) return null
+    // Postgres hands uuids back in lower case; match that so the lookup lines up.
+    const scope = boxId === STATS_SNAPSHOT_ROOT ? STATS_SNAPSHOT_ROOT : boxId.toLowerCase()
+    const stats = snapshotScopeStats(snapshot.index, scope) ?? NO_STATS
+    return filterBoxStatsByDateRange(stats, fromDate, toDate)
+  }, [queryEnabled, snapshot.status, snapshot.index, boxId, fromDate, toDate])
+
+  const perBox = queryEnabled && snapshot.status === "fallback"
   const query = useQuery({
-    queryKey: ["box-stats", boxId, fromDate ?? "", toDate ?? "", refreshKey],
-    enabled: queryEnabled,
+    queryKey: [BOX_STATS_QUERY_KEY, boxId, fromDate ?? "", toDate ?? "", refreshKey],
+    enabled: perBox,
     staleTime: 60_000,
     gcTime: 5 * 60_000,
     // A new range or refresh key is a new query: keep this box's last figures on screen while
@@ -85,10 +116,11 @@ export function useBoxStats(
     },
   })
 
-  const valueHistory = query.data?.valueHistory ?? []
-  const acquisitionHistory = query.data?.acquisitionHistory ?? []
-  const currentValue = query.data?.currentValue ?? 0
-  const totalAcquisition = query.data?.totalAcquisition ?? 0
+  const stats = fromSnapshot ?? (perBox ? query.data : undefined)
+  const valueHistory = stats?.valueHistory ?? []
+  const acquisitionHistory = stats?.acquisitionHistory ?? []
+  const currentValue = stats?.currentValue ?? 0
+  const totalAcquisition = stats?.totalAcquisition ?? 0
 
   const profit = currentValue - totalAcquisition
   const valueChartData: ValueChartPoint[] = valueHistory.map((p) => ({
@@ -108,7 +140,8 @@ export function useBoxStats(
     currentValue,
     totalAcquisition,
     profit,
-    loading: queryEnabled ? query.isLoading : false,
-    isRefreshing: queryEnabled ? query.isFetching && !query.isLoading : false,
+    loading: queryEnabled && (perBox ? query.isLoading : snapshot.status === "loading"),
+    isRefreshing:
+      queryEnabled && (perBox ? query.isFetching && !query.isLoading : snapshot.status === "ready" && snapshot.isFetching),
   }
 }

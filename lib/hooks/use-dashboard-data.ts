@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type { Box, Item, Tag } from "@/lib/types"
 import { normalizeItem, sortTagsByColorThenName } from "@/lib/utils"
 import { getDashboardBrowserReads } from "@/lib/data/dashboard/client"
+import { dashboardKeys, folderScope } from "@/lib/dashboard/query-keys"
 import {
   ROOT_BOX_SCOPE,
   normalizeBox,
@@ -53,17 +54,11 @@ export function useDashboardData({
   const queryClient = useQueryClient()
   const trimmedSearch = searchQuery.trim()
   const queryEnabled = Boolean(userId)
-  const boxesKey = ["dashboard", "boxes", userId, currentBoxId ?? "root"] as const
-  const itemsKey = [
-    "dashboard",
-    "items",
-    userId,
-    currentBoxId ?? "root",
-    trimmedSearch,
-  ] as const
-  const unacquiredKey = ["dashboard", "unacquired", userId, currentBoxId ?? "root"] as const
-  const tagsKey = ["dashboard", "tags", userId] as const
-  const ownerSharingKey = ["dashboard", "owner-sharing", userId] as const
+  const boxesKey = dashboardKeys.boxes(userId, folderScope(currentBoxId))
+  const itemsKey = dashboardKeys.items(userId, folderScope(currentBoxId), trimmedSearch)
+  const unacquiredKey = dashboardKeys.unacquired(userId, folderScope(currentBoxId))
+  const tagsKey = dashboardKeys.tags(userId)
+  const ownerSharingKey = dashboardKeys.ownerSharing(userId)
   // Supabase mode: the direct browser queries. Neo4j mode: `/api/data/dashboard/*` routes.
   const reads = useMemo(() => getDashboardBrowserReads(supabase), [supabase])
   const toScopeId = (boxId: string | null) => boxId ?? ROOT_BOX_SCOPE
@@ -164,14 +159,14 @@ export function useDashboardData({
   const loadBoxes = async (affected: AffectedBoxInput = undefined) => {
     const affectedBoxes = normalizeAffectedBoxes(affected)
     if (affectedBoxes.length === 0) {
-      await queryClient.invalidateQueries({ queryKey: ["dashboard", "boxes", userId] })
+      await queryClient.invalidateQueries({ queryKey: dashboardKeys.boxesOf(userId) })
       return
     }
 
     await Promise.all(
       affectedBoxes.map((boxId) =>
         queryClient.invalidateQueries({
-          queryKey: ["dashboard", "boxes", userId, toScopeId(boxId)],
+          queryKey: dashboardKeys.boxes(userId, toScopeId(boxId)),
         })
       )
     )
@@ -181,8 +176,8 @@ export function useDashboardData({
     const affectedBoxes = normalizeAffectedBoxes(affected)
     if (affectedBoxes.length === 0) {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["dashboard", "items", userId] }),
-        queryClient.invalidateQueries({ queryKey: ["dashboard", "unacquired", userId] }),
+        queryClient.invalidateQueries({ queryKey: dashboardKeys.itemsOf(userId) }),
+        queryClient.invalidateQueries({ queryKey: dashboardKeys.unacquiredOf(userId) }),
       ])
       return
     }
@@ -204,7 +199,7 @@ export function useDashboardData({
             },
           }),
           queryClient.invalidateQueries({
-            queryKey: ["dashboard", "unacquired", userId, scopeId],
+            queryKey: dashboardKeys.unacquired(userId, scopeId),
           }),
         ])
       })
