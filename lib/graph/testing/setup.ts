@@ -1,7 +1,7 @@
 import { afterAll, beforeAll } from "vitest"
 import { closeGraphDriver, getGraphDatabase, getGraphDriver } from "../driver"
 import { applyGraphSchema } from "../schema"
-import { useLocalGraphEnv } from "./env"
+import { pointGraphAtLocalStack } from "./env"
 import { closeLocalPg } from "./world"
 
 /**
@@ -9,7 +9,7 @@ import { closeLocalPg } from "./world"
  * the local stack from `bench/docker-compose.yml`; they never touch the hosted
  * Supabase project or Aura.
  */
-useLocalGraphEnv()
+pointGraphAtLocalStack()
 
 beforeAll(async () => {
   await applyGraphSchema(getGraphDriver(), getGraphDatabase())

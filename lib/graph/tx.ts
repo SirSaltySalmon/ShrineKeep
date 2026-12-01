@@ -37,15 +37,56 @@ export async function rows(tx: GraphTx, cypher: string, params: GraphParams = {}
   return result.records.map((record) => record.toObject() as GraphRow)
 }
 
-/** One read statement in its own transaction. */
-export function readRows(cypher: string, params: GraphParams = {}): Promise<GraphRow[]> {
-  return graphRead((tx) => rows(tx, cypher, params))
+async function autoCommit(mode: "READ" | "WRITE", cypher: string, params: GraphParams): Promise<GraphRow[]> {
+  const driver = getGraphDriver()
+  for (let attempt = 0; ; attempt++) {
+    const session = driver.session({
+      database: getGraphDatabase(),
+      defaultAccessMode: mode === "READ" ? neo4j.session.READ : neo4j.session.WRITE,
+    })
+    try {
+      const result = await session.run(cypher, params)
+      return result.records.map((record) => record.toObject() as GraphRow)
+    } catch (error) {
+      if (attempt >= 2 || !neo4j.isRetryableError(error)) throw error
+      await new Promise((resolve) => setTimeout(resolve, 50 * (attempt + 1)))
+    } finally {
+      await session.close()
+    }
+  }
 }
 
-/** One write statement in its own transaction. */
-export function writeRows(cypher: string, params: GraphParams = {}): Promise<GraphRow[]> {
-  return graphWrite((tx) => rows(tx, cypher, params))
+/**
+ * One read statement, auto-committed: a single network round trip. A managed
+ * transaction (`graphRead`) costs an extra round trip for the commit, which
+ * roughly doubles latency against a remote instance, so prefer this for any
+ * read that fits in one statement.
+ */
+export function readRows(cypher: string, params: GraphParams = {}): Promise<GraphRow[]> {
+  return autoCommit("READ", cypher, params)
 }
+
+/**
+ * One write statement, auto-committed: atomic on its own and a single round
+ * trip. Start it with `LOCK_OWNER` or `LOCK_AND_BUMP_OWNER` so the account
+ * lock is taken inside the same statement. Use `graphWrite` only when the
+ * work needs application logic between statements.
+ */
+export function writeRows(cypher: string, params: GraphParams = {}): Promise<GraphRow[]> {
+  return autoCommit("WRITE", cypher, params)
+}
+
+/**
+ * Prefix for a single-statement write by one account. Takes the write lock on
+ * that account (as `lockOwners` does) and leaves the node bound as `owner`.
+ * Needs the `$userId` parameter. If the user has no node the statement
+ * matches nothing and returns no rows: treat an empty result as "not found".
+ */
+export const LOCK_OWNER = "MATCH (owner:User {id: $userId}) SET owner.lock_nonce = randomUUID() WITH owner"
+
+/** `LOCK_OWNER` plus the `sharing_revision` bump every content change owes. */
+export const LOCK_AND_BUMP_OWNER =
+  "MATCH (owner:User {id: $userId}) SET owner.lock_nonce = randomUUID(), owner.sharing_revision = coalesce(owner.sharing_revision, 0) + 1 WITH owner"
 
 /** The acting user has no `User` node. Call `ensureGraphUser` at the request boundary. */
 export class GraphUserMissingError extends Error {

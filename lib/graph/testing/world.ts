@@ -5,10 +5,10 @@ import { getGraphDatabase, getGraphDriver } from "../driver"
 import { importUsersFromPostgres, wipeGraphUsers } from "../import/import-users"
 import { mapBox, mapItem, mapPhoto, mapTag, mapValuePoint, plainProperties } from "../mappers"
 import { readRows } from "../tx"
-import { LOCAL_STACK, useLocalGraphEnv } from "./env"
+import { LOCAL_STACK, pointGraphAtLocalStack } from "./env"
 import { createLocalSupabase } from "./local-supabase"
 
-useLocalGraphEnv()
+pointGraphAtLocalStack()
 
 let pool: pg.Pool | undefined
 

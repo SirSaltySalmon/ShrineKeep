@@ -10,9 +10,7 @@ import { NEO4J_RPC_HANDLERS } from "./neo4j/registry"
  * the SQL function returns; every other name still goes to Postgres (uploads,
  * the asset registry and other things that stay on Supabase).
  */
-/* eslint-disable @typescript-eslint/no-explicit-any -- mirrors supabase-js, whose rpc() result is untyped */
 export type BackendRpcResult = { data: any; error: any }
-/* eslint-enable @typescript-eslint/no-explicit-any */
 export type BackendRpc = (name: string, args: Record<string, unknown>) => PromiseLike<BackendRpcResult>
 
 type RpcSource = { rpc: (name: string, args: Record<string, unknown>) => PromiseLike<BackendRpcResult> }

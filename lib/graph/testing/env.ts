@@ -16,7 +16,7 @@ export const LOCAL_STACK = {
 } as const
 
 /** Point the graph driver at the local stack. Call before anything imports `lib/graph/driver`. */
-export function useLocalGraphEnv(): void {
+export function pointGraphAtLocalStack(): void {
   process.env.NEO4J_URI = LOCAL_STACK.neo4j.uri
   process.env.NEO4J_USERNAME = LOCAL_STACK.neo4j.username
   process.env.NEO4J_PASSWORD = LOCAL_STACK.neo4j.password
