@@ -1,5 +1,5 @@
 import type { createSupabaseServerClient } from "@/lib/supabase/server"
-import { countCollectionItemsInBoxSubtrees } from "@/lib/api/copy-expand"
+import { supabaseCopySource } from "@/lib/data/copy/supabase"
 import type { SubtreeData } from "./types"
 
 export type SubtreeSupabase = Awaited<ReturnType<typeof createSupabaseServerClient>>
@@ -84,7 +84,8 @@ export function createSupabaseSubtree(supabase: SubtreeSupabase): SubtreeData {
     },
 
     countCollectionItems(userId, rootIds) {
-      return countCollectionItemsInBoxSubtrees(supabase, userId, rootIds)
+      // Straight to the Supabase implementation: the helper in lib/api/copy-expand follows DATA_BACKEND, and this is the Supabase side.
+      return supabaseCopySource(supabase).countCollectionItems(userId, rootIds)
     },
   }
 }
