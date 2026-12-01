@@ -4,13 +4,14 @@ import { BoxMutationError, deleteBoxes } from "./delete-box"
 const { mockRpc, mockRemoveUnreferenced, backend, mockEnsureGraphUser, mockFindReferenced } = vi.hoisted(() => ({
   mockRpc: vi.fn(),
   mockRemoveUnreferenced: vi.fn(),
-  backend: { value: "supabase" as "supabase" | "neo4j" },
+  backend: { value: "supabase" as "supabase" | "neo4j", ownsStorage: true },
   mockEnsureGraphUser: vi.fn(),
   mockFindReferenced: vi.fn(),
 }))
 
 vi.mock("@/lib/data/backend", () => ({
   getDataBackend: () => backend.value,
+  graphMayDeleteStorage: () => backend.ownsStorage,
 }))
 
 // The transport itself is covered by its own tests; here it always reaches the mocked rpc.
@@ -109,7 +110,19 @@ describe("deleteBoxes in neo4j mode", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     backend.value = "neo4j"
+    backend.ownsStorage = true
     mockRemove.mockResolvedValue({ error: null })
+  })
+
+  it("keeps every blob unless the graph owns storage", async () => {
+    backend.ownsStorage = false
+    mockRpc.mockResolvedValue({
+      data: { ok: true, data: { deletedCount: 1, revision: "9", photos: [{ id: "p1", storage_path: "user-1/items/a.jpg", asset_id: null }] } },
+      error: null,
+    })
+    await expect(deleteBoxes(userClient as never, "user-1", ["box-1"], "delete-all")).resolves.toEqual({ deletedCount: 1 })
+    expect(mockFindReferenced).not.toHaveBeenCalled()
+    expect(mockRemove).not.toHaveBeenCalled()
   })
 
   it("ensures the graph user and removes only blobs no remaining graph photo references", async () => {

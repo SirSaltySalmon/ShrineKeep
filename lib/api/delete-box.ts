@@ -1,7 +1,7 @@
 import type { createSupabaseServerClient } from "@/lib/supabase/server"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 import { getBackendRpc } from "@/lib/data/rpc"
-import { getDataBackend } from "@/lib/data/backend"
+import { getDataBackend, graphMayDeleteStorage } from "@/lib/data/backend"
 import { findGraphReferencedStoragePaths } from "@/lib/data/subtree/photo-references"
 import { ensureGraphUser } from "@/lib/graph/ensure-user"
 import { removeUnreferencedUnregisteredStorage, type PhotoStorageRow } from "./photo-storage"
@@ -66,6 +66,8 @@ async function removeUnreferencedGraphStorage(
     )
   )
   if (paths.length === 0) return 0
+  // The graph is a copy: Postgres may still reference these files. Keep them unless the graph owns storage.
+  if (!graphMayDeleteStorage()) return 0
   let stillReferenced: Set<string>
   try {
     stillReferenced = await findGraphReferencedStoragePaths(userId, paths)

@@ -13,6 +13,20 @@ export function getDataBackend(): DataBackend {
   return value === "neo4j" ? "neo4j" : "supabase"
 }
 
+/**
+ * Whether neo4j mode may delete files from Supabase Storage.
+ *
+ * Off by default. The graph is filled by copying from Postgres, so the same
+ * image file is referenced from both stores; deleting it because the graph no
+ * longer needs it would break the photo in supabase mode. Every neo4j-mode
+ * code path that removes storage objects must check this first and skip the
+ * removal when it is false. Set `GRAPH_OWNS_STORAGE=true` only once Postgres
+ * no longer holds the photo rows.
+ */
+export function graphMayDeleteStorage(): boolean {
+  return process.env.GRAPH_OWNS_STORAGE === "true"
+}
+
 /** Browser-side switch. Only `NEXT_PUBLIC_` variables reach the client bundle. */
 export function getClientDataBackend(): DataBackend {
   return process.env.NEXT_PUBLIC_DATA_BACKEND === "neo4j" ? "neo4j" : "supabase"
