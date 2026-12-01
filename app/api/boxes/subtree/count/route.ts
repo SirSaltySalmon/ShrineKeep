@@ -1,7 +1,7 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
-import { countCollectionItemsInBoxSubtrees } from "@/lib/api/copy-expand"
+import { getSubtreeData } from "@/lib/data/subtree"
 
 /**
  * Count collection items in one or more box subtrees (is_wishlist = false only).
@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "rootIds array is required" }, { status: 400 })
     }
 
-    const itemCount = await countCollectionItemsInBoxSubtrees(supabase, user.id, rootIds)
+    const itemCount = await getSubtreeData(supabase).countCollectionItems(user.id, rootIds)
     return NextResponse.json({ itemCount })
   } catch (error: unknown) {
     const message =
