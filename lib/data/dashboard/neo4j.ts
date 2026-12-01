@@ -1,5 +1,6 @@
 import { ITEM_WITH_EMBEDS_RETURN, mapBox, mapItemWithEmbeds, mapTag } from "@/lib/graph/mappers"
 import { readRows, type GraphRow } from "@/lib/graph/tx"
+import { searchRegexes } from "@/lib/data/search/postgrest-ilike"
 import type { BoxRow, DashboardData, FolderBoxes, ItemRow, TagRow } from "./types"
 
 /*
@@ -54,7 +55,10 @@ const CHILD_FOLDER_BOXES = `
     } AS boxes,
     ${TREE_COUNTS}`
 
-const SEARCH_FILTER = `($pattern IS NULL OR i.name =~ $pattern OR i.description =~ $pattern)`
+/** The folder search sends the same unescaped text to PostgREST as the search page does, so it matches the same way: see lib/data/search/postgrest-ilike.ts. */
+const SEARCH_FILTER = `($namePatterns IS NULL
+      OR any(pattern IN $namePatterns WHERE i.name =~ pattern)
+      OR any(pattern IN $descriptionPatterns WHERE i.description =~ pattern))`
 
 const ROOT_ITEMS = `
   MATCH (:User {id: $userId})-[:ROOT_ITEM]->(i:Item {user_id: $userId})
@@ -87,6 +91,9 @@ const BOX_PATH = `
   ORDER BY idx DESC`
 
 /**
+ * Superseded for queries by `searchRegexes` (lib/data/search/postgrest-ilike.ts), which also reproduces how
+ * PostgREST parses the unescaped term; kept for callers and tests that use the simple form.
+ *
  * A PostgreSQL `ILIKE '%term%'` as a Java regex (Neo4j `=~` matches the whole
  * string): `%` (and PostgREST's `*`) is any run, `_` any one character, a
  * backslash escapes the next character, everything else is literal.
@@ -103,6 +110,11 @@ export function ilikeContainsPattern(term: string): string {
     } else out += escapeRegex(ch)
   }
   return `(?siu).*${out}.*`
+}
+
+/** Graph ids are stored lower-case and compared exactly; Postgres compares uuids without regard to case. */
+function lower(id: string): string {
+  return id.toLowerCase()
 }
 
 function escapeRegex(ch: string): string {
@@ -138,21 +150,23 @@ export function createGraphDashboard(): DashboardData {
 
     async listFolderBoxes(userId, parentBoxId) {
       const [row] = parentBoxId
-        ? await readRows(CHILD_FOLDER_BOXES, { userId, parentBoxId })
+        ? await readRows(CHILD_FOLDER_BOXES, { userId, parentBoxId: lower(parentBoxId) })
         : await readRows(ROOT_FOLDER_BOXES, { userId })
       return { boxes: readBoxes(row, parentBoxId), ...readFolderCounts(row) }
     },
 
     async listFolderItems(userId, boxId, search) {
-      const pattern = search ? ilikeContainsPattern(search) : null
+      const regexes = searchRegexes(search)
+      const namePatterns = regexes ? regexes.name : null
+      const descriptionPatterns = regexes ? regexes.description : []
       const rows = boxId
-        ? await readRows(BOX_ITEMS, { userId, boxId, pattern })
-        : await readRows(ROOT_ITEMS, { userId, pattern })
+        ? await readRows(BOX_ITEMS, { userId, boxId: lower(boxId), namePatterns, descriptionPatterns })
+        : await readRows(ROOT_ITEMS, { userId, namePatterns, descriptionPatterns })
       return rows.map((row) => mapItemWithEmbeds(row) as ItemRow)
     },
 
     async listWishlistForBox(userId, boxId) {
-      const rows = await readRows(WISHLIST_FOR_BOX, { userId, boxId })
+      const rows = await readRows(WISHLIST_FOR_BOX, { userId, boxId: lower(boxId) })
       return rows.map((row) => mapItemWithEmbeds(row) as ItemRow)
     },
 
@@ -162,7 +176,7 @@ export function createGraphDashboard(): DashboardData {
     },
 
     async getBoxPath(userId, boxId) {
-      const rows = await readRows(BOX_PATH, { userId, boxId })
+      const rows = await readRows(BOX_PATH, { userId, boxId: lower(boxId) })
       return rows.map((row) => mapBox(row.b, row.parent_box_id) as unknown as BoxRow)
     },
   }
