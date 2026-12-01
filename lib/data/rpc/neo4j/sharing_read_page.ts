@@ -1,4 +1,5 @@
-import { pgDate, pgTimestamp } from "@/lib/graph/mappers"
+import { epochPair, pgDate, pgTimestampFromPair } from "@/lib/graph/mappers"
+import { compareEpochPairs, compareIds, compareNullsLast } from "@/lib/graph/rows"
 import { readRows, type GraphRow } from "@/lib/graph/tx"
 import { ok, type GraphRpcHandler } from "./shared"
 import {
@@ -65,14 +66,14 @@ function boxesBody(hasParent: boolean): string {
   ${match}
   WHERE ${visibleTo("b.collection_visibility")} AND ${POSITION_KEYSET("b")}
   WITH b, parent, category ORDER BY coalesce(b.position, 0), b.id LIMIT ${PAGE_LIMIT}
-  RETURN collect({
+  RETURN 'row' AS kind, {
     id: b.id, name: b.name, description: b.description,
     position: coalesce(b.position, 0), displayParentId: parent.id,
     hasVisibleChildren: EXISTS {
       MATCH (child:Box {user_id: $ownerId})-[:CHILD_OF]->(b)
       WHERE ${visibleTo("child.collection_visibility")}
     }
-  }) AS rows`
+  } AS entry`
 }
 
 function itemsBody(hasParent: boolean): string {
@@ -84,13 +85,13 @@ function itemsBody(hasParent: boolean): string {
   ${match}
   WHERE NOT coalesce(i.is_wishlist, false) AND ${POSITION_KEYSET("i")}
   WITH i, ${share} AS share ORDER BY coalesce(i.position, 0), i.id LIMIT ${PAGE_LIMIT}
-  RETURN collect({
+  RETURN 'row' AS kind, {
     id: i.id, name: i.name, description: i.description,
     position: coalesce(i.position, 0), thumbnailReferenceId: ${THUMBNAIL_REFERENCE},
     currentValue: CASE WHEN share THEN i.current_value END,
     acquisitionPrice: CASE WHEN share THEN i.acquisition_price END,
-    acquisitionDate: CASE WHEN share THEN i.acquisition_date END
-  }) AS rows`
+    acquisitionDate: CASE WHEN share THEN toString(i.acquisition_date) END
+  } AS entry`
 }
 
 const WISHLIST_BODY = `
@@ -104,24 +105,26 @@ const WISHLIST_BODY = `
     AND ($afterId IS NULL OR i.created_at < datetime($afterValue)
       OR (i.created_at = datetime($afterValue) AND i.id < $afterId))
   WITH category, i, target ORDER BY i.created_at DESC, i.id DESC LIMIT ${PAGE_LIMIT}
-  RETURN collect({
-    id: i.id, name: i.name, description: i.description, createdAt: i.created_at,
+  RETURN 'row' AS kind, {
+    id: i.id, name: i.name, description: i.description, createdAt: ${epochPair("i.created_at")},
     thumbnailReferenceId: ${THUMBNAIL_REFERENCE},
     expectedPrice: i.expected_price,
     visibleTarget: CASE WHEN target IS NOT NULL AND ${visibleTo("target.collection_visibility")}
       THEN {id: target.id, name: target.name} END
-  }) AS rows`
+  } AS entry`
 
 function statement(surface: Surface, hasParent: boolean): string {
   const body = surface === "boxes" ? boxesBody(hasParent) : surface === "items" ? itemsBody(hasParent) : WISHLIST_BODY
   const gate = surface === "items" && !hasParent ? "rootOk" : "true"
   return `${HEAD}
 CALL (owner, category, ok, parent, parentOk, rootOk) {
+  RETURN 'head' AS kind, null AS entry
+  UNION ALL
   WITH owner, category, parent
   WHERE $run AND ok AND parentOk AND ${gate}
   ${body}
 }
-RETURN ok, category, toString(owner.sharing_revision) AS revision, parentOk, rootOk, rows`
+RETURN ok, category, toString(owner.sharing_revision) AS revision, parentOk, rootOk, kind, entry`
 }
 
 type AfterKey = { id: string; value: string | number }
@@ -170,7 +173,7 @@ function projectRow(surface: Surface, entry: Record<string, unknown>): Record<st
     }
   }
   return {
-    key: { value: pgTimestamp(entry.createdAt), id: entry.id },
+    key: { value: pgTimestampFromPair(entry.createdAt), id: entry.id },
     item: {
       id: entry.id,
       name: entry.name,
@@ -181,6 +184,16 @@ function projectRow(surface: Surface, entry: Record<string, unknown>): Record<st
       visibleTarget: entry.visibleTarget ?? null,
     },
   }
+}
+
+/** The page order of the boxes and items surfaces: `coalesce(position, 0), id`. */
+function byPosition(a: Record<string, unknown>, b: Record<string, unknown>): number {
+  return compareNullsLast(a.position, b.position) || compareIds(a.id, b.id)
+}
+
+/** The page order of the wishlist surface: `created_at DESC, id DESC`. */
+function newestFirst(a: Record<string, unknown>, b: Record<string, unknown>): number {
+  return compareEpochPairs(b.createdAt, a.createdAt) || compareIds(b.id, a.id)
 }
 
 const handler: GraphRpcHandler = async (args) => {
@@ -199,7 +212,7 @@ const handler: GraphRpcHandler = async (args) => {
   const keyInvalid = rawKey !== null && afterKey === null
   const run = surface !== null && !keyInvalid
 
-  const [row]: GraphRow[] = await readRows(statement(surface ?? "boxes", parentId !== null), {
+  const rows: GraphRow[] = await readRows(statement(surface ?? "boxes", parentId !== null), {
     ownerId,
     viewerId,
     parentId,
@@ -207,6 +220,8 @@ const handler: GraphRpcHandler = async (args) => {
     afterId: afterKey?.id ?? null,
     afterValue: afterKey?.value ?? null,
   })
+  // Every row repeats the gate's answers; the head row is there even when the page is empty.
+  const row = rows[0]
   if (!row || row.ok !== true) return notFound()
   const revision = (row.revision as string | null) ?? null
   if (expectedRevision !== null && revision !== null && expectedRevision !== revision) return cursorReset()
@@ -215,8 +230,9 @@ const handler: GraphRpcHandler = async (args) => {
   if (surface === "items" && parentId === null && row.rootOk !== true) return notFound()
   if (keyInvalid) return invalidInput()
 
-  const rows = ((row.rows as Record<string, unknown>[] | null) ?? []).map((entry) => projectRow(surface, entry))
-  return ok({ rows, revision, viewerCategory: row.category })
+  const entries = rows.filter((entry) => entry.kind === "row").map((entry) => entry.entry as Record<string, unknown>)
+  entries.sort(surface === "wishlist" ? newestFirst : byPosition)
+  return ok({ rows: entries.map((entry) => projectRow(surface, entry)), revision, viewerCategory: row.category })
 }
 
 export default handler

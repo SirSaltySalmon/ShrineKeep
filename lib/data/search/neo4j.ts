@@ -1,4 +1,4 @@
-import { ITEM_WITH_EMBEDS_RETURN, mapItemWithEmbeds } from "@/lib/graph/mappers"
+import { ITEM_WITH_EMBEDS_PLAIN_RETURN, mapItemWithEmbedsPlain } from "@/lib/graph/mappers"
 import { readRows } from "@/lib/graph/tx"
 import { searchRegexes } from "./postgrest-ilike"
 import type { ItemRow, SearchData } from "./types"
@@ -17,7 +17,7 @@ const SEARCH_ITEMS = `
     AND ($namePatterns IS NULL
       OR any(pattern IN $namePatterns WHERE i.name =~ pattern)
       OR any(pattern IN $descriptionPatterns WHERE i.description =~ pattern))
-  ${ITEM_WITH_EMBEDS_RETURN}
+  ${ITEM_WITH_EMBEDS_PLAIN_RETURN}
   ORDER BY i.position, i.id`
 
 export function createGraphSearch(): SearchData {
@@ -29,7 +29,7 @@ export function createGraphSearch(): SearchData {
         namePatterns: regexes ? regexes.name : null,
         descriptionPatterns: regexes ? regexes.description : [],
       })
-      return rows.map((row) => mapItemWithEmbeds(row) as ItemRow)
+      return rows.map((row) => mapItemWithEmbedsPlain(row) as ItemRow)
     },
   }
 }

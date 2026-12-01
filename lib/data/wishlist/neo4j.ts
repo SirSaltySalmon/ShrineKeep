@@ -1,4 +1,4 @@
-import { ITEM_WITH_EMBEDS_RETURN, mapItem, mapItemWithEmbeds } from "@/lib/graph/mappers"
+import { ITEM_WITH_EMBEDS_PLAIN_RETURN, mapItem, mapItemWithEmbedsPlain } from "@/lib/graph/mappers"
 import { readRows, type GraphRow } from "@/lib/graph/tx"
 import type {
   CollectionContextRow,
@@ -19,7 +19,7 @@ import { isUuid } from "./types"
 const WISHLIST_ITEMS = `
   MATCH (:User {id: $userId})-[:OWNS]->(i:Item {user_id: $userId})
   WHERE i.is_wishlist = true
-  ${ITEM_WITH_EMBEDS_RETURN}
+  ${ITEM_WITH_EMBEDS_PLAIN_RETURN}
   ORDER BY i.created_at DESC, i.id DESC`
 
 /** `item_tags(tag:tags(id, name))` for the item bound to `i`, as an expression. */
@@ -151,7 +151,7 @@ export function createGraphWishlistData(): WishlistData {
   return {
     async listWishlistItems(userId) {
       const rows = await readRows(WISHLIST_ITEMS, { userId })
-      return rows.map((row) => mapItemWithEmbeds(row) as WishlistItemRow)
+      return rows.map((row) => mapItemWithEmbedsPlain(row) as WishlistItemRow)
     },
 
     async resolveCollectionItems(userId, itemIds) {
