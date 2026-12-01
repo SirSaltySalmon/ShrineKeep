@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
-import { deletePhotoRowsAndUnreferencedStorage } from "./photo-storage"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import type { DeletedGraphPhoto } from "@/lib/data/item-edit/types"
+import { deletePhotoRowsAndUnreferencedStorage, removeGraphUnreferencedStorage } from "./photo-storage"
 
 function makeSupabase(opts: {
   remainingRefs: Array<{ id: string; storage_path: string }>
@@ -92,5 +93,45 @@ describe("deletePhotoRowsAndUnreferencedStorage", () => {
     expect(photosDeleteIn).toHaveBeenCalledWith("id", ["photo-1"])
     expect(result.deletedFromStorage).toBe(0)
     expect(result.deletedCount).toBe(1)
+  })
+})
+
+describe("removeGraphUnreferencedStorage", () => {
+  const userId = "user-1"
+  const photo = (overrides: Partial<DeletedGraphPhoto> = {}): DeletedGraphPhoto => ({
+    id: "p1",
+    storage_path: `${userId}/items/a.jpg`,
+    asset_id: null,
+    path_still_referenced: false,
+    ...overrides,
+  })
+  const storageOnly = () => {
+    const remove = vi.fn().mockResolvedValue({ error: null })
+    const supabase = { storage: { from: vi.fn(() => ({ remove })) } }
+    return { supabase: supabase as never, remove }
+  }
+
+  afterEach(() => vi.unstubAllEnvs())
+
+  it("makes no storage call unless the graph owns storage", async () => {
+    vi.stubEnv("GRAPH_OWNS_STORAGE", "")
+    const { supabase, remove } = storageOnly()
+    await expect(removeGraphUnreferencedStorage(supabase, userId, [photo()])).resolves.toBe(0)
+    expect(remove).not.toHaveBeenCalled()
+  })
+
+  it("removes only unregistered, unreferenced files under the user's folder", async () => {
+    vi.stubEnv("GRAPH_OWNS_STORAGE", "true")
+    const { supabase, remove } = storageOnly()
+    const removed = await removeGraphUnreferencedStorage(supabase, userId, [
+      photo(),
+      photo({ id: "p2", storage_path: `${userId}/items/a.jpg` }),
+      photo({ id: "p3", storage_path: `${userId}/items/kept.jpg`, path_still_referenced: true }),
+      photo({ id: "p4", storage_path: `${userId}/items/asset.jpg`, asset_id: "asset-1" }),
+      photo({ id: "p5", storage_path: "someone-else/items/b.jpg" }),
+      photo({ id: "p6", storage_path: null }),
+    ])
+    expect(removed).toBe(1)
+    expect(remove).toHaveBeenCalledWith([`${userId}/items/a.jpg`])
   })
 })

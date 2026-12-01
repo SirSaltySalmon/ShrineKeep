@@ -19,9 +19,9 @@ import ImageGalleryCarousel from "./image-gallery-carousel"
 import ValueGraph from "./value-graph"
 import BoxPickerDialog from "./box-picker-dialog"
 import { buildItemFormSnapshot, diffItemPatch, type ItemFormSnapshot } from "@/lib/item-patch"
+import { createTagInline, loadUserTags, loadWishlistTargetBoxName } from "@/lib/data/item-edit/client"
 
 const MAX_PHOTOS = 10
-const MAX_TAGS_PER_USER = 256
 
 /** Local photo for form state (id only present when loaded from DB). */
 interface LocalPhoto {
@@ -286,12 +286,7 @@ export default function ItemDialog({
 
     const loadWishlistTargetName = async () => {
       try {
-        const { data } = await supabase
-          .from("boxes")
-          .select("name")
-          .eq("id", wishlistTargetBoxId)
-          .single()
-        setWishlistTargetBoxName(data?.name ?? null)
+        setWishlistTargetBoxName(await loadWishlistTargetBoxName(supabase, wishlistTargetBoxId))
       } catch {
         setWishlistTargetBoxName(null)
       }
@@ -304,10 +299,7 @@ export default function ItemDialog({
   useEffect(() => {
     if (!open) return
     const fetchTags = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
-      const { data } = await supabase.from("tags").select("*").eq("user_id", user.id)
-      setUserTags(sortTagsByColorThenName(data ?? []))
+      setUserTags(sortTagsByColorThenName(await loadUserTags(supabase)))
     }
     fetchTags()
   }, [open, supabase])
@@ -911,23 +903,12 @@ export default function ItemDialog({
                       onClick={async () => {
                         const name = newTagName.trim()
                         if (!name) return
-                        const { data: { user } } = await supabase.auth.getUser()
-                        if (!user) return
-                        const { count } = await supabase.from("tags").select("id", { count: "exact", head: true }).eq("user_id", user.id)
-                        if ((count ?? 0) >= MAX_TAGS_PER_USER) {
-                          alert(`Maximum ${MAX_TAGS_PER_USER} tags. Delete or rename some in Settings > Tags.`)
+                        const created = await createTagInline(supabase, name, newTagColor)
+                        if (!created.ok) {
+                          if (created.message) alert(created.message)
                           return
                         }
-                        const { data: newTag, error } = await supabase
-                          .from("tags")
-                          .insert({ user_id: user.id, name, color: newTagColor })
-                          .select()
-                          .single()
-                        if (error) {
-                          if (error.code === "23505") alert("A tag with this name already exists.")
-                          else alert(error.message)
-                          return
-                        }
+                        const newTag = created.tag
                         if (newTag) {
                           setUserTags((prev) => sortTagsByColorThenName([...prev, newTag]))
                           setSelectedTagIds((prev) => [...prev, newTag.id])

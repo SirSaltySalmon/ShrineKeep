@@ -1,6 +1,8 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { requireMutableUser } from "@/lib/judge/require-mutable-user"
 import { applyItemPatch } from "@/lib/api/patch-item"
+import { getDataBackend } from "@/lib/data/backend"
+import { isUuid, itemEditFailureMessage, listItemUpdatedAt } from "@/lib/data/item-edit"
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 
@@ -96,20 +98,18 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const { data: currentRows, error: currentError } = await supabase
-      .from("items")
-      .select("id, updated_at")
-      .eq("user_id", user.id)
-      .eq("is_wishlist", false)
-      .in("id", Array.from(ids))
-    if (currentError) throw currentError
+    const graphMode = getDataBackend() === "neo4j"
+    if (graphMode && !Array.from(ids).every(isUuid)) {
+      return NextResponse.json({ error: "Invalid item id" }, { status: 400 })
+    }
+    const currentRows = await listItemUpdatedAt(supabase, user.id, Array.from(ids), false)
     if ((currentRows ?? []).length !== ids.size) {
       return NextResponse.json({ error: "One or more items were not found" }, { status: 404 })
     }
 
     const updatedAtById = new Map((currentRows ?? []).map((row) => [row.id, row.updated_at]))
     const conflicts = body.changes
-      .filter((change) => updatedAtById.get(change.id) !== change.expected_updated_at)
+      .filter((change) => updatedAtById.get(graphMode ? change.id.toLowerCase() : change.id) !== change.expected_updated_at)
       .map((change) => change.id)
     if (conflicts.length > 0) {
       return NextResponse.json(
@@ -142,7 +142,7 @@ export async function POST(request: NextRequest) {
       } catch (error: unknown) {
         failed.push({
           id: change.id,
-          error: error instanceof Error ? error.message : "Failed to apply edit",
+          error: itemEditFailureMessage(error, "Failed to apply edit"),
         })
       }
     }
