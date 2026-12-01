@@ -3,6 +3,8 @@ import type { NextRequest } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { getOwnedBoxIdSet } from "@/lib/api/validate-box-ownership"
 import { descriptionContext } from "@/lib/webmcp/description-context"
+import { getDataBackend } from "@/lib/data/backend"
+import { getWishlistData, isUuid } from "@/lib/data/wishlist"
 
 const MAX_PAGE_SIZE = 25
 const MAX_RESOLVE_IDS = 100
@@ -31,8 +33,15 @@ export async function POST(request: NextRequest) {
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
     const body = (await request.json()) as WishlistContextRequest
+    const graphMode = getDataBackend() === "neo4j"
     const requestedIds = Array.isArray(body.itemIds)
-      ? Array.from(new Set(body.itemIds.filter((id) => typeof id === "string" && id)))
+      ? Array.from(
+          new Set(
+            body.itemIds
+              .filter((id): id is string => typeof id === "string" && id.length > 0)
+              .map((id) => (graphMode ? id.toLowerCase() : id))
+          )
+        )
       : null
     if (body.itemIds !== undefined && (!requestedIds || requestedIds.length === 0)) {
       return NextResponse.json({ error: "itemIds must contain valid ids" }, { status: 400 })
@@ -44,7 +53,15 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const boxId = typeof body.boxId === "string" && body.boxId ? body.boxId : null
+    if (graphMode && requestedIds && !requestedIds.every(isUuid)) {
+      return NextResponse.json({ error: "itemIds must contain valid ids" }, { status: 400 })
+    }
+
+    const requestedBoxId = typeof body.boxId === "string" && body.boxId ? body.boxId : null
+    if (graphMode && !body.all && requestedBoxId && !isUuid(requestedBoxId)) {
+      return NextResponse.json({ error: "Invalid boxId" }, { status: 400 })
+    }
+    const boxId = requestedBoxId && graphMode ? requestedBoxId.toLowerCase() : requestedBoxId
     if (!body.all && boxId) {
       const owned = await getOwnedBoxIdSet(supabase, user.id, [boxId])
       if (!owned.has(boxId)) return NextResponse.json({ error: "Box not found" }, { status: 404 })
@@ -52,52 +69,15 @@ export async function POST(request: NextRequest) {
 
     const offset = clampInteger(body.offset, 0, 0, 1_000_000)
     const limit = clampInteger(body.limit, MAX_PAGE_SIZE, 1, MAX_PAGE_SIZE)
-    let query = supabase
-      .from("items")
-      .select("id, name, description, expected_price, current_value, updated_at, wishlist_target_box_id, item_tags(tag:tags(id, name))", {
-        count: "exact",
-      })
-      .eq("user_id", user.id)
-      .eq("is_wishlist", true)
+    const { rows, total, boxNames } = await getWishlistData(supabase).readWishlistContext(user.id, {
+      itemIds: requestedIds,
+      all: Boolean(body.all),
+      boxId,
+      offset,
+      limit,
+    })
 
-    if (requestedIds) {
-      query = query.in("id", requestedIds)
-    } else if (!body.all) {
-      query = boxId
-        ? query.eq("wishlist_target_box_id", boxId)
-        : query.is("wishlist_target_box_id", null)
-    }
-
-    const { data, count, error } = requestedIds
-      ? await query
-          .order("created_at", { ascending: false })
-          .order("id", { ascending: false })
-      : await query
-          .order("created_at", { ascending: false })
-          .order("id", { ascending: false })
-          .range(offset, offset + limit - 1)
-    if (error) throw error
-
-    const rows = (data ?? []) as Array<Record<string, unknown>>
-    const boxIds = Array.from(
-      new Set(
-        rows
-          .map((row) => row.wishlist_target_box_id)
-          .filter((id): id is string => typeof id === "string" && id.length > 0)
-      )
-    )
-    const boxNames = new Map<string, string>()
-    if (boxIds.length > 0) {
-      const { data: boxes, error: boxesError } = await supabase
-        .from("boxes")
-        .select("id, name")
-        .eq("user_id", user.id)
-        .in("id", boxIds)
-      if (boxesError) throw boxesError
-      for (const box of boxes ?? []) boxNames.set(box.id, box.name)
-    }
-
-    const items = rows.map((row) => {
+    const items = (rows as unknown as Array<Record<string, unknown>>).map((row) => {
       const targetBoxId =
         typeof row.wishlist_target_box_id === "string" ? row.wishlist_target_box_id : null
       return {
@@ -119,10 +99,9 @@ export async function POST(request: NextRequest) {
           : [],
         updated_at: String(row.updated_at),
         target_box_id: targetBoxId,
-        target_box_name: targetBoxId ? (boxNames.get(targetBoxId) ?? "Unknown box") : "Unassigned",
+        target_box_name: targetBoxId ? (boxNames[targetBoxId] ?? "Unknown box") : "Unassigned",
       }
     })
-    const total = requestedIds ? items.length : (count ?? 0)
     return NextResponse.json({
       items,
       total,

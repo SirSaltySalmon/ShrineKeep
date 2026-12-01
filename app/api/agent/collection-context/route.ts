@@ -1,6 +1,8 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { getOwnedBoxIdSet } from "@/lib/api/validate-box-ownership"
 import { descriptionContext } from "@/lib/webmcp/description-context"
+import { getDataBackend } from "@/lib/data/backend"
+import { getWishlistData, isUuid } from "@/lib/data/wishlist"
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 
@@ -20,28 +22,6 @@ function clampInteger(value: unknown, fallback: number, min: number, max: number
   const parsed = typeof value === "number" ? Math.floor(value) : Number.NaN
   if (!Number.isFinite(parsed)) return fallback
   return Math.max(min, Math.min(max, parsed))
-}
-
-async function getSubtreeIds(
-  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
-  userId: string,
-  boxId: string
-): Promise<string[]> {
-  const ids = new Set<string>([boxId])
-  let level = [boxId]
-
-  while (level.length > 0) {
-    const { data, error } = await supabase
-      .from("boxes")
-      .select("id")
-      .eq("user_id", userId)
-      .in("parent_box_id", level)
-    if (error) throw error
-    level = (data ?? []).map((row) => row.id).filter((id) => !ids.has(id))
-    level.forEach((id) => ids.add(id))
-  }
-
-  return Array.from(ids)
 }
 
 function normalizeRows(rows: Array<Record<string, unknown>>, includeFullDescription = false) {
@@ -80,12 +60,20 @@ export async function POST(request: NextRequest) {
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
     const body = (await request.json()) as CollectionContextRequest
+    const graphMode = getDataBackend() === "neo4j"
+    const data = getWishlistData(supabase)
 
     if (body.itemIds !== undefined) {
       if (!Array.isArray(body.itemIds) || body.itemIds.length === 0) {
         return NextResponse.json({ error: "itemIds must be a non-empty array" }, { status: 400 })
       }
-      const itemIds = Array.from(new Set(body.itemIds.filter((id) => typeof id === "string")))
+      const itemIds = Array.from(
+        new Set(
+          body.itemIds
+            .filter((id): id is string => typeof id === "string")
+            .map((id) => (graphMode ? id.toLowerCase() : id))
+        )
+      )
       if (itemIds.length === 0) {
         return NextResponse.json({ error: "itemIds must contain valid string ids" }, { status: 400 })
       }
@@ -95,56 +83,34 @@ export async function POST(request: NextRequest) {
           { status: 400 }
         )
       }
-      const { data, error } = await supabase
-        .from("items")
-        .select("id, name, description, current_value, acquisition_price, updated_at, item_tags(tag:tags(id, name))")
-        .eq("user_id", user.id)
-        .eq("is_wishlist", false)
-        .in("id", itemIds)
-      if (error) throw error
-      return NextResponse.json({ items: normalizeRows((data ?? []) as Array<Record<string, unknown>>, body.includeFullDescription === true) })
+      if (graphMode && !itemIds.every(isUuid)) {
+        return NextResponse.json({ error: "itemIds must contain valid string ids" }, { status: 400 })
+      }
+      const rows = await data.resolveCollectionItems(user.id, itemIds)
+      return NextResponse.json({ items: normalizeRows(rows as unknown as Array<Record<string, unknown>>, body.includeFullDescription === true) })
     }
 
-    const boxId = typeof body.boxId === "string" && body.boxId ? body.boxId : null
+    const requestedBoxId = typeof body.boxId === "string" && body.boxId ? body.boxId : null
+    if (graphMode && requestedBoxId && !isUuid(requestedBoxId)) {
+      return NextResponse.json({ error: "Invalid boxId" }, { status: 400 })
+    }
+    const boxId = requestedBoxId && graphMode ? requestedBoxId.toLowerCase() : requestedBoxId
     const includeDescendants = body.includeDescendants === true
     const offset = clampInteger(body.offset, 0, 0, 1_000_000)
     const limit = clampInteger(body.limit, MAX_PAGE_SIZE, 1, MAX_PAGE_SIZE)
 
-    let boxIds: string[] | null = null
     if (boxId) {
       const owned = await getOwnedBoxIdSet(supabase, user.id, [boxId])
       if (!owned.has(boxId)) {
         return NextResponse.json({ error: "Box not found" }, { status: 404 })
       }
-      boxIds = includeDescendants
-        ? await getSubtreeIds(supabase, user.id, boxId)
-        : [boxId]
     }
 
-    let query = supabase
-      .from("items")
-      .select("id, name, description, current_value, acquisition_price, updated_at, item_tags(tag:tags(id, name))", {
-        count: "exact",
-      })
-      .eq("user_id", user.id)
-      .eq("is_wishlist", false)
+    const { rows, total } = await data.pageCollectionItems(user.id, { boxId, includeDescendants, offset, limit })
 
-    if (boxIds) {
-      query = boxIds.length === 1 ? query.eq("box_id", boxIds[0]) : query.in("box_id", boxIds)
-    } else if (!includeDescendants) {
-      query = query.is("box_id", null)
-    }
-
-    const { data, count, error } = await query
-      .order("position", { ascending: true })
-      .order("id", { ascending: true })
-      .range(offset, offset + limit - 1)
-    if (error) throw error
-
-    const total = count ?? 0
     const nextOffset = offset + limit < total ? offset + limit : null
     return NextResponse.json({
-      items: normalizeRows((data ?? []) as Array<Record<string, unknown>>, body.includeFullDescription === true),
+      items: normalizeRows(rows as unknown as Array<Record<string, unknown>>, body.includeFullDescription === true),
       total,
       nextOffset,
     })
