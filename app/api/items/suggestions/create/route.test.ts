@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { POST } from "./route"
 import { ItemCapExceededError } from "@/lib/api/item-cap-error"
 import { buildApprovedCreatedItems, switchCreateItemKind } from "@/lib/webmcp/review"
@@ -24,6 +24,22 @@ vi.mock("@/lib/api/create-item", () => ({ createItems: mockCreateItems }))
 vi.mock("@/lib/api/validate-box-ownership", () => ({
   getOwnedBoxIdSet: mockGetOwnedBoxIdSet,
 }))
+
+const { mockEnsureGraphUser } = vi.hoisted(() => ({ mockEnsureGraphUser: vi.fn() }))
+
+vi.mock("@/lib/graph/ensure-user", () => ({
+  ensureGraphUser: mockEnsureGraphUser,
+}))
+
+// Real implementations by default (supabase mode); the neo4j tests below replace the graph reads.
+vi.mock("@/lib/data/item-create", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/data/item-create")>()
+  return {
+    listItemsForImportPreview: vi.fn(actual.listItemsForImportPreview),
+    listItemsForSuggestionPreview: vi.fn(actual.listItemsForSuggestionPreview),
+    rollbackCreatedBox: vi.fn(actual.rollbackCreatedBox),
+  }
+})
 
 function makeRequest(body: unknown): Request {
   return new Request("http://localhost/api/items/suggestions/create", {
@@ -319,5 +335,86 @@ describe("POST /api/items/suggestions/create", () => {
 
     expect(response.status).toBe(400)
     expect(mockCreateItems).not.toHaveBeenCalled()
+  })
+})
+
+describe("POST /api/items/suggestions/create in neo4j mode", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.stubEnv("DATA_BACKEND", "neo4j")
+    mockGetOwnedBoxIdSet.mockResolvedValue(new Set(["box-1"]))
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it("returns 401 without a session", async () => {
+    mockCreateSupabaseServerClient.mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null } }) },
+    })
+    const response = await POST(makeRequest({ mode: "apply", items: [{ name: "A", item_kind: "wishlist" }] }) as any)
+    expect(response.status).toBe(401)
+    expect(mockEnsureGraphUser).not.toHaveBeenCalled()
+  })
+
+  it("returns 404 for a target box id the user does not own", async () => {
+    mockCreateSupabaseServerClient.mockResolvedValue(authenticatedSupabase())
+    mockGetOwnedBoxIdSet.mockResolvedValue(new Set())
+    const response = await POST(
+      makeRequest({ mode: "apply", targetBoxId: "not-a-uuid", items: [{ name: "A", item_kind: "wishlist" }] }) as any
+    )
+    expect(response.status).toBe(404)
+    expect(mockCreateItems).not.toHaveBeenCalled()
+  })
+
+  it("previews from the graph for the session user", async () => {
+    const { listItemsForSuggestionPreview } = await import("@/lib/data/item-create")
+    mockCreateSupabaseServerClient.mockResolvedValue(authenticatedSupabase())
+    vi.mocked(listItemsForSuggestionPreview).mockResolvedValueOnce([
+      { name: "In box", is_wishlist: false, box_id: "box-1", wishlist_target_box_id: null },
+      { name: "Elsewhere", is_wishlist: false, box_id: "box-2", wishlist_target_box_id: null },
+    ])
+    const response = await POST(
+      makeRequest({
+        mode: "preview",
+        targetBoxId: "box-1",
+        items: [
+          { name: "In box", item_kind: "collection" },
+          { name: "Elsewhere", item_kind: "collection" },
+        ],
+      }) as any
+    )
+    expect(response.status).toBe(200)
+    expect(mockEnsureGraphUser).toHaveBeenCalledWith("user-1")
+    expect(vi.mocked(listItemsForSuggestionPreview).mock.calls[0][1]).toBe("user-1")
+    await expect(response.json()).resolves.toEqual({
+      items: [
+        { name: "In box", existingMatch: "collection" },
+        { name: "Elsewhere", existingMatch: null },
+      ],
+    })
+  })
+
+  it("rolls the new box back in the graph when the items fail", async () => {
+    const { rollbackCreatedBox } = await import("@/lib/data/item-create")
+    vi.mocked(rollbackCreatedBox).mockResolvedValueOnce(undefined)
+    const supabase = authenticatedSupabase()
+    mockCreateSupabaseServerClient.mockResolvedValue(supabase)
+    mockCreateBoxes.mockResolvedValue(["box-new"])
+    mockCreateItems.mockRejectedValue(Object.assign(new Error("item_limit_reached:100:100"), { code: "P0001" }))
+
+    const response = await POST(
+      makeRequest({
+        mode: "apply",
+        createNewBox: true,
+        newBoxName: "Fresh",
+        items: [{ name: "A", item_kind: "collection" }],
+      }) as any
+    )
+
+    expect(response.status).toBe(403)
+    expect(rollbackCreatedBox).toHaveBeenCalledWith(supabase, "user-1", "box-new")
+    expect(mockCreateItems.mock.calls[0][0].userId).toBe("user-1")
   })
 })
