@@ -4,6 +4,8 @@ import { useState, useEffect, useMemo, useCallback } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createSupabaseClient } from "@/lib/supabase/client"
+import { getClientDataBackend } from "@/lib/data/backend"
+import { getDashboardBrowserReads } from "@/lib/data/dashboard/client"
 import { Box, Item, Tag } from "@/lib/types"
 import {
   DEFAULT_SEARCH_FILTERS,
@@ -345,6 +347,24 @@ export default function DashboardClient({
     if (!name.trim()) return
 
     try {
+      if (getClientDataBackend() === "neo4j") {
+        // The browser cannot reach the graph: create through the API route.
+        const res = await fetch("/api/boxes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: name,
+            description: description || null,
+            parent_box_id: currentBoxId || null,
+          }),
+        })
+        if (!res.ok) {
+          const body = (await res.json().catch(() => ({}))) as { error?: unknown }
+          throw new Error(typeof body.error === "string" ? body.error : "Failed to create box")
+        }
+        await loadBoxes()
+        return
+      }
       const { error } = await supabase
         .from("boxes")
         .insert({
@@ -446,11 +466,16 @@ export default function DashboardClient({
       setFirstRunConsumed(true)
       setShowDemoOfferDialog(false)
       await Promise.all([
-        supabase
-          .from("tags")
-          .select("*")
-          .eq("user_id", user.id)
-          .then(({ data }) => setUserTags(sortTagsByColorThenName(data ?? []))),
+        getClientDataBackend() === "neo4j"
+          ? getDashboardBrowserReads(supabase)
+              .listTags(user.id)
+              // A failed reload keeps the tags already on screen.
+              .then((tags) => setUserTags(sortTagsByColorThenName(tags)), () => undefined)
+          : supabase
+              .from("tags")
+              .select("*")
+              .eq("user_id", user.id)
+              .then(({ data }) => setUserTags(sortTagsByColorThenName(data ?? []))),
         loadBoxes(),
         loadItems(currentBoxId),
         refreshSubscriptionCounts(),

@@ -7,17 +7,29 @@ describe("dashboard folder load includes box editor sharing", () => {
     fileURLToPath(new URL("./use-dashboard-data.ts", import.meta.url)),
     "utf8",
   )
+  // The browser's Supabase queries live in the dashboard data slice (supabase mode).
+  const supabaseSrc = readFileSync(
+    fileURLToPath(new URL("../data/dashboard/supabase.ts", import.meta.url)),
+    "utf8",
+  )
+  const folderBoxesSrc = supabaseSrc.slice(
+    supabaseSrc.indexOf("async listFolderBoxes("),
+    supabaseSrc.indexOf("async listFolderItems("),
+  )
 
   it("loads descendant counts with the folder boxes query", () => {
-    expect(src).toContain('select("id, parent_box_id")')
+    expect(src).toContain("getDashboardBrowserReads")
+    expect(src).toContain("reads.listFolderBoxes(")
     expect(src).toContain("normalizeBox")
-    expect(src).toContain("countDescendantsById")
+    expect(folderBoxesSrc).toContain('select("id, parent_box_id")')
+    expect(folderBoxesSrc).toContain("countDescendantsById")
   })
 
   it("derives child-box counts from the same tree read, with no extra request", () => {
-    expect(src).toContain("countChildBoxesByParent(tree.data ?? [])")
+    expect(folderBoxesSrc).toContain("countChildBoxesByParent(tree.data ?? [])")
     // One tree read per folder load: the counts must not add a second.
-    expect(src.split('select("id, parent_box_id")')).toHaveLength(2)
+    expect(folderBoxesSrc.split('select("id, parent_box_id")')).toHaveLength(2)
+    expect(src).toContain("childBoxCounts: folder.childBoxCounts")
   })
 
   it("keeps the boneyard folder skeleton up until owner sharing is ready", () => {

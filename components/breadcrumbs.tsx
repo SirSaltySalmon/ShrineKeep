@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react"
 import { useDroppable } from "@dnd-kit/core"
 import { createSupabaseClient } from "@/lib/supabase/client"
+import { getClientDataBackend } from "@/lib/data/backend"
+import { fetchBoxPath, loadBoxPathFromSupabase } from "@/lib/data/dashboard/client"
 import { Box } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { ChevronRight, Home } from "lucide-react"
@@ -148,30 +150,19 @@ export default function Breadcrumbs({
   const crumbsRef = useFadeOnChange<HTMLDivElement>(path.map((box) => box.id).join("/"))
 
   useEffect(() => {
-    // The chain is one request per level. Navigating again before it finishes must not let
+    // In supabase mode the chain is one request per level. Navigating again before it finishes must not let
     // this (older) load overwrite the newer one.
     let cancelled = false
 
     const loadPath = async () => {
-      const supabase = createSupabaseClient()
-      const boxes: Box[] = []
-      let currentId: string | null = currentBoxId
-
-      while (currentId) {
-        const { data } = (await supabase
-          .from("boxes")
-          .select("*")
-          .eq("id", currentId)
-          .single()) as { data: Box | null }
-        if (cancelled) return
-
-        if (data) {
-          boxes.unshift(data)
-          currentId = data.parent_box_id || null
-        } else {
-          break
-        }
+      let boxes: Box[] | null
+      if (getClientDataBackend() === "neo4j") {
+        // One route call: the whole chain from one graph traversal.
+        boxes = await fetchBoxPath(currentBoxId).catch(() => [] as Box[])
+      } else {
+        boxes = await loadBoxPathFromSupabase(createSupabaseClient(), currentBoxId, () => cancelled)
       }
+      if (cancelled || boxes === null) return
 
       setPath(boxes)
       onPathChange?.(boxes)
