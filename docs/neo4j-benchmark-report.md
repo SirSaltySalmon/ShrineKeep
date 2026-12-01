@@ -62,6 +62,17 @@ What this does and does not show:
 - **The Supabase dashboard root made two waves, not one** (132 ms; the earlier run measured 70 ms). The box tree was read after the owner's revision so that a concurrent write could not hide behind an "unchanged" answer, and that cost a second round trip. **Fixed 2026-12-02:** the `dashboard_box_tree` SQL function returns the revision and the tree from one snapshot, in one round trip, and is applied to production. This harness cannot time it (it reads as the service role, which the function refuses), so the `app-root` and `app-tree` rows below still show the two-step read. Locally the function takes 4.5 ms against 7.4 ms at 60 boxes and 12.5 ms against 16 ms at 800.
 - **The Supabase snapshot figure (202 ms) is the paged path, not what users get.** This harness reads as the service role, which the `stats_snapshot` function refuses. Signed-in users call the function: one round trip, so about 60 ms from here. It was applied to production on 2026-12-01 and has not been timed there.
 - **"Nothing changed" costs one round trip on either store:** 60 ms against 15 ms.
+- **Both SQL functions timed in production as a signed-in user (2026-12-02).** A throwaway sandbox account with 13 boxes, 24 items and 48 value points, 30 interleaved calls per path, from the same laptop; the account was deleted afterwards. Each function returned exactly what the read it replaces returns.
+
+  | Read | With the SQL function p50 / p95 (ms) | Without p50 / p95 (ms) |
+  |---|---|---|
+  | Box tree | 62 / 87 | 123 / 150 |
+  | Stats snapshot | 73 / 86 | 213 / 267 |
+  | Box tree, nothing changed | 60 / 109 | 60 / 105 |
+  | Stats, nothing changed | 60 / 74 | 63 / 96 |
+  | Dashboard root (tree, root items, tags) | 77 / 103 | 132 / 161 (service-role run, 2026-12-01) |
+
+  One round trip to the Supabase API costs about 60 ms from here, so the functions are at the floor for this distance: the tree halves and the snapshot is about a third. The session token was signed with ES256, so local session verification is active on this project.
 - As before, this is not production latency: the app's servers are not where this laptop is.
 
 **Final verdict: do not adopt Neo4j for ShrineKeep.** Engine for engine Postgres is faster on reads. In production the port is slower, not faster, because it replaces a direct browser read with a relay through a distant function. Neo4j wins only bulk tree writes and unindexed full-text search, neither of which is a problem at today's data size. The gains worth taking are in the existing stack: move the functions next to the database, add the missing index, and replace the per-level tree walks and the slow visibility function with single SQL statements.
