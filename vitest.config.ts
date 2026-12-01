@@ -1,4 +1,4 @@
-import { defineConfig } from "vitest/config"
+import { configDefaults, defineConfig } from "vitest/config"
 import { fileURLToPath } from "node:url"
 
 export default defineConfig({
@@ -11,6 +11,8 @@ export default defineConfig({
     environment: "node",
     setupFiles: ["./vitest.setup.ts"],
     include: ["lib/**/*.test.ts", "app/**/*.test.ts", "components/**/*.test.ts"],
+    // `*.graph.test.ts` need the local Docker stack; they run with `npm run test:graph`.
+    exclude: [...configDefaults.exclude, "**/*.graph.test.ts"],
     coverage: {
       provider: "v8",
       reporter: ["text", "html"],
