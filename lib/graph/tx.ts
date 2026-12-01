@@ -48,7 +48,8 @@ async function autoCommit(mode: "READ" | "WRITE", cypher: string, params: GraphP
       const result = await session.run(cypher, params)
       return result.records.map((record) => record.toObject() as GraphRow)
     } catch (error) {
-      if (attempt >= 2 || !neo4j.isRetryableError(error)) throw error
+      // Reads only: a write may have committed just before the connection dropped, and running it again would apply it twice.
+      if (attempt >= 2 || mode === "WRITE" || !neo4j.isRetryableError(error)) throw error
       await new Promise((resolve) => setTimeout(resolve, 50 * (attempt + 1)))
     } finally {
       await session.close()

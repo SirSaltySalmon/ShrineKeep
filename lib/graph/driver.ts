@@ -7,7 +7,7 @@ import neo4j, { type Driver } from "neo4j-driver"
  * component.
  */
 const holderKey = Symbol.for("shrinekeep.graph.driver")
-type Holder = { driver?: Driver; uri?: string }
+type Holder = { driver?: Driver; key?: string }
 const globalStore = globalThis as unknown as Record<symbol, Holder | undefined>
 const holder: Holder = globalStore[holderKey] ?? (globalStore[holderKey] = {})
 
@@ -23,7 +23,10 @@ export function getGraphDriver(): Driver {
   if (!uri || !username || !password) {
     throw new Error("Neo4j is not configured: set NEO4J_URI, NEO4J_USERNAME and NEO4J_PASSWORD")
   }
-  if (holder.driver && holder.uri === uri) return holder.driver
+  const key = JSON.stringify([uri, username, password])
+  if (holder.driver && holder.key === key) return holder.driver
+  // Different target: let the old pool drain instead of leaking its connections.
+  if (holder.driver) void holder.driver.close().catch(() => {})
   holder.driver = neo4j.driver(uri, neo4j.auth.basic(username, password), {
     // Counts and positions are far below 2^53; plain numbers keep rows JSON-friendly.
     disableLosslessIntegers: true,
@@ -33,7 +36,7 @@ export function getGraphDriver(): Driver {
     maxConnectionLifetime: 30 * 60_000,
     userAgent: "shrinekeep",
   })
-  holder.uri = uri
+  holder.key = key
   return holder.driver
 }
 
@@ -41,6 +44,6 @@ export function getGraphDriver(): Driver {
 export async function closeGraphDriver(): Promise<void> {
   const driver = holder.driver
   holder.driver = undefined
-  holder.uri = undefined
+  holder.key = undefined
   if (driver) await driver.close()
 }

@@ -57,6 +57,9 @@ async function loadProfile(userId: string): Promise<Record<string, unknown>> {
     service.from("public_profiles").select("bio, avatar_asset_id").eq("user_id", userId).maybeSingle(),
   ])
   if (user.error) throw user.error
+  // A failed read here must not become a node with default sharing settings that then sticks.
+  if (settings.error) throw settings.error
+  if (profile.error) throw profile.error
   if (!user.data) throw new Error("ensureGraphUser: no profile row for this user")
   const props: Record<string, unknown> = {
     id: userId,
