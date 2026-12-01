@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { NextResponse } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { readSessionUser } from "@/lib/supabase/session"
+import { GraphProfileMissingError } from "@/lib/graph/ensure-user"
 import { getDashboardData } from "./index"
 import type { DashboardData } from "./types"
 
@@ -32,6 +33,10 @@ export async function serveDashboardRead(
     const body = await work(getDashboardData(supabase as unknown as SupabaseClient), user.id)
     return NextResponse.json(body, { headers: { "Cache-Control": "private, no-store" } })
   } catch (error) {
+    // A deleted account whose token has not expired yet: not signed in, rather than a server error.
+    if (error instanceof GraphProfileMissingError) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
     console.error(`Error loading dashboard ${label}:`, error)
     return NextResponse.json({ error: `Failed to load ${label}` }, { status: 500 })
   }

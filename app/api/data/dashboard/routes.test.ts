@@ -5,6 +5,7 @@ import { GET as getItems } from "./items/route"
 import { GET as getPath } from "./path/route"
 import { GET as getTags } from "./tags/route"
 import { GET as getWishlist } from "./wishlist/route"
+import { GraphProfileMissingError } from "@/lib/graph/ensure-user"
 
 const { mockCreateSupabaseServerClient, mockGetDashboardData, reads } = vi.hoisted(() => ({
   mockCreateSupabaseServerClient: vi.fn(),
@@ -101,6 +102,16 @@ describe("/api/data/dashboard routes", () => {
 
     await expect((await getPath(request(`path?box=${BOX}`))).json()).resolves.toEqual([{ id: BOX }])
     expect(reads.getBoxPath).toHaveBeenCalledWith(USER, BOX)
+  })
+
+  it("answers 401, not 500, for a deleted account whose token has not expired yet", async () => {
+    signedIn({ id: USER })
+    reads.listTags.mockRejectedValue(new GraphProfileMissingError())
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
+    const response = await getTags()
+    expect(response.status).toBe(401)
+    expect(spy).not.toHaveBeenCalled()
+    spy.mockRestore()
   })
 
   it("answers 500 without leaking the error when the read fails", async () => {
