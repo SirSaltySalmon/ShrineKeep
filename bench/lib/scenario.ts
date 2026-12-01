@@ -51,6 +51,8 @@ export interface Scenario<P = unknown, R = unknown> {
   normalize(result: R): unknown
   /** For scenarios that write: undo the write after every call. Not timed. */
   reset?(ctx: BenchContext, params: P): Promise<void>
+  /** Runs once after the scenario, even when it fails: remove anything `setup` created (scratch users, temp rows). Not timed. */
+  teardown?(ctx: BenchContext, params: P): Promise<void>
   /** Timed calls per contender. Default 30 (10 for the largest scale). */
   iterations?: number
 }

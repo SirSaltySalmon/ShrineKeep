@@ -95,8 +95,11 @@ async function loadScenarios(filter: string | undefined): Promise<Scenario[]> {
 async function runScenario(scenario: Scenario, ctx: BenchContext, iterationsOverride: number | undefined): Promise<ScenarioResult> {
   const result: ScenarioResult = { scenario: scenario.name, title: scenario.title, notes: scenario.notes, scale: ctx.scale, status: "ok", failures: {}, timings: {} }
   let names = CONTENDERS.filter((name) => scenario.contenders[name])
+  let params: unknown
+  let prepared = false
   try {
-    const params = await scenario.setup(ctx)
+    params = await scenario.setup(ctx)
+    prepared = true
     const call = async (name: ContenderName) => {
       const value = await scenario.contenders[name]!(ctx, params)
       if (scenario.reset) await scenario.reset(ctx, params)
@@ -145,6 +148,14 @@ async function runScenario(scenario: Scenario, ctx: BenchContext, iterationsOver
   } catch (error) {
     result.status = "error"
     result.detail = describeError(error)
+  } finally {
+    if (prepared && scenario.teardown) {
+      try {
+        await scenario.teardown(ctx, params)
+      } catch (error) {
+        console.error(`teardown of ${scenario.name} failed: ${describeError(error)}`)
+      }
+    }
   }
   return result
 }
