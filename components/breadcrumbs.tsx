@@ -36,6 +36,12 @@ interface BreadcrumbsProps {
    * Pass a stable function (a state setter, `useCallback`): a new one reloads the chain.
    */
   onPathChange?: (path: Box[]) => void
+  /**
+   * The root-first chain down to `currentBoxId`, when the caller already has it
+   * (the dashboard's box tree). The crumbs render from it at once and nothing is
+   * loaded; `onPathChange` is not called. Without it the chain is loaded here.
+   */
+  path?: Box[]
 }
 
 function DroppableHomeCrumb({
@@ -142,14 +148,19 @@ export default function Breadcrumbs({
   activeDragId = null,
   selectedBoxIds = new Set(),
   onPathChange,
+  path: givenPath,
 }: BreadcrumbsProps) {
-  const [path, setPath] = useState<Box[]>([])
+  const [loadedPath, setPath] = useState<Box[]>([])
+  const pathGiven = givenPath !== undefined
+  const path = givenPath ?? loadedPath
   const dragActive = activeDragId != null
   // The chain arrives after the view does. It fades in as a whole when it is a different chain;
   // a crumb that only switches between its droppable and plain forms does not.
   const crumbsRef = useFadeOnChange<HTMLDivElement>(path.map((box) => box.id).join("/"))
 
   useEffect(() => {
+    // The caller has the chain: nothing to load.
+    if (pathGiven) return
     // In supabase mode the chain is one request per level. Navigating again before it finishes must not let
     // this (older) load overwrite the newer one.
     let cancelled = false
@@ -172,7 +183,7 @@ export default function Breadcrumbs({
     return () => {
       cancelled = true
     }
-  }, [currentBoxId, onPathChange])
+  }, [currentBoxId, onPathChange, pathGiven])
 
   return (
     <nav className="flex items-center space-x-2 text-fluid-sm layout-shrink-visible">

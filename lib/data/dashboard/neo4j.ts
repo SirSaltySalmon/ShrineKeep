@@ -1,5 +1,6 @@
 import { ITEM_WITH_EMBEDS_RETURN, mapBox, mapItemWithEmbeds, mapTag } from "@/lib/graph/mappers"
-import { readRows, type GraphRow } from "@/lib/graph/tx"
+import { GraphUserMissingError, readRows, type GraphRow } from "@/lib/graph/tx"
+import { BOX_TREE_MAX_BOXES, compareBoxes } from "@/lib/dashboard/box-tree"
 import { searchRegexes } from "@/lib/data/search/postgrest-ilike"
 import type { BoxRow, DashboardData, FolderBoxes, ItemRow, TagRow } from "./types"
 
@@ -91,6 +92,45 @@ const BOX_PATH = `
   ORDER BY idx DESC`
 
 /**
+ * The whole box tree (`loadBoxTree`), shaped like `GRAPH_STATS_SNAPSHOT_QUERY`
+ * and stopping as early as it can:
+ *
+ * 1. the owner's revision, compared with `$have`: a caller that already holds
+ *    it costs one indexed lookup;
+ * 2. a count of the owner's boxes: a tree over `$maxBoxes` costs the count;
+ * 3. one row per box with its parent's id. Never one `collect()` of every box:
+ *    the JavaScript driver takes far longer to decode one huge record than the
+ *    same data as many small ones.
+ *
+ * The first row (`b` null) always carries the revision, the count and the
+ * outcome, so an owner with no boxes still gets an answer.
+ */
+export const GRAPH_BOX_TREE_QUERY = `MATCH (owner:User {id: $userId})
+     WITH owner, toString(coalesce(owner.sharing_revision, 0)) AS revision
+     WITH owner, revision, ($have IS NOT NULL AND revision = $have) AS unchanged
+     CALL (owner, unchanged) {
+       UNWIND CASE WHEN unchanged THEN [] ELSE [1] END AS go
+       MATCH (owner)-[:OWNS]->(b:Box)
+       WHERE b.user_id = $userId
+       RETURN count(b) AS total
+     }
+     WITH owner, revision, unchanged, total, (NOT unchanged AND total <= $maxBoxes) AS reading
+     CALL (owner, reading) {
+       RETURN null AS b, null AS parent_id
+       UNION ALL
+       UNWIND CASE WHEN reading THEN [1] ELSE [] END AS go
+       MATCH (owner)-[:OWNS]->(b:Box)
+       WHERE b.user_id = $userId
+       OPTIONAL MATCH (b)-[:CHILD_OF]->(parent:Box)
+       WHERE parent.user_id = $userId
+       RETURN b, parent.id AS parent_id
+     }
+     RETURN revision, unchanged, total, b, parent_id`
+
+/** How long the tree read may run on the server before it gives up. */
+export const BOX_TREE_READ_TIMEOUT_MS = 10_000
+
+/**
  * Superseded for queries by `searchRegexes` (lib/data/search/postgrest-ilike.ts), which also reproduces how
  * PostgREST parses the unescaped term; kept for callers and tests that use the simple form.
  *
@@ -178,6 +218,29 @@ export function createGraphDashboard(): DashboardData {
     async getBoxPath(userId, boxId) {
       const rows = await readRows(BOX_PATH, { userId, boxId: lower(boxId) })
       return rows.map((row) => mapBox(row.b, row.parent_box_id) as unknown as BoxRow)
+    },
+
+    async loadBoxTree(userId, haveRevision = null) {
+      const rows = await readRows(
+        GRAPH_BOX_TREE_QUERY,
+        {
+          userId,
+          have: haveRevision ?? null,
+          // The driver sends a whole JavaScript number as a float, which still compares with the count.
+          maxBoxes: BOX_TREE_MAX_BOXES,
+        },
+        { timeoutMs: BOX_TREE_READ_TIMEOUT_MS }
+      )
+      if (rows.length === 0) throw new GraphUserMissingError(userId)
+      if (rows[0].unchanged === true) return { status: "unchanged" }
+      if (Number(rows[0].total ?? 0) > BOX_TREE_MAX_BOXES) return { status: "too-large" }
+      const boxes: BoxRow[] = []
+      rows.forEach((row) => {
+        if (row.b) boxes.push(mapBox(row.b, row.parent_id) as unknown as BoxRow)
+      })
+      // Rows arrive in no particular order; this is the order the Supabase read pages in.
+      boxes.sort(compareBoxes)
+      return { status: "ok", revision: rows[0].revision as string, boxes }
     },
   }
 }

@@ -1,3 +1,4 @@
+import type { BoxTreeResult } from "@/lib/dashboard/box-tree"
 import type { Box, Tag } from "@/lib/types"
 
 /**
@@ -22,6 +23,12 @@ export interface DashboardRoot extends FolderBoxes {
   /** Owned, non-wishlist items in no box, by `position`. */
   items: ItemRow[]
   tags: TagRow[]
+  /**
+   * The whole box tree when it was read with the root (`loadBoxTree`), or null
+   * when it is over `BOX_TREE_MAX_BOXES`. Absent when it was not read (its
+   * read failed): the browser then reads it itself.
+   */
+  boxTree?: { revision: string | null; boxes: BoxRow[] } | null
 }
 
 /** The owner's dashboard reads, in domain terms. */
@@ -36,4 +43,10 @@ export interface DashboardData {
   listTags(userId: string): Promise<TagRow[]>
   /** Root-first chain of boxes from the top level down to `boxId`. */
   getBoxPath(userId: string, boxId: string): Promise<BoxRow[]>
+  /**
+   * Every box the user owns, in one read, with the owner's `sharing_revision`
+   * (`lib/dashboard/box-tree.ts`). "unchanged" without reading the boxes when
+   * `haveRevision` is still current; "too-large" past `BOX_TREE_MAX_BOXES`.
+   */
+  loadBoxTree(userId: string, haveRevision?: string | null): Promise<BoxTreeResult<BoxRow>>
 }

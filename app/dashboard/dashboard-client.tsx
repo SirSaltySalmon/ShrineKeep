@@ -51,6 +51,9 @@ import MarkAcquiredDialog from "@/components/mark-acquired-dialog"
 import { markItemAcquired } from "@/lib/items/mark-acquired"
 import { useLiveSubscription } from "@/lib/hooks/use-live-subscription"
 import { useDashboardData } from "@/lib/hooks/use-dashboard-data"
+import { dashboardSeedEntries, useServerSeed } from "@/lib/hooks/use-server-seed"
+import { boxTreePath, type BoxTree } from "@/lib/dashboard/box-tree"
+import { dashboardKeys } from "@/lib/dashboard/query-keys"
 import { useDashboardDialogs } from "@/lib/hooks/use-dashboard-dialogs"
 import { useDashboardDnd } from "@/lib/hooks/use-dashboard-dnd"
 import { useMobileSafariDragGuard } from "@/lib/hooks/use-mobile-safari-drag-guard"
@@ -97,6 +100,15 @@ interface DashboardClientProps {
   initialDescendantCounts?: Record<string, number>
   initialChildBoxCounts?: Record<string, number>
   initialOwnerSharing?: DashboardOwnerSharing
+  /**
+   * The owner's whole box tree from the server render, normalized. Null when it
+   * is too large for one read (folders are then read one at a time).
+   */
+  initialBoxTree?: BoxTree | null
+  /** When the server read the props (`Date.now()` there): the cache is seeded as of then. */
+  serverRenderedAt?: number
+  /** The server's read failed and the props are empty: nothing is seeded and the browser reads for itself. */
+  loadFailed?: boolean
 }
 
 export default function DashboardClient({
@@ -116,6 +128,9 @@ export default function DashboardClient({
   initialDescendantCounts = {},
   initialChildBoxCounts,
   initialOwnerSharing,
+  initialBoxTree,
+  serverRenderedAt,
+  loadFailed = false,
 }: DashboardClientProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -130,6 +145,24 @@ export default function DashboardClient({
   // Ancestor chain as last loaded by <Breadcrumbs>; reused to name the move-to-parent target.
   const [breadcrumbPath, setBreadcrumbPath] = useState<Box[]>([])
   const [searchQuery, setSearchQuery] = useState("")
+  // The server's render goes into the query cache before the hooks below read it: the first
+  // render makes no request, and an older cache from an earlier visit does not win over it.
+  useServerSeed({
+    serverRenderedAt,
+    loadFailed,
+    refetchOnFailure: dashboardKeys.all,
+    entries: () =>
+      dashboardSeedEntries({
+        userId: user?.id,
+        boxTree: initialBoxTree,
+        rootBoxes: initialBoxes,
+        descendantCounts: initialDescendantCounts,
+        childBoxCounts: initialChildBoxCounts,
+        rootItems: initialItems,
+        tags: initialUserTags,
+        ownerSharing: initialOwnerSharing,
+      }),
+  })
   const {
     boxes,
     descendantCounts,
@@ -146,6 +179,7 @@ export default function DashboardClient({
     patchBox,
     setUserTags,
     setOwnerSharing,
+    boxTree,
   } = useDashboardData({
     userId: user?.id,
     supabase,
@@ -157,15 +191,28 @@ export default function DashboardClient({
     initialDescendantCounts,
     initialChildBoxCounts,
     initialOwnerSharing,
+    // Null from the server means too large for one read, not missing: skip asking again.
+    boxTreeTooLarge: initialBoxTree === null && !loadFailed,
   })
-  // The open box's row. `currentBox` is set by a click on a card or crumb; when the view moved
-  // without one (the open box was deleted, so its parent is shown) the breadcrumb chain has it.
+  // The chain to the open box, from the tree when it holds that box (no request), else left
+  // to <Breadcrumbs> to load.
+  const treePath = useMemo(
+    () =>
+      boxTree && (!currentBoxId || boxTree.byId.has(currentBoxId))
+        ? boxTreePath(boxTree, currentBoxId)
+        : undefined,
+    [boxTree, currentBoxId],
+  )
+  // The open box's row: the tree's when it has it. Otherwise `currentBox` is set by a click on
+  // a card or crumb; when the view moved without one (the open box was deleted, so its parent
+  // is shown) the breadcrumb chain has it.
   const openBox =
     currentBoxId == null
       ? null
-      : currentBox?.id === currentBoxId
-        ? currentBox
-        : (breadcrumbPath.find((box) => box.id === currentBoxId) ?? null)
+      : (boxTree?.byId.get(currentBoxId) ??
+        (currentBox?.id === currentBoxId
+          ? currentBox
+          : (breadcrumbPath.find((box) => box.id === currentBoxId) ?? null)))
   const [activeItemsTab, setActiveItemsTab] = useState<"items" | "unacquired">("items")
   const {
     editBox,
@@ -546,7 +593,7 @@ export default function DashboardClient({
   // so this needs no request of its own. Until a chain has it, the zone says "Move to parent".
   const parentBoxId = openBox?.parent_box_id ?? null
   const parentBoxName = parentBoxId
-    ? breadcrumbPath.find((box) => box.id === parentBoxId)?.name
+    ? (boxTree?.byId.get(parentBoxId) ?? breadcrumbPath.find((box) => box.id === parentBoxId))?.name
     : undefined
 
   const ActiveItemsIcon = activeItemsTab === "unacquired" ? Sparkle : Sword
@@ -733,6 +780,7 @@ export default function DashboardClient({
               activeDragId={dndActiveId}
               selectedBoxIds={selectedBoxIds}
               onPathChange={setBreadcrumbPath}
+              path={treePath}
             />
           </div>
           <div
@@ -976,9 +1024,8 @@ export default function DashboardClient({
               ? undefined
               : !editBox.parent_box_id
                 ? (ownerSharing?.available ? ownerSharing.root : undefined)
-                : currentBox?.id === editBox.parent_box_id
-                  ? currentBox.sharing
-                  : undefined
+                : (boxTree?.byId.get(editBox.parent_box_id)?.sharing ??
+                  (currentBox?.id === editBox.parent_box_id ? currentBox.sharing : undefined))
           }
           descendantCount={
             editBox

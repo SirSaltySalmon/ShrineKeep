@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { getClientDataBackend } from "@/lib/data/backend"
+import { boxTreeResultFromResponse } from "@/lib/dashboard/box-tree"
 import type { Box } from "@/lib/types"
 import { createSupabaseDashboard } from "./supabase"
 import type { DashboardData } from "./types"
@@ -9,7 +10,7 @@ export { loadBoxPathFromSupabase } from "./supabase"
 /** The dashboard reads the browser makes while the owner navigates. */
 export type DashboardBrowserReads = Pick<
   DashboardData,
-  "listFolderBoxes" | "listFolderItems" | "listWishlistForBox" | "listTags"
+  "listFolderBoxes" | "listFolderItems" | "listWishlistForBox" | "listTags" | "loadBoxTree"
 >
 
 const BASE = "/api/data/dashboard"
@@ -46,6 +47,8 @@ function createRouteDashboard(): DashboardBrowserReads {
     listFolderItems: (_userId, boxId, search) => getJson("items", { box: boxId, q: search }),
     listWishlistForBox: (_userId, boxId) => getJson("wishlist", { box: boxId }),
     listTags: () => getJson("tags"),
+    loadBoxTree: async (_userId, haveRevision) =>
+      boxTreeResultFromResponse(await getJson<unknown>("tree", { have: haveRevision })),
   }
 }
 
