@@ -41,6 +41,27 @@ describe("applyCollectionQueryDefaults", () => {
     expect(focusAnswer(client, key, 90_000)).toBe("always")
   })
 
+  it("reads tags, wishlist items and sharing settings again only after an edit", () => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW)
+    const client = clientWithDefaults()
+    for (const key of [dashboardKeys.tags(owner), dashboardKeys.unacquired(owner, "box-1"), dashboardKeys.ownerSharing(owner)]) {
+      const resolved = client.defaultQueryOptions({ queryKey: key })
+      // Never stale on its own, and coming back to the tab does not ask again.
+      expect(resolved.staleTime).toBe(Infinity)
+      expect(resolved.refetchOnWindowFocus).toBe(false)
+      expect(resolved.gcTime).toBe(1_800_000)
+    }
+    // An edit still reaches them: invalidating marks them out of date whatever the stale time.
+    const key = dashboardKeys.tags(owner)
+    client.setQueryData(key, [])
+    expect(client.getQueryState(key)?.isInvalidated).toBe(false)
+    void client.invalidateQueries({ queryKey: dashboardKeys.all })
+    expect(client.getQueryState(key)?.isInvalidated).toBe(true)
+    // Items and boxes keep the focus refresh, for changes made on another device.
+    expect(focusAnswer(client, dashboardKeys.items(owner, "box-1", ""), 90_000)).toBe("always")
+    expect(focusAnswer(client, dashboardKeys.tree(owner), 90_000)).toBe("always")
+  })
+
   it("waits five minutes before the stats are read again on focus", () => {
     vi.spyOn(Date, "now").mockReturnValue(NOW)
     const client = clientWithDefaults()

@@ -258,7 +258,15 @@ export function useDashboardData({
     queryClient.setQueryData(tagsKey, sortTagsByColorThenName(tags))
   }
 
+  // Every change to boxes or items raises the owner's sharing revision, which a later save of
+  // sharing settings must present. The sharing entry is otherwise read only after an edit, so
+  // an edit has to say so.
+  const sharingChanged = () => {
+    void queryClient.invalidateQueries({ queryKey: ownerSharingKey })
+  }
+
   const loadBoxes = async (affected: AffectedBoxInput = undefined) => {
+    sharingChanged()
     // Every folder comes from the tree: read it again (an unchanged one costs one small round
     // trip). While it is not in use (it failed) the per-folder reads are refreshed as well.
     const tree = treeRefused ? undefined : queryClient.invalidateQueries({ queryKey: treeKey })
@@ -288,6 +296,7 @@ export function useDashboardData({
   }
 
   const loadItems = async (affected: AffectedBoxInput = undefined) => {
+    sharingChanged()
     const affectedBoxes = normalizeAffectedBoxes(affected)
     if (affectedBoxes.length === 0) {
       await Promise.all([
