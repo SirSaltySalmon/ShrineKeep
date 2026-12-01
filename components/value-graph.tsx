@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { Skeleton } from "boneyard-js/react"
 import { createSupabaseClient } from "@/lib/supabase/client"
+import { addValuePoint, deleteValuePoint, listValueHistory, updateValuePointDate } from "@/lib/data/stats/client"
 import { ValueHistory } from "@/lib/types"
 import { LineChart, Line, XAxis, YAxis, CartesianGrid } from "recharts"
 import { formatCurrency } from "@/lib/utils"
@@ -59,14 +60,7 @@ export default function ValueGraph({
   const loadHistory = async () => {
     if (hasPreviewHistory) return
     try {
-      const { data, error } = await supabase
-        .from("value_history")
-        .select("*")
-        .eq("item_id", itemId)
-        .order("recorded_at", { ascending: true })
-
-      if (error) throw error
-      setHistory(data || [])
+      setHistory(await listValueHistory(supabase, itemId))
     } catch (error) {
       console.error("Error loading value history:", error)
     } finally {
@@ -77,12 +71,7 @@ export default function ValueGraph({
   const deleteRecord = async (recordId: string) => {
     if (hasPreviewHistory) return
     try {
-      const { error } = await supabase
-        .from("value_history")
-        .delete()
-        .eq("id", recordId)
-
-      if (error) throw error
+      await deleteValuePoint(supabase, recordId)
       loadHistory()
     } catch (error) {
       console.error("Error deleting record:", error)
@@ -99,12 +88,7 @@ export default function ValueGraph({
     if (hasPreviewHistory) return
     try {
       const iso = new Date(newRecordedAt).toISOString()
-      const { error } = await supabase
-        .from("value_history")
-        .update({ recorded_at: iso })
-        .eq("id", recordId)
-
-      if (error) throw error
+      await updateValuePointDate(supabase, recordId, iso)
       loadHistory()
     } catch (error) {
       console.error("Error updating record date:", error)
@@ -124,11 +108,7 @@ export default function ValueGraph({
     const num = raw === "" ? null : parseFloat(raw)
     const value = num === null || Number.isNaN(num) ? 0 : num
     try {
-      const { error } = await supabase.from("value_history").insert({
-        item_id: itemId,
-        value,
-      })
-      if (error) throw error
+      await addValuePoint(supabase, itemId, value)
       loadHistory()
     } catch (error) {
       console.error("Error adding record:", error)

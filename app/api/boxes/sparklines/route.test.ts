@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { POST } from "./route"
 
 const { mockCreateSupabaseServerClient, mockLoadBoxSparklines } = vi.hoisted(() => ({
@@ -13,6 +13,10 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/lib/services/boxes/load-box-sparklines", () => ({
   loadBoxSparklines: mockLoadBoxSparklines,
 }))
+
+const { mockEnsureGraphUser } = vi.hoisted(() => ({ mockEnsureGraphUser: vi.fn() }))
+
+vi.mock("@/lib/graph/ensure-user", () => ({ ensureGraphUser: mockEnsureGraphUser }))
 
 const BOX_A = "0b9f6a52-6c1e-4b7e-9a51-3f2f1c0d4e5a"
 const BOX_B = "7d3c2b1a-0f9e-4d8c-8b7a-6e5d4c3b2a19"
@@ -115,5 +119,35 @@ describe("POST /api/boxes/sparklines", () => {
     await expect(response.json()).resolves.toEqual({ error: "Failed to load box sparklines" })
     expect(logged).toHaveBeenCalled()
     logged.mockRestore()
+  })
+})
+
+describe("POST /api/boxes/sparklines in neo4j mode", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.stubEnv("DATA_BACKEND", "neo4j")
+    mockEnsureGraphUser.mockResolvedValue(undefined)
+  })
+  afterEach(() => vi.unstubAllEnvs())
+
+  it("returns 401 without a session and touches no graph", async () => {
+    signIn(null)
+    expect((await POST(makeRequest({ boxIds: [BOX_A] }) as any)).status).toBe(401)
+    expect(mockEnsureGraphUser).not.toHaveBeenCalled()
+  })
+
+  it("returns 400 for malformed ids", async () => {
+    signIn("u1")
+    expect((await POST(makeRequest({ boxIds: ["box-1"] }) as any)).status).toBe(400)
+    expect(mockLoadBoxSparklines).not.toHaveBeenCalled()
+  })
+
+  it("ensures the session user's graph node, then loads for that user", async () => {
+    const client = signIn("u1")
+    mockLoadBoxSparklines.mockResolvedValue({})
+    const response = await POST(makeRequest({ boxIds: [BOX_A], userId: "someone-else" }) as any)
+    expect(response.status).toBe(200)
+    expect(mockEnsureGraphUser).toHaveBeenCalledWith("u1")
+    expect(mockLoadBoxSparklines).toHaveBeenCalledWith(client, "u1", [BOX_A])
   })
 })

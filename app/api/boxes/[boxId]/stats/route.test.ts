@@ -24,6 +24,20 @@ vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: mockCreateSupabaseServerClient,
 }))
 
+// Used only by the neo4j-mode tests at the end; supabase mode never reaches them.
+const { mockEnsureGraphUser, mockLoadGraphBoxScopeRows, mockLoadGraphRootStatsRows } = vi.hoisted(() => ({
+  mockEnsureGraphUser: vi.fn(),
+  mockLoadGraphBoxScopeRows: vi.fn(),
+  mockLoadGraphRootStatsRows: vi.fn(),
+}))
+
+vi.mock("@/lib/graph/ensure-user", () => ({ ensureGraphUser: mockEnsureGraphUser }))
+
+vi.mock("@/lib/data/stats/neo4j", () => ({
+  loadGraphBoxScopeRows: mockLoadGraphBoxScopeRows,
+  loadGraphRootStatsRows: mockLoadGraphRootStatsRows,
+}))
+
 /** Call the route as `userId` over an in-memory database. */
 async function getStats(
   tables: FakeTables,
@@ -233,5 +247,85 @@ describe("GET /api/boxes/[boxId]/stats", () => {
     expect(response.status).toBe(500)
     expect(await response.json()).toEqual({ error: "Failed to load box stats" })
     expect(logged).toHaveBeenCalledWith("Error loading box stats:", { message: `${table} unavailable` })
+  })
+})
+
+describe("GET /api/boxes/[boxId]/stats in neo4j mode", () => {
+  const BOX_ID = "6f1c1d1e-8a3b-4c2d-9e0f-1a2b3c4d5e6f"
+
+  function signedIn(userId: string | null) {
+    const client = { auth: { getUser: vi.fn().mockResolvedValue({ data: { user: userId ? { id: userId } : null } }) } }
+    mockCreateSupabaseServerClient.mockResolvedValue(client)
+  }
+
+  function get(boxId: string, query = "") {
+    return GET(new Request(`http://localhost/api/boxes/${boxId}/stats${query}`) as never, {
+      params: Promise.resolve({ boxId }),
+    })
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.stubEnv("DATA_BACKEND", "neo4j")
+    vi.useFakeTimers()
+    vi.setSystemTime(FIXTURE_NOW)
+    mockEnsureGraphUser.mockResolvedValue(undefined)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllEnvs()
+  })
+
+  it("returns 401 without a session and touches no graph", async () => {
+    signedIn(null)
+    expect((await get(BOX_ID)).status).toBe(401)
+    expect(mockEnsureGraphUser).not.toHaveBeenCalled()
+    expect(mockLoadGraphBoxScopeRows).not.toHaveBeenCalled()
+  })
+
+  it("returns 400 for an empty box id or a bad date", async () => {
+    signedIn("user-1")
+    expect((await get("")).status).toBe(400)
+    expect((await get(BOX_ID, "?fromDate=2026-1-1")).status).toBe(400)
+    expect(mockLoadGraphBoxScopeRows).not.toHaveBeenCalled()
+  })
+
+  it("returns 404 for a malformed id without sending it to the graph", async () => {
+    signedIn("user-1")
+    expect((await get("box-1")).status).toBe(404)
+    expect(mockLoadGraphBoxScopeRows).not.toHaveBeenCalled()
+  })
+
+  it("loads one box for the session user", async () => {
+    signedIn("user-1")
+    mockLoadGraphBoxScopeRows.mockResolvedValue({
+      roots: [BOX_ID],
+      boxes: [{ id: BOX_ID, parent_box_id: null }],
+      items: [{ id: "i1", box_id: BOX_ID, current_value: 5, acquisition_date: null, acquisition_price: null }],
+      records: [],
+    })
+    const response = await get(BOX_ID.toUpperCase())
+    expect(response.status).toBe(200)
+    expect((await response.json()).currentValue).toBe(5)
+    expect(mockEnsureGraphUser).toHaveBeenCalledWith("user-1")
+    expect(mockLoadGraphBoxScopeRows).toHaveBeenCalledWith("user-1", [BOX_ID])
+  })
+
+  it("returns 404 when the box is not the user's", async () => {
+    signedIn("user-1")
+    mockLoadGraphBoxScopeRows.mockResolvedValue({ roots: [], boxes: [], items: [], records: [] })
+    expect((await get(BOX_ID)).status).toBe(404)
+  })
+
+  it("loads the whole collection for root", async () => {
+    signedIn("user-1")
+    mockLoadGraphRootStatsRows.mockResolvedValue({
+      items: [{ id: "i1", box_id: null, current_value: 2, acquisition_date: null, acquisition_price: 1 }],
+      records: [],
+    })
+    const response = await get("root")
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ currentValue: 2, totalAcquisition: 1 })
+    expect(mockLoadGraphRootStatsRows).toHaveBeenCalledWith("user-1")
   })
 })

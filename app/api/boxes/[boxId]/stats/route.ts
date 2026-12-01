@@ -1,5 +1,7 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { NextResponse } from "next/server"
+import { getDataBackend } from "@/lib/data/backend"
+import { ensureGraphUser } from "@/lib/graph/ensure-user"
 import type { NextRequest } from "next/server"
 import { loadBoxStatsSeries, ROOT_STATS_SCOPE } from "@/lib/services/boxes/load-box-stats"
 import { filterBoxStatsByDateRange } from "@/lib/stats/box-stats-series"
@@ -39,6 +41,8 @@ export async function GET(
     if ((fromDate && !DAY.test(fromDate)) || (toDate && !DAY.test(toDate))) {
       return NextResponse.json({ error: "fromDate and toDate must be YYYY-MM-DD" }, { status: 400 })
     }
+
+    if (getDataBackend() === "neo4j") await ensureGraphUser(user.id)
 
     const isRoot = boxId === ROOT_STATS_SCOPE
     // Postgres hands uuids back in lower case; match that so the lookup lines up.

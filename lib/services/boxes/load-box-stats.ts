@@ -1,4 +1,8 @@
 import type { createSupabaseServerClient } from "@/lib/supabase/server"
+import { getDataBackend } from "@/lib/data/backend"
+import { loadGraphBoxScopeRows, loadGraphRootStatsRows } from "@/lib/data/stats/neo4j"
+import { isUuid } from "@/lib/data/stats/types"
+import { ensureGraphUser } from "@/lib/graph/ensure-user"
 import {
   buildBoxStats,
   groupValueRecordsByItem,
@@ -163,6 +167,7 @@ export async function loadBoxStatsSeries(
   options: LoadBoxStatsSeriesOptions = {}
 ): Promise<Map<string, BoxStatsSeries>> {
   const today = options.today ?? statsToday()
+  if (getDataBackend() === "neo4j") return loadGraphBoxStatsSeries(userId, scope, today)
   const series = new Map<string, BoxStatsSeries>()
 
   if (scope === ROOT_STATS_SCOPE) {
@@ -239,6 +244,79 @@ export async function loadBoxStatsSeries(
   for (const root of roots) {
     const scoped: ItemRow[] = []
     for (const boxId of subtreeByRoot.get(root) ?? []) {
+      for (const item of itemsByBox.get(boxId) ?? []) scoped.push(item)
+    }
+    series.set(root, buildBoxStats(scoped, recordsByItem, today))
+  }
+  return series
+}
+
+function assertWithinRowLimit(count: number): void {
+  if (count > MAX_ROWS_PER_QUERY) {
+    throw new Error(`Box stats query is over the ${MAX_ROWS_PER_QUERY}-row limit`)
+  }
+}
+
+/**
+ * `loadBoxStatsSeries` in neo4j mode: the same scopes, rows and ordering as
+ * the Supabase path, read in one statement anchored on the user, then the same
+ * `buildBoxStats`. Items are fed in the order the Supabase path feeds them (by
+ * id for the whole collection; by subtree box, parents first, then id, for a
+ * box) so the floating-point sums come out identical.
+ */
+async function loadGraphBoxStatsSeries(
+  userId: string,
+  scope: BoxStatsScope,
+  today: string
+): Promise<Map<string, BoxStatsSeries>> {
+  await ensureGraphUser(userId)
+  const series = new Map<string, BoxStatsSeries>()
+
+  if (scope === ROOT_STATS_SCOPE) {
+    const { items, records } = await loadGraphRootStatsRows(userId)
+    assertWithinRowLimit(items.length)
+    assertWithinRowLimit(records.length)
+    series.set(ROOT_STATS_SCOPE, buildBoxStats(items, groupValueRecordsByItem(records), today))
+    return series
+  }
+
+  // As on the Supabase path, requested ids are matched against the owned (lower-case) box ids as given:
+  // an id in another case is left out. Only lower-case uuids can match, so that is all the query is sent.
+  const requested = Array.from(new Set(scope))
+  const candidates = requested.filter((id) => isUuid(id) && id === id.toLowerCase())
+  if (candidates.length === 0) return series
+
+  const rows = await loadGraphBoxScopeRows(userId, candidates)
+  assertWithinRowLimit(rows.boxes.length)
+  assertWithinRowLimit(rows.items.length)
+  assertWithinRowLimit(rows.records.length)
+
+  const owned = new Set<string>(rows.roots)
+  const roots = requested.filter((id) => owned.has(id))
+  if (roots.length === 0) return series
+
+  // Children in id order, as the Supabase path builds them from the id-ordered box tree.
+  const boxes = rows.boxes.slice().sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  const childrenByParent = new Map<string, string[]>()
+  for (const box of boxes) {
+    if (!box.parent_box_id) continue
+    const siblings = childrenByParent.get(box.parent_box_id)
+    if (siblings) siblings.push(box.id)
+    else childrenByParent.set(box.parent_box_id, [box.id])
+  }
+
+  const itemsByBox = new Map<string, ItemRow[]>()
+  for (const item of rows.items) {
+    if (!item.box_id) continue
+    const list = itemsByBox.get(item.box_id)
+    if (list) list.push(item)
+    else itemsByBox.set(item.box_id, [item])
+  }
+
+  const recordsByItem = groupValueRecordsByItem(rows.records)
+  for (const root of roots) {
+    const scoped: ItemRow[] = []
+    for (const boxId of collectSubtreeBoxIds(childrenByParent, root)) {
       for (const item of itemsByBox.get(boxId) ?? []) scoped.push(item)
     }
     series.set(root, buildBoxStats(scoped, recordsByItem, today))
