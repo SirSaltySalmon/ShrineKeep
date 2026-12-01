@@ -5,6 +5,7 @@ import { createSupabaseDashboard } from "@/lib/data/dashboard/supabase"
 import type { DashboardData } from "@/lib/data/dashboard/types"
 import { ensureGraphUser } from "@/lib/graph/ensure-user"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
+import { readSessionUser } from "@/lib/supabase/session"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 
 /**
@@ -75,12 +76,11 @@ async function timed(work: () => Promise<unknown>): Promise<number> {
 
 export async function GET(request: NextRequest) {
   try {
-    // Same first step as every ported route: the user comes from the Supabase session.
+    // Same first step as every ported read route: the session is verified with `getClaims()`,
+    // locally when the project signs with an asymmetric key, so `authMs` is what a read pays.
     const authStarted = performance.now()
     const sessionClient = await createSupabaseServerClient()
-    const {
-      data: { user },
-    } = await sessionClient.auth.getUser()
+    const user = await readSessionUser(sessionClient.auth)
     let authMs = round(performance.now() - authStarted)
     let userId = user?.id ?? null
     let reader = sessionClient as unknown as SupabaseClient
@@ -121,6 +121,8 @@ export async function GET(request: NextRequest) {
     if (run !== "probe") return NextResponse.json({ error: "Invalid run" }, { status: 400 })
     const requested = Number(params.get("n") ?? 15)
     const n = Number.isInteger(requested) ? Math.min(30, Math.max(1, requested)) : 15
+    // For comparison: the Auth-server check that writes still pay, and every read paid before.
+    const authServerMs = identity === "session" ? round(await timed(() => sessionClient.auth.getUser())) : null
     // The first graph call on a cold function opens the connection; report it on its own.
     const firstNeo4jMs = await timed(async () => {
       await ensureGraphUser(actingUser)
@@ -143,6 +145,7 @@ export async function GET(request: NextRequest) {
         region,
         identity,
         authMs,
+        authServerMs,
         n,
         first: { supabase: round(firstSupabaseMs), neo4j: round(firstNeo4jMs) },
         supabase: summarize(samples.supabase),

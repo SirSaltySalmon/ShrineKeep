@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
+import { readSessionUser } from "@/lib/supabase/session"
 import { requireMutableUser } from "@/lib/judge/require-mutable-user"
 import { readJsonObject } from "@/lib/api/validation"
 import { getDataBackend } from "@/lib/data/backend"
@@ -21,9 +22,7 @@ export async function GET(request: NextRequest) {
   if (getDataBackend() !== "neo4j") return NextResponse.json({ error: "Not found" }, { status: 404 })
   try {
     const supabase = await createSupabaseServerClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await readSessionUser(supabase.auth)
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
     const itemId = new URL(request.url).searchParams.get("itemId")

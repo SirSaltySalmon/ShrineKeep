@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { NextResponse } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
+import { readSessionUser } from "@/lib/supabase/session"
 import { getDashboardData } from "./index"
 import type { DashboardData } from "./types"
 
@@ -26,9 +27,7 @@ export async function serveDashboardRead(
 ): Promise<Response> {
   try {
     const supabase = await createSupabaseServerClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await readSessionUser(supabase.auth)
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     const body = await work(getDashboardData(supabase as unknown as SupabaseClient), user.id)
     return NextResponse.json(body, { headers: { "Cache-Control": "private, no-store" } })

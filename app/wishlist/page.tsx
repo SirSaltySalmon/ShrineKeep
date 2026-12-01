@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation"
-import { createSupabaseServerClient } from "@/lib/supabase/server"
+import { getRequestSession } from "@/lib/supabase/session"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 import { getBackendRpc } from "@/lib/data/rpc"
 import { createSharingMutationCore } from "@/lib/sharing/server/mutation-core"
@@ -7,10 +7,7 @@ import { PRIVATE_SHARING_DEFAULTS } from "@/lib/sharing/contracts"
 import WishlistClient from "./wishlist-client"
 
 export default async function WishlistPage() {
-  const supabase = await createSupabaseServerClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const { supabase, user } = await getRequestSession()
 
   if (!user) {
     redirect("/auth/login")

@@ -26,7 +26,7 @@ export async function publicMediaResponse(request: NextRequest, kindValue: strin
     const cookieStore = await cookies()
     const hasAuthCookie = cookieStore.getAll().some(cookie => /^sb-.+-auth-token(?:\.\d+)?$/.test(cookie.name))
     const supabase = await createSupabaseServerClient()
-    const viewer = await resolvePublishedViewer(supabase.auth, request.headers.get("authorization"), hasAuthCookie)
+    const viewer = await resolvePublishedViewer(supabase.auth, request.headers.get("authorization"), hasAuthCookie, { verify: "local" })
     if (!viewer.ok) return json(viewer)
     const service = createSupabaseServiceClient()
     const authorize = createMediaAuthorizeCore(
@@ -50,7 +50,7 @@ export async function ownerMediaResponse(request: NextRequest, kindValue: string
     const cookieStore = await cookies()
     const hasAuthCookie = cookieStore.getAll().some(cookie => /^sb-.+-auth-token(?:\.\d+)?$/.test(cookie.name))
     const supabase = await createSupabaseServerClient()
-    const viewer = await resolvePublishedViewer(supabase.auth, request.headers.get("authorization"), hasAuthCookie)
+    const viewer = await resolvePublishedViewer(supabase.auth, request.headers.get("authorization"), hasAuthCookie, { verify: "local" })
     if (!viewer.ok) return json(viewer)
     if (viewer.data.kind !== "authenticated") return json({ ok: false, error: { code: "authentication_required", status: 401 } })
     const service = createSupabaseServiceClient()

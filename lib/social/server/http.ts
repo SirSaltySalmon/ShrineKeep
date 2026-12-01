@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 import { getBackendRpc } from "@/lib/data/rpc"
-import { resolvePublishedViewer } from "@/lib/sharing/server/viewer"
+import { resolvePublishedViewer, type ViewerVerification } from "@/lib/sharing/server/viewer"
 import type { OperationResult } from "@/lib/sharing/contracts"
 import type { SocialMutation, SocialMutationResult } from "../contracts"
 import { createSocialMarkRead, createSocialMutationCore, parseMarkRead, parseSocialMutation } from "./mutation-core"
@@ -36,11 +36,12 @@ async function readJson(request: NextRequest): Promise<unknown | null> {
   try { return JSON.parse(Buffer.concat(chunks).toString("utf8")) } catch { return null }
 }
 
-async function verifiedActor(request: NextRequest) {
+/** Mutations keep the Auth-server check (the default); only `handleSocialRead` passes `"local"`. */
+async function verifiedActor(request: NextRequest, verify: ViewerVerification = "auth-server") {
   const cookieStore = await cookies()
   const supabase = await createSupabaseServerClient()
   return resolvePublishedViewer(supabase.auth, request.headers.get("authorization"),
-    cookieStore.getAll().some(cookie => /^sb-.+-auth-token(?:\.\d+)?$/.test(cookie.name)))
+    cookieStore.getAll().some(cookie => /^sb-.+-auth-token(?:\.\d+)?$/.test(cookie.name)), { verify })
 }
 
 export async function handleSocialMutation(request: NextRequest, operation: SocialMutation["operation"], pathId?: Promise<string>) {
@@ -87,7 +88,7 @@ export async function handleSocialMarkRead(request: NextRequest) {
 export async function handleSocialRead(request: NextRequest, surface: "friends" | "requests" | "notifications" | "blocks") {
   if (process.env.SOCIAL_MUTATIONS_ENABLED !== "true") return json(gated)
   try {
-    const viewer = await verifiedActor(request)
+    const viewer = await verifiedActor(request, "local")
     if (!viewer.ok) return json(viewer)
     if (viewer.data.kind !== "authenticated") return json({ ok: false, error: { code: "authentication_required", status: 401 } })
     const secret = process.env.SHARING_CURSOR_SECRET
