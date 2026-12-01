@@ -71,6 +71,9 @@ export default async function DashboardPage() {
       initialDescendantCounts={rootData.descendantCounts}
       initialChildBoxCounts={rootData.childBoxCounts}
       initialOwnerSharing={initialOwnerSharing}
+      initialBoxTree={rootData.boxTree}
+      serverRenderedAt={rootData.serverRenderedAt}
+      loadFailed={rootData.loadFailed}
     />
   )
 }

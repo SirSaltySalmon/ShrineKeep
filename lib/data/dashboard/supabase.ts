@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
+import { BOX_TREE_MAX_BOXES, compareBoxes, type BoxTreeResult } from "@/lib/dashboard/box-tree"
 import { countChildBoxesByParent, countDescendantsById } from "@/lib/sharing/box-editor"
 import type { Box } from "@/lib/types"
 import type { BoxRow, DashboardData, FolderBoxes, ItemRow, TagRow } from "./types"
@@ -20,15 +21,10 @@ export const ITEM_WITH_EMBEDS_SELECT = `
 export function createSupabaseDashboard(supabase: SupabaseClient): DashboardData {
   return {
     async loadRoot(userId) {
-      // Errors are ignored here as they always were in the server render: an empty dashboard
-      // renders and the browser queries retry.
-      const [{ data: boxes }, { data: items }, { data: tags }, { data: tree }] = await Promise.all([
-        supabase
-          .from("boxes")
-          .select("*")
-          .eq("user_id", userId)
-          .is("parent_box_id", null)
-          .order("position", { ascending: true }),
+      // The whole box tree gives the root's boxes and every count, and is handed to the browser
+      // as is. A failed read throws: the server render then shows an empty dashboard and says so.
+      const [tree, items, tags] = await Promise.all([
+        loadSupabaseBoxTree(supabase, userId),
         supabase
           .from("items")
           .select(ITEM_WITH_EMBEDS_SELECT)
@@ -37,14 +33,41 @@ export function createSupabaseDashboard(supabase: SupabaseClient): DashboardData
           .is("box_id", null)
           .order("position", { ascending: true }),
         supabase.from("tags").select("*").eq("user_id", userId),
+      ])
+      if (items.error) throw items.error
+      if (tags.error) throw tags.error
+      const loose = {
+        items: (items.data ?? []) as ItemRow[],
+        tags: (tags.data ?? []) as TagRow[],
+      }
+      if (tree.status === "ok") {
+        return {
+          boxes: tree.boxes.filter((box) => !box.parent_box_id).sort(compareBoxes),
+          ...loose,
+          descendantCounts: countDescendantsById(tree.boxes),
+          childBoxCounts: countChildBoxesByParent(tree.boxes),
+          boxTree: { revision: tree.revision, boxes: tree.boxes },
+        }
+      }
+
+      // Too many boxes for one tree: the root's boxes and the id/parent pairs, as before.
+      const [rootBoxes, pairs] = await Promise.all([
+        supabase
+          .from("boxes")
+          .select("*")
+          .eq("user_id", userId)
+          .is("parent_box_id", null)
+          .order("position", { ascending: true }),
         supabase.from("boxes").select("id, parent_box_id").eq("user_id", userId),
       ])
+      if (rootBoxes.error) throw rootBoxes.error
+      if (pairs.error) throw pairs.error
       return {
-        boxes: (boxes ?? []) as BoxRow[],
-        items: (items ?? []) as ItemRow[],
-        tags: (tags ?? []) as TagRow[],
-        descendantCounts: countDescendantsById(tree ?? []),
-        childBoxCounts: countChildBoxesByParent(tree ?? []),
+        boxes: (rootBoxes.data ?? []) as BoxRow[],
+        ...loose,
+        descendantCounts: countDescendantsById(pairs.data ?? []),
+        childBoxCounts: countChildBoxesByParent(pairs.data ?? []),
+        boxTree: null,
       }
     },
 
@@ -108,6 +131,10 @@ export function createSupabaseDashboard(supabase: SupabaseClient): DashboardData
     async getBoxPath(_userId, boxId) {
       return (await loadBoxPathFromSupabase(supabase, boxId)) ?? []
     },
+
+    async loadBoxTree(userId, haveRevision) {
+      return loadSupabaseBoxTree(supabase, userId, haveRevision)
+    },
   }
 }
 
@@ -141,4 +168,106 @@ export async function loadBoxPathFromSupabase(
     }
   }
   return boxes
+}
+
+/** Rows per box-tree request. PostgREST's default cap is the same. */
+const BOX_TREE_PAGE = 1000
+
+/** The owner's `sharing_revision` as text, or null when it cannot be read. Never throws: the revision only saves work. */
+async function readSharingRevision(supabase: SupabaseClient, userId: string): Promise<string | null> {
+  try {
+    const { data, error } = await supabase.from("users").select("sharing_revision").eq("id", userId)
+    const value = error ? null : (data as { sharing_revision?: unknown }[] | null)?.[0]?.sharing_revision
+    return value === null || value === undefined ? null : String(value)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Every box the user owns (`select *`), by `position`, `created_at`, `id`.
+ *
+ * The owner's revision is read first, so a write that lands during the read
+ * can only make the tree look older than it is (the next read then fetches it
+ * again), never newer. When it equals `haveRevision` nothing else is read.
+ *
+ * The first page asks for the exact count: past `maxBoxes` nothing more is
+ * read, and otherwise the remaining pages are read in parallel, stepping by
+ * what the server actually returned per page. The order ends with `id`, so the
+ * pages do not overlap. Throws when a box read fails.
+ */
+export async function loadSupabaseBoxTree(
+  supabase: SupabaseClient,
+  userId: string,
+  haveRevision: string | null = null,
+  maxBoxes: number = BOX_TREE_MAX_BOXES
+): Promise<BoxTreeResult<BoxRow>> {
+  const revision = await readSharingRevision(supabase, userId)
+  if (haveRevision && revision === haveRevision) return { status: "unchanged" }
+  const finish = (tree: BoxTreePages["tree"], at: string | null): BoxTreeResult<BoxRow> =>
+    tree.status === "ok" ? { status: "ok", revision: at, boxes: tree.boxes } : tree
+  const result = await readBoxTreePages(supabase, userId, maxBoxes)
+  if (result.pages <= 1 || revision === null) return finish(result.tree, revision)
+  // Pages are read by offset: a box written between them can shift another out of every page.
+  // When the revision moved during the read, read once more; that read is then at least as new.
+  const after = await readSharingRevision(supabase, userId)
+  if (after === revision) return finish(result.tree, revision)
+  return finish((await readBoxTreePages(supabase, userId, maxBoxes)).tree, after)
+}
+
+interface BoxTreePages {
+  tree: { status: "ok"; boxes: BoxRow[] } | { status: "too-large" }
+  /** Box requests made. */
+  pages: number
+}
+
+/** The box rows of `loadSupabaseBoxTree`, and how many requests they took. */
+async function readBoxTreePages(
+  supabase: SupabaseClient,
+  userId: string,
+  maxBoxes: number
+): Promise<BoxTreePages> {
+  const page = (from: number, to: number, count?: "exact") =>
+    supabase
+      .from("boxes")
+      .select("*", count ? { count } : undefined)
+      .eq("user_id", userId)
+      .order("position", { ascending: true })
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to)
+
+  const first = await page(0, BOX_TREE_PAGE - 1, "exact")
+  if (first.error) throw first.error
+  const rows = (first.data ?? []) as BoxRow[]
+  let pages = 1
+  if (typeof first.count === "number" && first.count > maxBoxes) return { tree: { status: "too-large" }, pages }
+
+  if (typeof first.count === "number") {
+    const step = rows.length > 0 ? rows.length : BOX_TREE_PAGE
+    const starts: number[] = []
+    for (let from = rows.length; from < first.count; from += step) starts.push(from)
+    const rest = await Promise.all(starts.map((from) => page(from, from + step - 1)))
+    pages += rest.length
+    rest.forEach((next) => {
+      if (next.error) throw next.error
+      ;((next.data ?? []) as BoxRow[]).forEach((row) => rows.push(row))
+    })
+  } else {
+    // No count came back: read on until a short page.
+    for (let last = rows.length; last > 0 && rows.length <= maxBoxes; ) {
+      const next = await page(rows.length, rows.length + last - 1)
+      pages++
+      if (next.error) throw next.error
+      const more = (next.data ?? []) as BoxRow[]
+      more.forEach((row) => rows.push(row))
+      if (more.length < last) break
+    }
+    if (rows.length > maxBoxes) return { tree: { status: "too-large" }, pages }
+  }
+
+  // A box inserted during the read can shift another into two pages.
+  const seen = new Set<string>()
+  const boxes = rows.filter((row) => (seen.has(row.id) ? false : (seen.add(row.id), true)))
+  return { tree: { status: "ok", boxes }, pages }
 }
