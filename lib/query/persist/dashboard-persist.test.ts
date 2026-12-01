@@ -1,6 +1,6 @@
 import { QueryClient, type QueryKey } from "@tanstack/react-query"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { dashboardKeys, ROOT_SCOPE, STATS_SNAPSHOT_QUERY_KEY } from "@/lib/dashboard/query-keys"
+import { dashboardKeys, ROOT_SCOPE, STATS_SNAPSHOT_QUERY_KEY, statsSnapshotKey } from "@/lib/dashboard/query-keys"
 import { sharingKeys } from "@/lib/sharing/cache-keys"
 import { clearPersistedDashboard, persistEpoch } from "./clear"
 import {
@@ -21,7 +21,7 @@ const userB = "b1000000-0000-4000-8000-000000000002"
 const boxX = "c1000000-0000-4000-8000-000000000003"
 const NOW = 1_800_000_000_000
 
-const snapshotKey = (refreshKey = 0): QueryKey => [STATS_SNAPSHOT_QUERY_KEY, refreshKey]
+const snapshotKey = (): QueryKey => statsSnapshotKey(userA)
 const snapshot = (revision: string) => ({ today: "2026-12-01", revision, boxes: [], aggregates: {} })
 
 /** The in-memory twin of the IndexedDB store, with the same meta rule. */
@@ -91,10 +91,7 @@ describe("isPersistable", () => {
   it("accepts this user's opened-folder items and wishlist, and the stats snapshot", () => {
     expect(isPersistable(dashboardKeys.items(userA, boxX, ""), userA)).toBe(true)
     expect(isPersistable(dashboardKeys.unacquired(userA, boxX), userA)).toBe(true)
-    expect(isPersistable(snapshotKey(0), userA)).toBe(true)
-    expect(isPersistable(snapshotKey(3), userA)).toBe(true)
-    // An owner-keyed snapshot key, the shape the key may take later.
-    expect(isPersistable([STATS_SNAPSHOT_QUERY_KEY, userA, 0], userA)).toBe(true)
+    expect(isPersistable(snapshotKey(), userA)).toBe(true)
   })
 
   it("rejects the root, searches, the tree, boxes, tags, owner sharing, public keys and other users", () => {
@@ -108,7 +105,11 @@ describe("isPersistable", () => {
     expect(isPersistable(dashboardKeys.ownerSharing(userA), userA)).toBe(false)
     expect(isPersistable(dashboardKeys.items(userB, boxX, ""), userA)).toBe(false)
     expect(isPersistable(dashboardKeys.unacquired(userB, boxX), userA)).toBe(false)
-    expect(isPersistable([STATS_SNAPSHOT_QUERY_KEY, userB, 0], userA)).toBe(false)
+    expect(isPersistable(statsSnapshotKey(userB), userA)).toBe(false)
+    // A snapshot key with no owner, or with anything after the owner, is not this user's snapshot.
+    expect(isPersistable([STATS_SNAPSHOT_QUERY_KEY], userA)).toBe(false)
+    expect(isPersistable([STATS_SNAPSHOT_QUERY_KEY, 0], userA)).toBe(false)
+    expect(isPersistable([STATS_SNAPSHOT_QUERY_KEY, userA, 0], userA)).toBe(false)
     expect(isPersistable(sharingKeys.public(userB, { kind: "authenticated", userId: userA }, { surface: "profile" }), userA)).toBe(false)
     expect(isPersistable(["box-stats", boxX], userA)).toBe(false)
     expect(isPersistable(dashboardKeys.items(userA, boxX, ""), "")).toBe(false)
@@ -139,11 +140,11 @@ describe("toStored", () => {
     expect(toStored(pending, { userId: userA, now: NOW })).toBeNull()
   })
 
-  it("keeps the snapshot under the refresh key a fresh page reads", () => {
-    expect(storedIdOf(snapshotKey(4), userA)).toBe(storedIdOf(snapshotKey(0), userA))
+  it("keeps the snapshot under its own key, the one a fresh page reads", () => {
     const client = new QueryClient()
-    client.setQueryData(snapshotKey(4), snapshot("9"))
-    expect(recordFor(client, snapshotKey(4)).query.queryKey).toEqual(snapshotKey(0))
+    client.setQueryData(snapshotKey(), snapshot("9"))
+    expect(recordFor(client, snapshotKey()).query.queryKey).toEqual(statsSnapshotKey(userA))
+    expect(storedIdOf(snapshotKey(), userA)).toBe(recordFor(client, snapshotKey()).id)
   })
 })
 
@@ -189,7 +190,7 @@ describe("writer", () => {
       expect.arrayContaining([
         dashboardKeys.items(userA, boxX, ""),
         dashboardKeys.unacquired(userA, boxX),
-        snapshotKey(0),
+        snapshotKey(),
       ])
     )
     expect(records.size).toBe(3)

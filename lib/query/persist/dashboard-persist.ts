@@ -99,19 +99,12 @@ export function settle<T>(operation: () => Promise<T>, fallback: T): Promise<T> 
 /* -------------------------------------------------------------------------- */
 
 /**
- * Whether a key is a stats snapshot key of this user. The snapshot key may or may not
- * carry the owner's id; any text in it must be this user's id, and a key with none is
- * taken to be the mounted user's, since the cache is cleared whenever the account changes.
- * This is the one place to adapt if the snapshot key changes shape.
+ * Whether a key is this user's stats snapshot key (`statsSnapshotKey(ownerId)`). The
+ * owner's id must be in the key and must be this user's: a snapshot with no owner, or
+ * someone else's, is never written or restored.
  */
 export function isStatsSnapshotKey(queryKey: QueryKey, userId: string): boolean {
-  if (queryKey[0] !== STATS_SNAPSHOT_QUERY_KEY) return false
-  for (let index = 1; index < queryKey.length; index++) {
-    const part = queryKey[index]
-    if (typeof part === "string" && part !== userId) return false
-    if (part !== null && typeof part === "object") return false
-  }
-  return true
+  return queryKey.length === 2 && queryKey[0] === STATS_SNAPSHOT_QUERY_KEY && queryKey[1] === userId
 }
 
 /**
@@ -133,16 +126,9 @@ export function isPersistable(queryKey: QueryKey, userId: string): boolean {
   return false
 }
 
-/**
- * The key a query is kept and restored under. A fresh page reads the snapshot under
- * refresh key 0, so the snapshot is kept under that key whatever refresh key it was read
- * with: the newest one read is the one the next page load shows at once.
- */
-export function storedKeyOf(queryKey: QueryKey, userId: string): QueryKey {
-  if (!isStatsSnapshotKey(queryKey, userId)) return queryKey
-  const last = queryKey.length - 1
-  if (last < 1 || typeof queryKey[last] !== "number") return queryKey
-  return queryKey.slice(0, last).concat(0)
+/** The key a query is kept and restored under: its own. */
+export function storedKeyOf(queryKey: QueryKey, _userId: string): QueryKey {
+  return queryKey
 }
 
 /** The storage id of a query: the hash of the key it is kept under. */
