@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type { Box, Item, Tag } from "@/lib/types"
-import { normalizeItem, sortTagsByColorThenName } from "@/lib/utils"
+import { sortTagsByColorThenName } from "@/lib/utils"
 import { getDashboardBrowserReads } from "@/lib/data/dashboard/client"
 import { dashboardKeys, folderScope } from "@/lib/dashboard/query-keys"
+import { folderItemsQueryOptions, folderUnacquiredQueryOptions } from "@/lib/hooks/dashboard-folder-queries"
 import {
   boxTreeFolder,
   buildBoxTree,
@@ -111,7 +112,6 @@ export function useDashboardData({
   const trimmedSearch = searchQuery.trim()
   const queryEnabled = Boolean(userId)
   const boxesKey = dashboardKeys.boxes(userId, folderScope(currentBoxId))
-  const itemsKey = dashboardKeys.items(userId, folderScope(currentBoxId), trimmedSearch)
   const unacquiredKey = dashboardKeys.unacquired(userId, folderScope(currentBoxId))
   const tagsKey = dashboardKeys.tags(userId)
   const ownerSharingKey = dashboardKeys.ownerSharing(userId)
@@ -198,28 +198,20 @@ export function useDashboardData({
     },
   })
 
+  // Key and read come from the same factories the prefetch on intent uses.
   const itemsQuery = useQuery({
-    queryKey: itemsKey,
+    ...folderItemsQueryOptions(reads, userId, currentBoxId, trimmedSearch),
     enabled: queryEnabled,
     initialData: !currentBoxId && !trimmedSearch ? initialItems : undefined,
     // A search in the same box keeps the previous results (under the skeleton) until the new
     // ones arrive, so each keystroke does not collapse the grid to an unknown size.
     placeholderData: (previousData, previousQuery) =>
       previousQuery?.queryKey[3] === scopeId ? previousData : undefined,
-    queryFn: async (): Promise<Item[]> => {
-      const rows = await reads.listFolderItems(userId as string, currentBoxId, trimmedSearch)
-      return rows.map(normalizeItem) as unknown as Item[]
-    },
   })
 
   const unacquiredQuery = useQuery({
-    queryKey: unacquiredKey,
+    ...folderUnacquiredQueryOptions(reads, userId, currentBoxId),
     enabled: queryEnabled && Boolean(currentBoxId),
-    queryFn: async (): Promise<Item[]> => {
-      if (!currentBoxId) return []
-      const rows = await reads.listWishlistForBox(userId as string, currentBoxId)
-      return rows.map(normalizeItem) as unknown as Item[]
-    },
   })
 
   const tagsQuery = useQuery({
