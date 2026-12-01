@@ -383,8 +383,9 @@ export async function generateScale(client: PoolClient, scale: ScaleName, log: (
       const high = a < b ? b : a
       if (pairs[`${low}:${high}`]) return
       pairs[`${low}:${high}`] = true
-      const createdAt = new Date(now - (400 - (index % 400)) * day).toISOString()
-      friendshipRows.push([low, high, requestedBy, status, status === "accepted" ? new Date(now - (300 - (index % 300)) * day).toISOString() : null, createdAt])
+      const createdMs = now - (400 - (index % 400)) * day
+      // Accepted a day after the request: the table requires accepted_at >= created_at.
+      friendshipRows.push([low, high, requestedBy, status, status === "accepted" ? new Date(createdMs + day).toISOString() : null, new Date(createdMs).toISOString()])
     }
     friends.forEach((friend, index) => addFriendship(focus, friend, "accepted", index % 2 === 0 ? focus : friend, index))
     friends.forEach((friend, index) => {
