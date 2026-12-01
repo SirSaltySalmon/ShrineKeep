@@ -71,7 +71,7 @@ async function resolveViewer(authorization: string | null): Promise<OperationRes
   const cookieStore = await cookies()
   const hasAuthCookie = cookieStore.getAll().some(cookie => /^sb-.+-auth-token(?:\.\d+)?$/.test(cookie.name))
   const supabase = await createSupabaseServerClient()
-  return resolvePublishedViewer(supabase.auth, authorization, hasAuthCookie)
+  return resolvePublishedViewer(supabase.auth, authorization, hasAuthCookie, { verify: "local" })
 }
 
 export type TokenWishlistPage =

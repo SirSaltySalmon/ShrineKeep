@@ -16,7 +16,8 @@ import { cn } from "@/lib/utils"
 interface BoxStatsPanelProps {
   boxId: string
   boxName: string
-  refreshKey?: number
+  /** The signed-in owner. Unused with `previewData`. */
+  ownerId?: string
   graphOverlay?: boolean
   captureSkeleton?: boolean
   previewData?: BoneyardBoxStatsFixture
@@ -25,7 +26,7 @@ interface BoxStatsPanelProps {
 export default function BoxStatsPanel({
   boxId,
   boxName,
-  refreshKey = 0,
+  ownerId,
   graphOverlay = true,
   captureSkeleton = false,
   previewData,
@@ -43,7 +44,7 @@ export default function BoxStatsPanel({
     isRefreshing,
   } = useBoxStats(boxId, {
     enabled: previewData == null,
-    refreshKey,
+    ownerId,
     fromDate: fromDate || undefined,
     toDate: toDate || undefined,
   })

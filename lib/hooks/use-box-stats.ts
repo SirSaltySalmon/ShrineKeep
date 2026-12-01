@@ -1,11 +1,18 @@
 "use client"
 
+import { useMemo } from "react"
 import { useQuery } from "@tanstack/react-query"
 import {
   extendAcquisitionToLatestDate,
+  filterBoxStatsByDateRange,
   type AcquisitionPoint,
+  type BoxStatsSeries,
   type ValuePoint,
 } from "@/lib/stats/box-stats-series"
+import { snapshotScopeStats, STATS_SNAPSHOT_ROOT } from "@/lib/stats/stats-snapshot"
+import { useStatsSnapshot } from "@/lib/hooks/use-stats-snapshot"
+import { boxStatsKey } from "@/lib/dashboard/query-keys"
+import { COLLECTION_GC_TIME, COLLECTION_STALE_TIME } from "@/lib/dashboard/query-defaults"
 
 export type { AcquisitionPoint, ValuePoint }
 
@@ -22,8 +29,8 @@ export interface AcquisitionChartPoint {
 export interface UseBoxStatsOptions {
   /** When false, skip fetching (e.g. when dialog is closed). */
   enabled?: boolean
-  /** Change to refetch (e.g. panel refresh). */
-  refreshKey?: number
+  /** The signed-in owner, whose stats these are. Nothing is read without one. */
+  ownerId?: string
   /** Filter series to dates >= fromDate (YYYY-MM-DD). */
   fromDate?: string
   /** Filter series to dates <= toDate (YYYY-MM-DD). */
@@ -40,7 +47,7 @@ export interface UseBoxStatsResult {
   profit: number
   /** True during a box's first load, before it has any figures to show. */
   loading: boolean
-  /** True while refetching with the same box's earlier figures still on screen (date range or refresh key change). */
+  /** True while refetching with the same box's earlier figures still on screen (date range change or an edit). */
   isRefreshing: boolean
 }
 
@@ -51,21 +58,47 @@ interface BoxStatsResponse {
   totalAcquisition: number
 }
 
+const NO_STATS: BoxStatsSeries = {
+  valueHistory: [],
+  acquisitionHistory: [],
+  currentValue: 0,
+  totalAcquisition: 0,
+}
+
+/**
+ * Stats of one box (`"root"` for the whole collection).
+ *
+ * The figures come from the dashboard's shared stats snapshot
+ * (`useStatsSnapshot`), so another box, or another date range, is worked out
+ * in the browser with no request. Only a collection too large for a snapshot
+ * asks `GET /api/boxes/[boxId]/stats` for each box, as before.
+ */
 export function useBoxStats(
   boxId: string,
   options: UseBoxStatsOptions = {}
 ): UseBoxStatsResult {
-  const { enabled = true, refreshKey = 0, fromDate, toDate } = options
-  const queryEnabled = enabled && Boolean(boxId)
+  const { enabled = true, ownerId, fromDate, toDate } = options
+  const queryEnabled = enabled && Boolean(boxId) && Boolean(ownerId)
+  const snapshot = useStatsSnapshot({ enabled: queryEnabled, ownerId, revalidateKey: boxId })
+  const fromSnapshot = useMemo(() => {
+    if (!queryEnabled || snapshot.status !== "ready" || !snapshot.index) return null
+    // Postgres hands uuids back in lower case; match that so the lookup lines up.
+    const scope = boxId === STATS_SNAPSHOT_ROOT ? STATS_SNAPSHOT_ROOT : boxId.toLowerCase()
+    const stats = snapshotScopeStats(snapshot.index, scope) ?? NO_STATS
+    return filterBoxStatsByDateRange(stats, fromDate, toDate)
+  }, [queryEnabled, snapshot.status, snapshot.index, boxId, fromDate, toDate])
+
+  const perBox = queryEnabled && snapshot.status === "fallback"
   const query = useQuery({
-    queryKey: ["box-stats", boxId, fromDate ?? "", toDate ?? "", refreshKey],
-    enabled: queryEnabled,
-    staleTime: 60_000,
-    gcTime: 5 * 60_000,
-    // A new range or refresh key is a new query: keep this box's last figures on screen while
-    // it loads. Another box's figures are never carried over.
+    queryKey: boxStatsKey(ownerId, boxId, fromDate ?? "", toDate ?? ""),
+    enabled: perBox,
+    // Kept as long as the folders: every edit invalidates it (lib/dashboard/invalidate.ts).
+    staleTime: COLLECTION_STALE_TIME,
+    gcTime: COLLECTION_GC_TIME,
+    // A new range is a new query: keep this box's last figures on screen while it loads.
+    // Another box's (or another owner's) figures are never carried over.
     placeholderData: (previousData, previousQuery) =>
-      previousQuery?.queryKey[1] === boxId ? previousData : undefined,
+      previousQuery?.queryKey[1] === ownerId && previousQuery?.queryKey[2] === boxId ? previousData : undefined,
     queryFn: async (): Promise<BoxStatsResponse> => {
       const params = new URLSearchParams()
       if (fromDate) params.set("fromDate", fromDate)
@@ -85,10 +118,11 @@ export function useBoxStats(
     },
   })
 
-  const valueHistory = query.data?.valueHistory ?? []
-  const acquisitionHistory = query.data?.acquisitionHistory ?? []
-  const currentValue = query.data?.currentValue ?? 0
-  const totalAcquisition = query.data?.totalAcquisition ?? 0
+  const stats = fromSnapshot ?? (perBox ? query.data : undefined)
+  const valueHistory = stats?.valueHistory ?? []
+  const acquisitionHistory = stats?.acquisitionHistory ?? []
+  const currentValue = stats?.currentValue ?? 0
+  const totalAcquisition = stats?.totalAcquisition ?? 0
 
   const profit = currentValue - totalAcquisition
   const valueChartData: ValueChartPoint[] = valueHistory.map((p) => ({
@@ -108,7 +142,8 @@ export function useBoxStats(
     currentValue,
     totalAcquisition,
     profit,
-    loading: queryEnabled ? query.isLoading : false,
-    isRefreshing: queryEnabled ? query.isFetching && !query.isLoading : false,
+    loading: queryEnabled && (perBox ? query.isLoading : snapshot.status === "loading"),
+    isRefreshing:
+      queryEnabled && (perBox ? query.isFetching && !query.isLoading : snapshot.status === "ready" && snapshot.isFetching),
   }
 }

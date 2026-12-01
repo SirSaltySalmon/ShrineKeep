@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server"
+import { readSessionUser } from "@/lib/supabase/session"
 import { NextResponse } from "next/server"
 import { stripe } from "@/lib/stripe/server"
 import {
@@ -22,9 +23,7 @@ export const runtime = "nodejs"
 export async function GET() {
   try {
     const supabase = await createSupabaseServerClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await readSessionUser(supabase.auth)
 
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })

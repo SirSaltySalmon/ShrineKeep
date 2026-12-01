@@ -1,6 +1,6 @@
 import neo4j from "neo4j-driver"
 import { LOCK_OWNER, GraphUserMissingError, readRows, writeRows, type GraphRow } from "@/lib/graph/tx"
-import { mapValuePoint, pgDate, pgTimestamp } from "@/lib/graph/mappers"
+import { mapValuePoint, pgDate, pgTimestampFromPair } from "@/lib/graph/mappers"
 import type { BoxStatsItemRow, BoxStatsValueRecord } from "@/lib/stats/box-stats-series"
 import type { ValueHistoryRow } from "./types"
 
@@ -40,35 +40,67 @@ function num(value: unknown): number | null {
   return value as number
 }
 
-/** The item fields the stats read, plus its value history in the order the Supabase path reads it. */
-const statsItemMap = (extra = "") => `{${extra}
-  id: i.id,
-  current_value: i.current_value,
-  acquisition_date: i.acquisition_date,
-  acquisition_price: i.acquisition_price,
-  records: COLLECT {
-    MATCH (i)-[:HAS_VALUE]->(v:ValuePoint)
-    RETURN [v.value, v.recorded_at] ORDER BY v.recorded_at, v.id
-  }
-}`
+/*
+ * How these reads are shaped, and why. Measured on a 150,000-item collection:
+ *
+ * - One row per box or item, never one `collect()` of everything. The server
+ *   takes the same time either way, but the JavaScript driver needs about 40 s
+ *   to decode a single record holding 150,000 maps, against about 2 s for the
+ *   same data as 150,000 records.
+ * - Timestamps and dates leave the database as numbers and strings. A
+ *   `DateTime` value costs the driver several times more to decode than the
+ *   two integers it is made of.
+ * - Rows come back in no particular order and are put in id order here, which
+ *   is the order the Supabase path reads them in.
+ */
 
-function toItemsAndRecords(
-  raw: Record<string, unknown>[],
-  boxOf: (row: Record<string, unknown>) => string | null
+/** The item columns the stats read, with the item's value history oldest first (ties by id, as the Supabase path reads it). */
+const STATS_ITEM_COLUMNS = `i.current_value AS current_value,
+       toString(i.acquisition_date) AS acquisition_date,
+       i.acquisition_price AS acquisition_price,
+       COLLECT {
+         MATCH (i)-[:HAS_VALUE]->(v:ValuePoint)
+         RETURN [v.value, v.recorded_at.epochMillis, v.recorded_at.nanosecond]
+         ORDER BY v.recorded_at, v.id
+       } AS records`
+
+/** The same columns, empty, for the rows of a `UNION ALL` that are not items. */
+const NO_ITEM_COLUMNS = `null AS current_value, null AS acquisition_date, null AS acquisition_price, null AS records`
+
+function byId<T extends { id: string }>(a: T, b: T): number {
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+}
+
+/** One item row (id, box, the stats columns) as an item plus its value records. */
+function readItemRow(row: GraphRow, boxId: string | null, items: GraphStatsItemRow[], pending: [string, unknown[][]][]): void {
+  const id = row.id as string
+  items.push({
+    id,
+    box_id: boxId,
+    current_value: num(row.current_value),
+    acquisition_date: pgDate(row.acquisition_date),
+    acquisition_price: num(row.acquisition_price),
+  })
+  const records = (row.records as unknown[][] | null) ?? []
+  if (records.length > 0) pending.push([id, records])
+}
+
+/** Items in id order, and their records in that same item order (each item's own records stay oldest first). */
+function finishItems(
+  items: GraphStatsItemRow[],
+  pending: [string, unknown[][]][]
 ): { items: GraphStatsItemRow[]; records: BoxStatsValueRecord[] } {
-  const items: GraphStatsItemRow[] = []
+  items.sort(byId)
+  pending.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
   const records: BoxStatsValueRecord[] = []
-  raw.forEach((row) => {
-    const id = row.id as string
-    items.push({
-      id,
-      box_id: boxOf(row),
-      current_value: num(row.current_value),
-      acquisition_date: pgDate(row.acquisition_date),
-      acquisition_price: num(row.acquisition_price),
-    })
-    ;((row.records as unknown[][] | null) ?? []).forEach((pair) => {
-      records.push({ item_id: id, value: num(pair[0]) as number, recorded_at: pgTimestamp(pair[1]) as string })
+  pending.forEach(([id, list]) => {
+    list.forEach((entry) => {
+      records.push({
+        item_id: id,
+        value: num(entry[0]) as number,
+        // Epoch milliseconds, not seconds: before 1970 Neo4j rounds `epochSeconds` towards zero.
+        recorded_at: pgTimestampFromPair([entry[1], entry[2]]) as string,
+      })
     })
   })
   return { items, records }
@@ -84,19 +116,125 @@ export async function loadGraphRootStatsRows(
   const rows = await readRows(
     `MATCH (:User {id: $userId})-[:OWNS]->(i:Item)
      WHERE i.user_id = $userId AND NOT i.is_wishlist
-     WITH i ORDER BY i.id
-     RETURN collect(${statsItemMap()}) AS items`,
-    { userId }
+     RETURN i.id AS id,
+       ${STATS_ITEM_COLUMNS}`,
+    { userId },
+    { timeoutMs: STATS_READ_TIMEOUT_MS }
   )
-  const raw = (rows[0]?.items as Record<string, unknown>[] | undefined) ?? []
-  return toItemsAndRecords(raw, () => null)
+  const items: GraphStatsItemRow[] = []
+  const pending: [string, unknown[][]][] = []
+  rows.forEach((row) => readItemRow(row, null, items, pending))
+  return finishItems(items, pending)
+}
+
+/**
+ * How long a stats read may run on the server. A collection large enough to
+ * pass it is far beyond what the dashboard can chart; failing is better than
+ * holding a request, and a connection, open.
+ */
+export const STATS_READ_TIMEOUT_MS = 20_000
+
+/** What `loadStatsSnapshot` needs: the user's whole box tree and every collection item with its value history. */
+export interface GraphStatsSnapshotRows {
+  /** The owner's `sharing_revision` as the statement saw it. */
+  revision: string
+  boxes: { id: string; parent_box_id: string | null }[]
+  /** Collection items by id, each with the box it sits in (null at the root). */
+  items: GraphStatsItemRow[]
+  records: BoxStatsValueRecord[]
+}
+
+export type GraphStatsSnapshotResult =
+  | { status: "ok"; rows: GraphStatsSnapshotRows }
+  /** The caller already holds this revision: nothing was read. */
+  | { status: "unchanged" }
+  /** More than `maxRows` items plus value points: nothing was read. */
+  | { status: "too-large" }
+
+/**
+ * The statement behind `loadGraphStatsSnapshotRows`. In order, and stopping as
+ * early as it can:
+ *
+ * 1. the owner's revision, compared with `$have`: a caller that already holds
+ *    it costs one indexed lookup;
+ * 2. a count of the items and value points: a collection over `$maxRows` costs
+ *    the count, not a full read;
+ * 3. one row per box (`ref` is its parent) and one per item (`ref` is its box).
+ *
+ * The first row always carries the revision, the count and the outcome.
+ */
+export const GRAPH_STATS_SNAPSHOT_QUERY = `MATCH (owner:User {id: $userId})
+     WITH owner, toString(coalesce(owner.sharing_revision, 0)) AS revision
+     WITH owner, revision, ($have IS NOT NULL AND revision = $have) AS unchanged
+     CALL (owner, unchanged) {
+       UNWIND CASE WHEN unchanged THEN [] ELSE [1] END AS go
+       MATCH (owner)-[:OWNS]->(i:Item)
+       WHERE i.user_id = $userId AND NOT i.is_wishlist
+       RETURN count(i) + sum(COUNT { (i)-[:HAS_VALUE]->(:ValuePoint) }) AS total
+     }
+     WITH owner, revision, unchanged, total, (NOT unchanged AND total <= $maxRows) AS reading
+     CALL (owner, reading) {
+       RETURN 'head' AS kind, null AS id, null AS ref, ${NO_ITEM_COLUMNS}
+       UNION ALL
+       UNWIND CASE WHEN reading THEN [1] ELSE [] END AS go
+       MATCH (owner)-[:OWNS]->(b:Box)
+       WHERE b.user_id = $userId
+       OPTIONAL MATCH (b)-[:CHILD_OF]->(parent:Box)
+       WHERE parent.user_id = $userId
+       RETURN 'box' AS kind, b.id AS id, parent.id AS ref, ${NO_ITEM_COLUMNS}
+       UNION ALL
+       UNWIND CASE WHEN reading THEN [1] ELSE [] END AS go
+       MATCH (owner)-[:OWNS]->(i:Item)
+       WHERE i.user_id = $userId AND NOT i.is_wishlist
+       RETURN 'item' AS kind, i.id AS id,
+         head(COLLECT { MATCH (i)-[:IN_BOX]->(home:Box) WHERE home.user_id = $userId RETURN home.id }) AS ref,
+         ${STATS_ITEM_COLUMNS}
+     }
+     RETURN revision, unchanged, total, kind, id, ref, current_value, acquisition_date, acquisition_price, records`
+
+/**
+ * The whole collection for a stats snapshot: every box the user owns with its
+ * parent, and every collection item (boxed or not, by id) with its box and its
+ * value history. One statement.
+ *
+ * @param maxRows most items plus value points to read
+ * @param haveRevision the revision the caller already holds, if any
+ */
+export async function loadGraphStatsSnapshotRows(
+  userId: string,
+  maxRows: number,
+  haveRevision: string | null = null
+): Promise<GraphStatsSnapshotResult> {
+  const rows = await readRows(
+    GRAPH_STATS_SNAPSHOT_QUERY,
+    {
+      userId,
+      have: haveRevision,
+      // The driver sends a whole JavaScript number as a float, which still compares with the count.
+      maxRows: Number.isFinite(maxRows) ? maxRows : Number.MAX_SAFE_INTEGER,
+    },
+    { timeoutMs: STATS_READ_TIMEOUT_MS }
+  )
+  if (rows.length === 0) throw new GraphUserMissingError(userId)
+  if (rows[0].unchanged === true) return { status: "unchanged" }
+  if ((num(rows[0].total) ?? 0) > maxRows) return { status: "too-large" }
+  const boxes: GraphStatsSnapshotRows["boxes"] = []
+  const items: GraphStatsItemRow[] = []
+  const pending: [string, unknown[][]][] = []
+  rows.forEach((row) => {
+    if (row.kind === "box") boxes.push({ id: row.id as string, parent_box_id: (row.ref as string | null) ?? null })
+    else if (row.kind === "item") readItemRow(row, (row.ref as string | null) ?? null, items, pending)
+  })
+  return { status: "ok", rows: { revision: rows[0].revision as string, boxes, ...finishItems(items, pending) } }
 }
 
 /**
  * The requested boxes that are the user's, every box nested under them, the
  * collection items in all of those boxes and their value history: one
  * statement for any number of scopes. A box nested under two requested boxes
- * (a box and its own descendant) is read once.
+ * (a box and its own descendant) is read once. One row per requested box that
+ * is the user's, per box in scope (`ref` is its parent) and per item (`ref` is
+ * its box).
  */
 export async function loadGraphBoxScopeRows(userId: string, boxIds: readonly string[]): Promise<GraphBoxScopeRows> {
   const requested = Array.from(new Set(boxIds.map(lower)))
@@ -111,37 +249,35 @@ export async function loadGraphBoxScopeRows(userId: string, boxIds: readonly str
        WHERE b.user_id = $userId
        RETURN collect(DISTINCT b) AS scoped
      }
-     CALL (scoped) {
+     CALL (roots, scoped) {
+       UNWIND roots AS r
+       RETURN 'root' AS kind, r.id AS id, null AS ref, ${NO_ITEM_COLUMNS}
+       UNION ALL
        UNWIND scoped AS b
        OPTIONAL MATCH (b)-[:CHILD_OF]->(parent:Box)
        WHERE parent.user_id = $userId
-       RETURN collect({id: b.id, parent_box_id: parent.id}) AS boxes
-     }
-     CALL (scoped) {
+       RETURN 'box' AS kind, b.id AS id, parent.id AS ref, ${NO_ITEM_COLUMNS}
+       UNION ALL
        UNWIND scoped AS b
        MATCH (b)<-[:IN_BOX]-(i:Item)
        WHERE i.user_id = $userId AND NOT i.is_wishlist
-       WITH b, i ORDER BY i.id
-       RETURN collect(${statsItemMap("box_id: b.id,")}) AS items
+       RETURN 'item' AS kind, i.id AS id, b.id AS ref,
+         ${STATS_ITEM_COLUMNS}
      }
-     RETURN [r IN roots | r.id] AS roots, boxes, items`,
-    { userId, boxIds: requested }
+     RETURN kind, id, ref, current_value, acquisition_date, acquisition_price, records`,
+    { userId, boxIds: requested },
+    { timeoutMs: STATS_READ_TIMEOUT_MS }
   )
-  if (rows.length === 0) return { roots: [], boxes: [], items: [], records: [] }
-  const row = rows[0]
-  const { items, records } = toItemsAndRecords(
-    (row.items as Record<string, unknown>[]) ?? [],
-    (item) => (item.box_id as string | null) ?? null
-  )
-  return {
-    roots: (row.roots as string[]) ?? [],
-    boxes: ((row.boxes as { id: string; parent_box_id: string | null }[]) ?? []).map((box) => ({
-      id: box.id,
-      parent_box_id: box.parent_box_id ?? null,
-    })),
-    items,
-    records,
-  }
+  const roots: string[] = []
+  const boxes: GraphBoxScopeRows["boxes"] = []
+  const items: GraphStatsItemRow[] = []
+  const pending: [string, unknown[][]][] = []
+  rows.forEach((row) => {
+    if (row.kind === "root") roots.push(row.id as string)
+    else if (row.kind === "box") boxes.push({ id: row.id as string, parent_box_id: (row.ref as string | null) ?? null })
+    else if (row.kind === "item") readItemRow(row, (row.ref as string | null) ?? null, items, pending)
+  })
+  return { roots, boxes, ...finishItems(items, pending) }
 }
 
 /** One item's value history, oldest first (ties by id). Empty when the item is not the user's. */

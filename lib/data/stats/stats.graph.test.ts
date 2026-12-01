@@ -10,7 +10,13 @@ import {
   type ParityWorld,
   type SeededCollection,
 } from "@/lib/graph/testing/world"
-import { loadBoxStatsSeries, ROOT_STATS_SCOPE, type BoxStatsScope } from "@/lib/services/boxes/load-box-stats"
+import {
+  loadBoxStatsSeries,
+  loadStatsSnapshot,
+  ROOT_STATS_SCOPE,
+  type BoxStatsScope,
+} from "@/lib/services/boxes/load-box-stats"
+import { indexStatsSnapshot, snapshotScopeStats, STATS_SNAPSHOT_ROOT } from "@/lib/stats/stats-snapshot"
 import { loadBoxSparklines } from "@/lib/services/boxes/load-box-sparklines"
 import type { BoxStatsSeries } from "@/lib/stats/box-stats-series"
 import {
@@ -291,6 +297,113 @@ describe("stats slice: owner stats and value history", () => {
       expect(Object.keys(graph).sort()).toEqual(
         [seeded.boxIds.Shelf, seeded.boxIds.Empty, seeded.boxIds.Cabinet, seeded.boxIds.Drawer].sort()
       )
+    })
+  })
+
+  describe("loadStatsSnapshot parity", () => {
+    type Options = Parameters<typeof loadStatsSnapshot>[2]
+
+    /** The snapshot three ways: the SQL function, paged rows folded in the app, and the graph. All must agree. */
+    async function threeWays(userId: string, client: Supabase, options: Options = {}) {
+      const base = { today: TODAY, ...options }
+      const viaFunction = await onBackend("supabase", () => loadStatsSnapshot(client, userId, base))
+      const paged = await onBackend("supabase", () => loadStatsSnapshot(client, userId, { ...base, rpc: false }))
+      const graph = await onBackend("neo4j", () => loadStatsSnapshot(client, userId, base))
+      // The two stores count revisions separately; everything else must be identical, cent for cent.
+      const comparable = (result: Awaited<ReturnType<typeof loadStatsSnapshot>>) =>
+        result.status === "ok" ? { ...result, snapshot: { ...result.snapshot, revision: null } } : result
+      expect(comparable(paged)).toEqual(comparable(viaFunction))
+      expect(comparable(graph)).toEqual(comparable(viaFunction))
+      return { viaFunction, paged, graph }
+    }
+
+    async function snapshotOf(userId: string, client: Supabase) {
+      const { viaFunction } = await threeWays(userId, client)
+      if (viaFunction.status !== "ok") throw new Error(`expected a snapshot, got ${viaFunction.status}`)
+      return viaFunction.snapshot
+    }
+
+    it("is the same snapshot from the SQL function, from paged rows and from the graph", async () => {
+      const snapshot = await snapshotOf(owner, pgClient())
+      expect(snapshot.today).toBe(TODAY)
+      expect(snapshot.boxes).toHaveLength(Object.keys(seeded.boxIds).length)
+      // One aggregate per box holding collection items (Shelf, Drawer, Pouch, Side, Cabinet) and one for the loose item.
+      expect(Object.keys(snapshot.aggregates)).toHaveLength(6)
+      // The Shelf coin has two points at the same instant (0.6 and 0.2): the one with the later id is the
+      // value of that day. Ids are random, so either may win, but all three reads above agreed on which.
+      const shelf = snapshot.aggregates[seeded.boxIds.Shelf]
+      expect(shelf.items).toBe(2)
+      expect(shelf.days[0]).toEqual(["2026-01-10", 30])
+      expect(shelf.days[1][0]).toBe("2026-02-01")
+      expect([30, -10]).toContain(shelf.days[1][1])
+      expect(shelf.base).toBe(110)
+    })
+
+    it("gives every scope the figures the per-scope loader gives", async () => {
+      const index = indexStatsSnapshot(await snapshotOf(owner, pgClient()))
+      const root = await bothStats(ROOT_STATS_SCOPE)
+      expect(snapshotScopeStats(index, STATS_SNAPSHOT_ROOT)).toEqual(root[0][1])
+      const ids = Object.keys(seeded.boxIds).map((name) => seeded.boxIds[name])
+      const entries = await bothStats(ids)
+      expect(entries).toHaveLength(ids.length)
+      entries.forEach(([id, stats]) => expect(snapshotScopeStats(index, id)).toEqual(stats))
+    })
+
+    it("holds only the caller's collection", async () => {
+      const snapshot = await snapshotOf(stranger, world.users[1].supabase as unknown as Supabase)
+      expect(snapshot.boxes.map((box) => box.id)).toEqual([strangerSeeded.boxIds.Vault])
+      expect(Object.keys(snapshot.aggregates)).toEqual([strangerSeeded.boxIds.Vault])
+      expect(snapshot.aggregates[strangerSeeded.boxIds.Vault].currentValue).toBe(500)
+    })
+
+    it("treats a history that starts after today the same way everywhere", async () => {
+      // Seen from before the first record of every item: each counts at its current value, then steps to its history.
+      const early = await threeWays(owner, pgClient(), { today: "2025-06-01" })
+      if (early.viaFunction.status !== "ok") throw new Error("expected a snapshot")
+      const index = indexStatsSnapshot(early.viaFunction.snapshot)
+      const root = snapshotScopeStats(index, STATS_SNAPSHOT_ROOT)
+      expect(root?.valueHistory[0].date).toBe("2025-06-01")
+      expect(root?.valueHistory[0].value).toBe(root?.currentValue)
+    })
+
+    it("refuses on all three at the same row count", async () => {
+      const counted = await world.pg.query(
+        `SELECT (SELECT count(*) FROM public.items i WHERE i.user_id = $1 AND NOT i.is_wishlist)
+              + (SELECT count(*) FROM public.value_history v JOIN public.items i ON i.id = v.item_id
+                 WHERE i.user_id = $1 AND NOT i.is_wishlist) AS n`,
+        [owner]
+      )
+      const rows = Number(counted.rows[0].n)
+      const within = await threeWays(owner, pgClient(), { maxRows: rows })
+      expect(within.viaFunction.status).toBe("ok")
+      const over = await threeWays(owner, pgClient(), { maxRows: rows - 1 })
+      expect(over.viaFunction).toEqual({ status: "too-large" })
+    })
+
+    it("answers unchanged for the current revision on each store, and reads for any other", async () => {
+      const { viaFunction, graph } = await threeWays(owner, pgClient())
+      if (viaFunction.status !== "ok" || graph.status !== "ok") throw new Error("expected snapshots")
+      const now = await revisions(owner)
+      expect(viaFunction.snapshot.revision).toBe(String(now.pg))
+      expect(graph.snapshot.revision).toBe(String(now.graph))
+
+      const pgOptions = { today: TODAY, haveRevision: String(now.pg) }
+      expect(await onBackend("supabase", () => loadStatsSnapshot(pgClient(), owner, pgOptions))).toEqual({ status: "unchanged" })
+      expect(await onBackend("supabase", () => loadStatsSnapshot(pgClient(), owner, { ...pgOptions, rpc: false }))).toEqual({
+        status: "unchanged",
+      })
+      expect(
+        await onBackend("neo4j", () => loadStatsSnapshot(pgClient(), owner, { today: TODAY, haveRevision: String(now.graph) }))
+      ).toEqual({ status: "unchanged" })
+
+      const stale = { today: TODAY, haveRevision: "0" }
+      expect((await onBackend("supabase", () => loadStatsSnapshot(pgClient(), owner, stale))).status).toBe("ok")
+      expect((await onBackend("neo4j", () => loadStatsSnapshot(pgClient(), owner, stale))).status).toBe("ok")
+    })
+
+    it("the SQL function refuses a caller with no user", async () => {
+      const { error } = await world.service.rpc("stats_snapshot", { p_today: TODAY })
+      expect(error).toBeTruthy()
     })
   })
 

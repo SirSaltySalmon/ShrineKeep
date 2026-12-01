@@ -24,7 +24,9 @@ async function handle(request: NextRequest, write: boolean) {
     const cookieStore = await cookies()
     const supabase = await createSupabaseServerClient()
     const viewer = await resolvePublishedViewer(supabase.auth, request.headers.get("authorization"),
-      cookieStore.getAll().some(cookie => /^sb-.+-auth-token(?:\.\d+)?$/.test(cookie.name)))
+      cookieStore.getAll().some(cookie => /^sb-.+-auth-token(?:\.\d+)?$/.test(cookie.name)),
+      // Reads verify the JWT locally; the write asks the Auth server.
+      { verify: write ? "auth-server" : "local" })
     if (!viewer.ok) return respond(viewer)
     if (viewer.data.kind !== "authenticated") return respond({ ok: false, error: { code: "authentication_required", status: 401 } })
     let input

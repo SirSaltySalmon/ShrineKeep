@@ -1,5 +1,6 @@
 import { GraphUserMissingError, LOCK_OWNER, readRows, writeRows, type GraphRow } from "@/lib/graph/tx"
-import { mapItem, pgTimestamp, plainProperties } from "@/lib/graph/mappers"
+import { epochPair, pgTimestampFromPair } from "@/lib/graph/mappers"
+import { compareEpochPairs, compareIds, compareNullsLast } from "@/lib/graph/rows"
 import { castUuidList } from "./pg-errors"
 import {
   SOURCE_BOXES_MISSING,
@@ -28,52 +29,64 @@ import {
  */
 const SUBTREE = "(root) (()<-[:CHILD_OF]-(:Box {user_id: $userId}))* (b:Box)"
 
-/** An item bound to `i` with the embeds `copy-expand` reads, as one map. */
-const ITEM_ENTRY = `{
-  i: i,
-  box_id: head(COLLECT { MATCH (i)-[:IN_BOX]->(x:Box) RETURN x.id }),
-  wishlist_target_box_id: head(COLLECT { MATCH (i)-[:WISHLIST_FOR]->(x:Box) RETURN x.id }),
-  photos: COLLECT { MATCH (i)-[:HAS_PHOTO]->(p:Photo) RETURN p ORDER BY p.uploaded_at, p.id },
-  tag_ids: COLLECT { MATCH (i)-[:TAGGED]->(t:Tag) WHERE t.user_id = $userId RETURN t.id },
-  history: COLLECT { MATCH (i)-[:HAS_VALUE]->(v:ValuePoint) RETURN v ORDER BY v.recorded_at, v.id }
-}`
+/**
+ * The columns of an item bound to `i` with the embeds `copy-expand` reads, as
+ * plain values: only the properties copying uses (no timestamps), photos
+ * oldest first, the user's tag ids, and value points as
+ * `[value, epochMillis, nanosecond]`, oldest first (see "Plain-value
+ * variants" in lib/graph/mappers.ts). A list of expressions, so it also fits a
+ * branch of a `UNION`.
+ */
+const ITEM_COLUMNS = `i {.id, .user_id, .name, .description, .current_value, acquisition_date: toString(i.acquisition_date),
+    .acquisition_price, .expected_price, .thumbnail_url, .is_wishlist, .position} AS item,
+  head(COLLECT { MATCH (i)-[:IN_BOX]->(x:Box) RETURN x.id }) AS box_id,
+  head(COLLECT { MATCH (i)-[:WISHLIST_FOR]->(x:Box) RETURN x.id }) AS wishlist_target_box_id,
+  COLLECT { MATCH (i)-[:HAS_PHOTO]->(p:Photo) RETURN p {.url, .storage_path, .asset_id, .is_thumbnail} ORDER BY p.uploaded_at, p.id } AS photos,
+  COLLECT { MATCH (i)-[:TAGGED]->(t:Tag) WHERE t.user_id = $userId RETURN t.id } AS tag_ids,
+  COLLECT { MATCH (i)-[:HAS_VALUE]->(v:ValuePoint) RETURN [v.value, v.recorded_at.epochMillis, v.recorded_at.nanosecond] ORDER BY v.recorded_at, v.id } AS history`
+
+/** `ITEM_COLUMNS`, empty, for the rows of a `UNION ALL` that are not items. */
+const NO_ITEM_COLUMNS = "null AS item, null AS box_id, null AS wishlist_target_box_id, null AS photos, null AS tag_ids, null AS history"
 
 interface ItemEntry {
   item: SourceTreeItemRow
   history: SourceValueRow[]
 }
 
+/** A row with `ITEM_COLUMNS` as the item and value rows `copy-expand` reads. */
 function mapEntry(entry: GraphRow): ItemEntry {
-  const row = mapItem(entry.i, entry.box_id, entry.wishlist_target_box_id)
+  const row = (entry.item ?? {}) as Record<string, unknown>
   const id = row.id as string
-  const photos = ((entry.photos as unknown[] | null) ?? []).map((photo): SourcePhotoRow => {
-    const props = plainProperties(photo)
-    return {
+  const photos = ((entry.photos as Record<string, unknown>[] | null) ?? []).map(
+    (props): SourcePhotoRow => ({
       url: props.url as string,
-      storage_path: (props.storage_path as string | undefined) ?? null,
-      asset_id: (props.asset_id as string | undefined) ?? null,
+      storage_path: (props.storage_path as string | null | undefined) ?? null,
+      asset_id: (props.asset_id as string | null | undefined) ?? null,
       is_thumbnail: props.is_thumbnail as boolean,
-    }
-  })
-  const history = ((entry.history as unknown[] | null) ?? []).map((point): SourceValueRow => {
-    const props = plainProperties(point)
-    return { item_id: id, value: props.value as number, recorded_at: pgTimestamp(props.recorded_at) as string }
-  })
+    })
+  )
+  const history = ((entry.history as unknown[][] | null) ?? []).map(
+    (point): SourceValueRow => ({
+      item_id: id,
+      value: point[0] as number,
+      recorded_at: pgTimestampFromPair([point[1], point[2]]) as string,
+    })
+  )
   return {
     item: {
       id,
       user_id: row.user_id as string,
       name: row.name as string,
-      description: row.description as string | null,
-      current_value: row.current_value as number | null,
-      acquisition_date: row.acquisition_date as string | null,
-      acquisition_price: row.acquisition_price as number | null,
-      expected_price: row.expected_price as number | null,
-      thumbnail_url: row.thumbnail_url as string | null,
+      description: (row.description as string | null | undefined) ?? null,
+      current_value: (row.current_value as number | null | undefined) ?? null,
+      acquisition_date: (row.acquisition_date as string | null | undefined) ?? null,
+      acquisition_price: (row.acquisition_price as number | null | undefined) ?? null,
+      expected_price: (row.expected_price as number | null | undefined) ?? null,
+      thumbnail_url: (row.thumbnail_url as string | null | undefined) ?? null,
       is_wishlist: row.is_wishlist === true,
-      wishlist_target_box_id: row.wishlist_target_box_id as string | null,
-      box_id: row.box_id as string | null,
-      position: row.position as number,
+      wishlist_target_box_id: (entry.wishlist_target_box_id as string | null | undefined) ?? null,
+      box_id: (entry.box_id as string | null | undefined) ?? null,
+      position: (row.position as number | null | undefined) ?? (null as unknown as number),
       photos,
       item_tags: ((entry.tag_ids as string[] | null) ?? []).map((tagId) => ({ tag: { id: tagId } })),
     },
@@ -86,11 +99,11 @@ async function loadItems(userId: string, dedupedIds: string[]): Promise<LoadedIt
   const rows = await readRows(
     `MATCH (owner:User {id: $userId})
      MATCH (i:Item) WHERE i.id IN $ids AND i.user_id = $userId AND (owner)-[:OWNS]->(i)
-     RETURN ${ITEM_ENTRY} AS entry`,
+     RETURN ${ITEM_COLUMNS}`,
     { userId, ids }
   )
   if (rows.length !== dedupedIds.length) throw new Error(SOURCE_ITEMS_MISSING)
-  const entries = rows.map((row) => mapEntry(row.entry as GraphRow))
+  const entries = rows.map(mapEntry)
   const items: SourceItemRow[] = entries.map((entry) => {
     const { box_id: _boxId, position: _position, ...item } = entry.item
     return item
@@ -109,27 +122,71 @@ function sortHistory(entries: ItemEntry[]): SourceValueRow[] {
     .map((entry) => entry.point)
 }
 
+/** A `LOAD_TREES` row with the keys it is sorted by. */
+interface TreeRow {
+  row: GraphRow
+  id: string
+  position: unknown
+  /** `created_at` as an `epochPair`. */
+  created: unknown
+}
+
+/** `ORDER BY position, created_at, id`. */
+function byPositionCreatedId(a: TreeRow, b: TreeRow): number {
+  return compareNullsLast(a.position, b.position) || compareEpochPairs(a.created, b.created) || compareIds(a.id, b.id)
+}
+
+/**
+ * The trees under the given roots as one row per box (`kind` "box"), per
+ * collection item in a box (`kind` "item") and per wishlist item targeting
+ * one (`kind` "wishlist"), `ref` being that box: never one record per box
+ * holding all of its items. Rows come in no particular order; `loadTrees`
+ * sorts them.
+ */
+const LOAD_TREES = `
+MATCH (owner:User {id: $userId})
+MATCH (root:Box) WHERE root.id IN $ids AND root.user_id = $userId AND (owner)-[:OWNS]->(root)
+MATCH ${SUBTREE}
+WITH DISTINCT b
+CALL (b) {
+  RETURN 'box' AS kind, b.id AS ref, b.id AS id, b.position AS position, ${epochPair("b.created_at")} AS created,
+    b { .id, .name, .description, .position } AS box,
+    head(COLLECT { MATCH (b)-[:CHILD_OF]->(parent:Box) RETURN parent.id }) AS parent_box_id,
+    ${NO_ITEM_COLUMNS}
+  UNION ALL
+  MATCH (i:Item)-[:IN_BOX]->(b) WHERE i.user_id = $userId AND i.is_wishlist = false
+  RETURN 'item' AS kind, b.id AS ref, i.id AS id, i.position AS position, ${epochPair("i.created_at")} AS created,
+    null AS box, null AS parent_box_id, ${ITEM_COLUMNS}
+  UNION ALL
+  MATCH (i:Item)-[:WISHLIST_FOR]->(b) WHERE i.user_id = $userId AND i.is_wishlist = true
+  RETURN 'wishlist' AS kind, b.id AS ref, i.id AS id, i.position AS position, ${epochPair("i.created_at")} AS created,
+    null AS box, null AS parent_box_id, ${ITEM_COLUMNS}
+}
+RETURN kind, ref, id, position, created, box, parent_box_id, item, box_id, wishlist_target_box_id, photos, tag_ids, history`
+
 async function loadTrees(userId: string, rootIds: string[]): Promise<LoadedTrees> {
   const ids = castUuidList(rootIds)
-  const rows = await readRows(
-    `MATCH (owner:User {id: $userId})
-     MATCH (root:Box) WHERE root.id IN $ids AND root.user_id = $userId AND (owner)-[:OWNS]->(root)
-     MATCH ${SUBTREE}
-     WITH DISTINCT b
-     RETURN b { .id, .name, .description, .position } AS box,
-       head(COLLECT { MATCH (b)-[:CHILD_OF]->(parent:Box) RETURN parent.id }) AS parent_box_id,
-       COLLECT {
-         MATCH (i:Item)-[:IN_BOX]->(b) WHERE i.user_id = $userId AND i.is_wishlist = false
-         RETURN ${ITEM_ENTRY} ORDER BY i.position, i.created_at, i.id
-       } AS items,
-       COLLECT {
-         MATCH (i:Item)-[:WISHLIST_FOR]->(b) WHERE i.user_id = $userId AND i.is_wishlist = true
-         RETURN ${ITEM_ENTRY} ORDER BY i.position, i.created_at, i.id
-       } AS wishlist
-     ORDER BY b.position, b.created_at, b.id`,
-    { userId, ids }
-  )
-  const boxes: SourceBoxRow[] = rows.map((row) => {
+  const rows = await readRows(LOAD_TREES, { userId, ids })
+  const boxRows: TreeRow[] = []
+  const itemRows: TreeRow[] = []
+  const wishlistRows: TreeRow[] = []
+  rows.forEach((row) => {
+    const entry: TreeRow = { row, id: row.id as string, position: row.position, created: row.created }
+    if (row.kind === "box") boxRows.push(entry)
+    else if (row.kind === "item") itemRows.push(entry)
+    else if (row.kind === "wishlist") wishlistRows.push(entry)
+  })
+
+  // Boxes by position, created_at, id; items box by box in that order, each box's by the same keys.
+  boxRows.sort(byPositionCreatedId)
+  const boxOrder: Record<string, number> = {}
+  boxRows.forEach((entry, index) => (boxOrder[entry.id] = index))
+  const inTreeOrder = (a: TreeRow, b: TreeRow) =>
+    boxOrder[a.row.ref as string] - boxOrder[b.row.ref as string] || byPositionCreatedId(a, b)
+  itemRows.sort(inTreeOrder)
+  wishlistRows.sort(inTreeOrder)
+
+  const boxes: SourceBoxRow[] = boxRows.map(({ row }) => {
     const box = row.box as Record<string, unknown>
     return {
       id: box.id as string,
@@ -142,12 +199,8 @@ async function loadTrees(userId: string, rootIds: string[]): Promise<LoadedTrees
   const found = new Set(boxes.map((box) => box.id))
   if (rootIds.some((id) => !found.has(id))) throw new Error(SOURCE_BOXES_MISSING)
 
-  const itemEntries: ItemEntry[] = []
-  const wishlistEntries: ItemEntry[] = []
-  rows.forEach((row) => {
-    ;((row.items as GraphRow[] | null) ?? []).forEach((entry) => itemEntries.push(mapEntry(entry)))
-    ;((row.wishlist as GraphRow[] | null) ?? []).forEach((entry) => wishlistEntries.push(mapEntry(entry)))
-  })
+  const itemEntries = itemRows.map(({ row }) => mapEntry(row))
+  const wishlistEntries = wishlistRows.map(({ row }) => mapEntry(row))
   return {
     boxes,
     items: itemEntries.map((entry) => entry.item),

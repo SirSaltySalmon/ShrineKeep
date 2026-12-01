@@ -6,7 +6,8 @@ import { sortTagsByColorThenName } from "../../lib/utils"
 import { defineScenario } from "../lib/scenario"
 import { assertNotTruncated, CYPHER_ITEM_MAP, itemFingerprint, itemsFromGraph, itemsFromSql, SQL_ITEM_WITH_EMBEDS, type LoadedItem } from "./items-shared"
 
-type RootData = Awaited<ReturnType<typeof loadDashboardRootData>>
+/** The props the scenario compares: the box tree and seed fields are left out. */
+type RootData = Omit<Awaited<ReturnType<typeof loadDashboardRootData>>, "boxTree" | "serverRenderedAt" | "loadFailed">
 type Supabase = Parameters<typeof loadDashboardRootData>[0]
 
 interface Expected {

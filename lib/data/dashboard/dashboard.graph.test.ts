@@ -2,8 +2,9 @@ import { randomUUID } from "node:crypto"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { createParityWorld, seedCollection, type ParityWorld, type SeededCollection } from "@/lib/graph/testing/world"
 import { loadDashboardRootData } from "@/lib/services/dashboard/load-dashboard-root"
-import { createGraphDashboard, ilikeContainsPattern } from "./neo4j"
-import { createSupabaseDashboard } from "./supabase"
+import { readRows } from "@/lib/graph/tx"
+import { createGraphDashboard, GRAPH_BOX_TREE_QUERY, ilikeContainsPattern } from "./neo4j"
+import { createSupabaseDashboard, loadSupabaseBoxTree } from "./supabase"
 import type { ItemRow } from "./types"
 
 type Row = Record<string, unknown>
@@ -33,7 +34,8 @@ describe("dashboard browse slice: neo4j matches supabase", () => {
   const supabaseFor = (world: ParityWorld) => createSupabaseDashboard(world.owner.supabase)
 
   beforeAll(async () => {
-    world = await createParityWorld({ users: 2 })
+    // users[2] owns nothing.
+    world = await createParityWorld({ users: 3 })
     seeded = await seedCollection(world, world.owner.id, {
       tags: [
         { name: "Rare", color: "red" },
@@ -124,6 +126,10 @@ describe("dashboard browse slice: neo4j matches supabase", () => {
       expect(fromGraph.initialTags).toEqual(fromSupabase.initialTags)
       expect(fromGraph.descendantCounts).toEqual(fromSupabase.descendantCounts)
       expect(fromGraph.childBoxCounts).toEqual(fromSupabase.childBoxCounts)
+      expect(fromGraph.loadFailed).toBe(false)
+      expect(fromSupabase.loadFailed).toBe(false)
+      expect(fromGraph.boxTree?.boxes).toEqual(fromSupabase.boxTree?.boxes)
+      expect(fromGraph.boxTree?.boxes).toHaveLength(Object.keys(seeded.boxIds).length)
     } finally {
       if (previous === undefined) delete process.env.DATA_BACKEND
       else process.env.DATA_BACKEND = previous
@@ -233,6 +239,60 @@ describe("dashboard browse slice: neo4j matches supabase", () => {
     expect(theirRoot.boxes.map((box) => box.name)).toEqual(["Stranger Box"])
     expect(theirRoot.items.map((item) => item.name)).toEqual(["Stranger Loose"])
     expect(theirRoot.tags.map((tag) => tag.name)).toEqual(["Theirs"])
+  })
+
+  it("box tree: the same rows on both backends, in folder order, the owner's only", async () => {
+    const fromSupabase = await supabaseFor(world).loadBoxTree(world.owner.id, null)
+    const fromGraph = await graph.loadBoxTree(world.owner.id, null)
+    expect(fromSupabase.status).toBe("ok")
+    expect(fromGraph.status).toBe("ok")
+    if (fromSupabase.status !== "ok" || fromGraph.status !== "ok") return
+    expect(fromGraph.boxes).toEqual(fromSupabase.boxes)
+    expect(fromGraph.boxes).toHaveLength(Object.keys(seeded.boxIds).length)
+    const ids = new Set(fromGraph.boxes.map((box) => box.id))
+    expect(ids.has(stranger.boxIds["Stranger Box"])).toBe(false)
+    expect(ids.has(stranger.boxIds["Stranger Child"])).toBe(false)
+    // Each folder of the tree is the folder read's list.
+    for (const parent of [null, "Cards", "Promos", "Coins"]) {
+      const parentId = parent ? seeded.boxIds[parent] : null
+      const folder = await graph.listFolderBoxes(world.owner.id, parentId)
+      expect(
+        fromGraph.boxes.filter((box) => (box.parent_box_id ?? null) === parentId).map((box) => box.id),
+        `folder ${parent}`
+      ).toEqual(folder.boxes.map((box) => box.id))
+    }
+    expect(fromGraph.revision).toMatch(/^\d+$/)
+    expect(fromSupabase.revision).toMatch(/^\d+$/)
+  })
+
+  it("box tree: unchanged on the current revision, read again on an older one", async () => {
+    for (const store of [graph, supabaseFor(world)]) {
+      const first = await store.loadBoxTree(world.owner.id, null)
+      if (first.status !== "ok" || !first.revision) throw new Error("expected a tree with a revision")
+      expect(await store.loadBoxTree(world.owner.id, first.revision)).toEqual({ status: "unchanged" })
+      const older = String(Number(first.revision) - 1)
+      expect((await store.loadBoxTree(world.owner.id, older)).status).toBe("ok")
+    }
+  })
+
+  it("box tree: too large past the cap, after counting only", async () => {
+    const rows = await readRows(GRAPH_BOX_TREE_QUERY, { userId: world.owner.id, have: null, maxBoxes: 3 })
+    expect(rows).toHaveLength(1)
+    expect(rows[0].b).toBeNull()
+    expect(Number(rows[0].total)).toBe(Object.keys(seeded.boxIds).length)
+    expect(await loadSupabaseBoxTree(world.owner.supabase, world.owner.id, null, 3)).toEqual({ status: "too-large" })
+  })
+
+  it("box tree: another owner gets only their boxes, one with none an empty tree, a missing user an error", async () => {
+    const theirs = await graph.loadBoxTree(world.users[1].id, null)
+    expect(theirs.status === "ok" && theirs.boxes.map((box) => box.name).sort()).toEqual(["Stranger Box", "Stranger Child"])
+    const empty = await graph.loadBoxTree(world.users[2].id, null)
+    expect(empty).toMatchObject({ status: "ok", boxes: [] })
+    expect(await createSupabaseDashboard(world.users[2].supabase).loadBoxTree(world.users[2].id, null)).toMatchObject({
+      status: "ok",
+      boxes: [],
+    })
+    await expect(graph.loadBoxTree(randomUUID(), null)).rejects.toThrow()
   })
 
   it("a non-existent id returns nothing", async () => {

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
+import { readSessionUser } from "@/lib/supabase/session"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 import { getBackendRpc } from "@/lib/data/rpc"
 import { mirrorProfileFields } from "@/lib/data/account"
@@ -16,9 +17,7 @@ import { createSharingMutationCore } from "@/lib/sharing/server/mutation-core"
 export async function GET(request: NextRequest) {
   try {
     const supabase = await createSupabaseServerClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await readSessionUser(supabase.auth)
 
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })

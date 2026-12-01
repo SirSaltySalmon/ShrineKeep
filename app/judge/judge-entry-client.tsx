@@ -23,6 +23,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { COACH_STORAGE_KEY } from "@/lib/webmcp/first-run-coach"
+import { clearPersistedDashboard } from "@/lib/query/persist/clear"
 
 type Kind = "anon" | "sandbox" | "user" | "expired"
 
@@ -66,6 +67,7 @@ export default function JudgeEntryClient({
         }
       }
       // Either path signs this tab in as a new account, and some query keys carry no user id.
+      void clearPersistedDashboard()
       queryClient.clear()
       router.push("/dashboard")
       router.refresh()

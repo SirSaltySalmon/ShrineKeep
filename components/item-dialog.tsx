@@ -20,6 +20,7 @@ import ValueGraph from "./value-graph"
 import BoxPickerDialog from "./box-picker-dialog"
 import { buildItemFormSnapshot, diffItemPatch, type ItemFormSnapshot } from "@/lib/item-patch"
 import { createTagInline, loadUserTags, loadWishlistTargetBoxName } from "@/lib/data/item-edit/client"
+import { useCollectionInvalidation } from "@/lib/dashboard/invalidate"
 
 const MAX_PHOTOS = 10
 
@@ -118,6 +119,8 @@ export default function ItemDialog({
   onCapReached,
 }: ItemDialogProps) {
   const supabase = createSupabaseClient()
+  // Changes applied before Save (a photo deleted, a tag created) reach the cached grids here.
+  const { invalidateItems, invalidateTags, invalidateStats } = useCollectionInvalidation()
   /** Collection vs wishlist when creating an item (root or inside a box); wishlist page locks to wishlist. */
   const canSwitchNewItemMode = isNew && !isWishlist
   const [newItemMode, setNewItemMode] = useState<"collection" | "wishlist">(() => defaultNewItemMode)
@@ -312,6 +315,21 @@ export default function ItemDialog({
     }
   }, [open, cleanupUnsavedUploads])
 
+  // The value history graph writes each point as it is edited, Save or not. When a dialog that
+  // showed it closes, the stats are read again: the snapshot sends its revision, so when nothing
+  // changed this is one small "unchanged" round trip. A read already started (by the Save that
+  // closed the dialog) is reused, not restarted.
+  const showedValueGraphRef = useRef(false)
+  useEffect(() => {
+    if (open && !isNew && item && !item.is_wishlist) {
+      showedValueGraphRef.current = true
+    } else if (!open && showedValueGraphRef.current) {
+      showedValueGraphRef.current = false
+      void invalidateStats({ cancelRefetch: false })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, isNew, item])
+
   const addPhoto = (url: string, setAsThumbnail = false) => {
     setPhotos((prev) => {
       if (prev.length >= MAX_PHOTOS) return prev
@@ -385,6 +403,8 @@ export default function ItemDialog({
               photos: baselineRef.current.photos.filter((p) => p.id !== photoToRemove.id),
             }
           }
+          // The deletion stands even if the dialog is then cancelled: the cards must drop the photo.
+          void invalidateItems()
         } else if (photoToRemove.asset_id) {
           await discardOwnedMedia([photoToRemove.asset_id])
           setUnsavedUploadedPhotos((prev) => {
@@ -909,6 +929,7 @@ export default function ItemDialog({
                           return
                         }
                         const newTag = created.tag
+                        void invalidateTags()
                         if (newTag) {
                           setUserTags((prev) => sortTagsByColorThenName([...prev, newTag]))
                           setSelectedTagIds((prev) => [...prev, newTag.id])

@@ -1,10 +1,19 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type { Box, Item, Tag } from "@/lib/types"
-import { normalizeItem, sortTagsByColorThenName } from "@/lib/utils"
+import { sortTagsByColorThenName } from "@/lib/utils"
 import { getDashboardBrowserReads } from "@/lib/data/dashboard/client"
+import { dashboardKeys, folderScope } from "@/lib/dashboard/query-keys"
+import { folderItemsQueryOptions, folderUnacquiredQueryOptions } from "@/lib/hooks/dashboard-folder-queries"
+import {
+  boxTreeFolder,
+  buildBoxTree,
+  indexBoxTree,
+  type BoxTree,
+  type BoxTreeResult,
+} from "@/lib/dashboard/box-tree"
 import {
   ROOT_BOX_SCOPE,
   normalizeBox,
@@ -24,6 +33,8 @@ interface UseDashboardDataParams {
   /** Direct child-box counts for the whole tree (`countChildBoxesByParent`), from the server render. */
   initialChildBoxCounts?: Record<string, number>
   initialOwnerSharing?: DashboardOwnerSharing
+  /** The server found the box tree too large to load at once: read folder by folder from the start. */
+  boxTreeTooLarge?: boolean
 }
 
 type AffectedBoxInput = string | null | Array<string | null> | undefined
@@ -37,6 +48,52 @@ interface BoxesQueryData {
 
 /** One array for "nothing loaded", so the lists keep their identity between renders. */
 const NO_ITEMS: Item[] = []
+const NO_BOXES: Box[] = []
+
+/**
+ * The owners whose collection was found too large for one box-tree read. Kept
+ * for the life of the page, so each refresh does not ask again only to be
+ * refused; by owner, so another account signing in on the same page is asked.
+ */
+const boxTreeRefusedFor = new Set<string>()
+const boxTreeListeners = new Set<() => void>()
+
+function markBoxTreeTooLarge(userId: string): void {
+  if (boxTreeRefusedFor.has(userId)) return
+  boxTreeRefusedFor.add(userId)
+  boxTreeListeners.forEach((listener) => listener())
+}
+
+function subscribeBoxTreeMode(listener: () => void): () => void {
+  boxTreeListeners.add(listener)
+  return () => {
+    boxTreeListeners.delete(listener)
+  }
+}
+
+/** For tests. */
+export function resetBoxTreeMode(): void {
+  boxTreeRefusedFor.clear()
+  boxTreeListeners.forEach((listener) => listener())
+}
+
+/**
+ * Read the whole box tree, sending the revision of the tree already held, so
+ * an unchanged tree costs one small round trip and comes back as the same
+ * object (nothing derived from it is worked out again). Null when the
+ * collection is too large for one read.
+ */
+export async function fetchBoxTree(
+  read: (haveRevision: string | null) => Promise<BoxTreeResult>,
+  held: BoxTree | null | undefined
+): Promise<BoxTree | null> {
+  let result = await read(held?.revision ?? null)
+  // "Unchanged" for a tree this caller does not hold: ask for the rows.
+  if (result.status === "unchanged" && !held) result = await read(null)
+  if (result.status === "too-large") return null
+  if (result.status === "unchanged") return held as BoxTree
+  return buildBoxTree(result.boxes, result.revision)
+}
 
 export function useDashboardData({
   userId,
@@ -49,21 +106,15 @@ export function useDashboardData({
   initialDescendantCounts = {},
   initialChildBoxCounts,
   initialOwnerSharing,
+  boxTreeTooLarge = false,
 }: UseDashboardDataParams) {
   const queryClient = useQueryClient()
   const trimmedSearch = searchQuery.trim()
   const queryEnabled = Boolean(userId)
-  const boxesKey = ["dashboard", "boxes", userId, currentBoxId ?? "root"] as const
-  const itemsKey = [
-    "dashboard",
-    "items",
-    userId,
-    currentBoxId ?? "root",
-    trimmedSearch,
-  ] as const
-  const unacquiredKey = ["dashboard", "unacquired", userId, currentBoxId ?? "root"] as const
-  const tagsKey = ["dashboard", "tags", userId] as const
-  const ownerSharingKey = ["dashboard", "owner-sharing", userId] as const
+  const boxesKey = dashboardKeys.boxes(userId, folderScope(currentBoxId))
+  const unacquiredKey = dashboardKeys.unacquired(userId, folderScope(currentBoxId))
+  const tagsKey = dashboardKeys.tags(userId)
+  const ownerSharingKey = dashboardKeys.ownerSharing(userId)
   // Supabase mode: the direct browser queries. Neo4j mode: `/api/data/dashboard/*` routes.
   const reads = useMemo(() => getDashboardBrowserReads(supabase), [supabase])
   const toScopeId = (boxId: string | null) => boxId ?? ROOT_BOX_SCOPE
@@ -81,9 +132,53 @@ export function useDashboardData({
     return [affected]
   }
 
+  // One read of the whole box tree serves every folder, count and breadcrumb. Past
+  // `BOX_TREE_MAX_BOXES` (or when it fails) the per-folder reads below take over, as before.
+  const treeKey = dashboardKeys.tree(userId)
+  const treeModeRefused = useSyncExternalStore(
+    subscribeBoxTreeMode,
+    () => Boolean(userId) && boxTreeRefusedFor.has(userId as string),
+    () => false
+  )
+  const treeRefused = treeModeRefused || boxTreeTooLarge
+  useEffect(() => {
+    if (boxTreeTooLarge && userId) markBoxTreeTooLarge(userId)
+  }, [boxTreeTooLarge, userId])
+  const treeQuery = useQuery({
+    queryKey: treeKey,
+    enabled: queryEnabled && !treeRefused,
+    // The per-folder reads take over when this fails: one retry, not three, before they do.
+    retry: 1,
+    queryFn: async (): Promise<BoxTree | null> => {
+      const tree = await fetchBoxTree(
+        (have) => reads.loadBoxTree(userId as string, have),
+        queryClient.getQueryData<BoxTree | null>(treeKey)
+      )
+      if (!tree) markBoxTreeTooLarge(userId as string)
+      return tree
+    },
+  })
+  const treeIndex = useMemo(
+    () => (!treeRefused && treeQuery.data ? indexBoxTree(treeQuery.data) : null),
+    [treeRefused, treeQuery.data],
+  )
+  /**
+   * The tree holds the open box (always true at the root). A box it lacks was made or moved
+   * elsewhere since it was read: this folder is read on its own while the tree is read again.
+   */
+  const treeHasView = treeIndex !== null && (!currentBoxId || treeIndex.byId.has(currentBoxId))
+  /** No tree yet, but one is on its way: the per-folder read waits for it instead of racing it. */
+  const treeWaiting =
+    queryEnabled && !treeRefused && !treeIndex && treeQuery.data !== null && !treeQuery.isError
+  useEffect(() => {
+    if (treeIndex && !treeHasView) void queryClient.invalidateQueries({ queryKey: treeKey })
+    // Once per tree that lacks the view: an unchanged answer returns the same tree, so this stops.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [treeIndex, treeHasView])
+
   const boxesQuery = useQuery({
     queryKey: boxesKey,
-    enabled: queryEnabled,
+    enabled: queryEnabled && !treeHasView && !treeWaiting,
     initialData: !currentBoxId && !trimmedSearch
       ? {
           boxes: initialBoxes,
@@ -103,28 +198,20 @@ export function useDashboardData({
     },
   })
 
+  // Key and read come from the same factories the prefetch on intent uses.
   const itemsQuery = useQuery({
-    queryKey: itemsKey,
+    ...folderItemsQueryOptions(reads, userId, currentBoxId, trimmedSearch),
     enabled: queryEnabled,
     initialData: !currentBoxId && !trimmedSearch ? initialItems : undefined,
     // A search in the same box keeps the previous results (under the skeleton) until the new
     // ones arrive, so each keystroke does not collapse the grid to an unknown size.
     placeholderData: (previousData, previousQuery) =>
       previousQuery?.queryKey[3] === scopeId ? previousData : undefined,
-    queryFn: async (): Promise<Item[]> => {
-      const rows = await reads.listFolderItems(userId as string, currentBoxId, trimmedSearch)
-      return rows.map(normalizeItem) as unknown as Item[]
-    },
   })
 
   const unacquiredQuery = useQuery({
-    queryKey: unacquiredKey,
+    ...folderUnacquiredQueryOptions(reads, userId, currentBoxId),
     enabled: queryEnabled && Boolean(currentBoxId),
-    queryFn: async (): Promise<Item[]> => {
-      if (!currentBoxId) return []
-      const rows = await reads.listWishlistForBox(userId as string, currentBoxId)
-      return rows.map(normalizeItem) as unknown as Item[]
-    },
   })
 
   const tagsQuery = useQuery({
@@ -151,38 +238,70 @@ export function useDashboardData({
   })
 
   const loading = boxesQuery.isLoading || itemsQuery.isLoading
+  // "No data for this view yet", not "a read is in flight": a background refetch (focus, an
+  // invalidation after an edit) keeps the cards, and an open item dialog, on screen. A search in
+  // the same box still covers the previous results, which are a placeholder.
+  // With the tree in hand this view's boxes are already here.
+  const boxesPending = treeHasView
+    ? false
+    : treeWaiting
+      ? boxesQuery.data === undefined
+      : boxesQuery.isLoading
   const folderLoading =
-    boxesQuery.isFetching ||
-    itemsQuery.isFetching ||
-    unacquiredQuery.isFetching ||
+    boxesPending ||
+    itemsQuery.isLoading ||
+    itemsQuery.isPlaceholderData ||
+    unacquiredQuery.isLoading ||
     ownerSharingQuery.isPending
 
   const setUserTags = (tags: Tag[]) => {
     queryClient.setQueryData(tagsKey, sortTagsByColorThenName(tags))
   }
 
+  // Every change to boxes or items raises the owner's sharing revision, which a later save of
+  // sharing settings must present. The sharing entry is otherwise read only after an edit, so
+  // an edit has to say so.
+  const sharingChanged = () => {
+    void queryClient.invalidateQueries({ queryKey: ownerSharingKey })
+  }
+
   const loadBoxes = async (affected: AffectedBoxInput = undefined) => {
-    const affectedBoxes = normalizeAffectedBoxes(affected)
-    if (affectedBoxes.length === 0) {
-      await queryClient.invalidateQueries({ queryKey: ["dashboard", "boxes", userId] })
+    sharingChanged()
+    // Every folder comes from the tree: read it again (an unchanged one costs one small round
+    // trip). While it is not in use (it failed) the per-folder reads are refreshed as well.
+    const tree = treeRefused ? undefined : queryClient.invalidateQueries({ queryKey: treeKey })
+    if (tree && treeIndex) {
+      await tree
+      if (queryClient.getQueryData(treeKey) !== null) return
+      // The write took the tree past the limit: the per-folder reads take over, and what they
+      // hold from earlier (the page's own root boxes) is out of date.
+      await queryClient.invalidateQueries({ queryKey: dashboardKeys.boxesOf(userId) })
       return
     }
 
-    await Promise.all(
-      affectedBoxes.map((boxId) =>
+    const affectedBoxes = normalizeAffectedBoxes(affected)
+    if (affectedBoxes.length === 0) {
+      await Promise.all([tree, queryClient.invalidateQueries({ queryKey: dashboardKeys.boxesOf(userId) })])
+      return
+    }
+
+    await Promise.all([
+      tree,
+      ...affectedBoxes.map((boxId) =>
         queryClient.invalidateQueries({
-          queryKey: ["dashboard", "boxes", userId, toScopeId(boxId)],
+          queryKey: dashboardKeys.boxes(userId, toScopeId(boxId)),
         })
-      )
-    )
+      ),
+    ])
   }
 
   const loadItems = async (affected: AffectedBoxInput = undefined) => {
+    sharingChanged()
     const affectedBoxes = normalizeAffectedBoxes(affected)
     if (affectedBoxes.length === 0) {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["dashboard", "items", userId] }),
-        queryClient.invalidateQueries({ queryKey: ["dashboard", "unacquired", userId] }),
+        queryClient.invalidateQueries({ queryKey: dashboardKeys.itemsOf(userId) }),
+        queryClient.invalidateQueries({ queryKey: dashboardKeys.unacquiredOf(userId) }),
       ])
       return
     }
@@ -204,7 +323,7 @@ export function useDashboardData({
             },
           }),
           queryClient.invalidateQueries({
-            queryKey: ["dashboard", "unacquired", userId, scopeId],
+            queryKey: dashboardKeys.unacquired(userId, scopeId),
           }),
         ])
       })
@@ -224,6 +343,11 @@ export function useDashboardData({
   }
 
   const patchBox = (id: string, patch: Partial<Box>) => {
+    // The tree's row, so every folder, crumb and dialog derived from it shows the change.
+    queryClient.setQueryData(treeKey, (old: BoxTree | null | undefined) => {
+      if (!old) return old
+      return { ...old, boxes: old.boxes.map((box) => (box.id === id ? { ...box, ...patch } : box)) }
+    })
     queryClient.setQueryData(boxesKey, (old: BoxesQueryData | undefined) => {
       if (!old) return old
       return {
@@ -233,7 +357,9 @@ export function useDashboardData({
     })
   }
 
-  const descendantCounts = boxesQuery.data?.descendantCounts ?? initialDescendantCounts
+  const descendantCounts = treeHasView && treeIndex
+    ? treeIndex.descendantCounts
+    : boxesQuery.data?.descendantCounts ?? initialDescendantCounts
 
   // Every folder load brings the whole box tree, so the tree loaded for the view being left
   // already says how many boxes the next view holds. Kept across views for that reason.
@@ -243,15 +369,19 @@ export function useDashboardData({
     setKnownChildBoxCounts(latestChildBoxCounts)
   }
   /** Boxes this view holds: exact once loaded, from the last tree before that, else unknown. */
-  const expectedBoxCount: number | undefined = boxesQuery.data
-    ? boxesQuery.data.boxes.length
-    : knownChildBoxCounts
-      ? (knownChildBoxCounts[scopeId] ?? 0)
-      : undefined
+  const treeFolder = treeHasView && treeIndex ? boxTreeFolder(treeIndex, currentBoxId) : null
+  const expectedBoxCount: number | undefined = treeFolder
+    ? treeFolder.length
+    : boxesQuery.data
+      ? boxesQuery.data.boxes.length
+      : knownChildBoxCounts
+        ? (knownChildBoxCounts[scopeId] ?? 0)
+        : undefined
 
+  // From the tree when it is in use (the same array while the tree is unchanged), else this folder's read.
   const boxes = useMemo(
-    () => boxesQuery.data?.boxes ?? [],
-    [boxesQuery.data?.boxes],
+    () => (treeFolder ? (treeFolder as Box[]) : boxesQuery.data?.boxes ?? NO_BOXES),
+    [treeFolder, boxesQuery.data?.boxes],
   )
 
   return {
@@ -265,7 +395,14 @@ export function useDashboardData({
     setUserTags,
     loading,
     folderLoading,
+    /** True while this view's boxes are not in hand: the boxes part of `folderLoading`. */
+    boxesPending,
     expectedBoxCount,
+    /**
+     * The whole box tree, indexed (`lib/dashboard/box-tree.ts`), or null while the
+     * dashboard reads folder by folder. Breadcrumb paths and rows by id come from it.
+     */
+    boxTree: treeIndex,
     /** False until this view's items (or, during a search, the previous results) are in hand. */
     itemsLoaded: itemsQuery.data !== undefined,
     loadBoxes,

@@ -17,7 +17,17 @@ export function getDashboardData(supabase: SupabaseClient): DashboardData {
   return {
     async loadRoot(userId) {
       await ensureGraphUser(userId)
-      return graph.loadRoot(userId)
+      // The root statement and the tree read, side by side: two statements, one round trip of wait.
+      // A failed tree read does not fail the root: the tree is left out and the browser reads it.
+      const [root, tree] = await Promise.all([
+        graph.loadRoot(userId),
+        graph.loadBoxTree(userId).catch((error: unknown) => {
+          console.error("Error loading dashboard box tree:", error)
+          return undefined
+        }),
+      ])
+      if (!tree || tree.status === "unchanged") return root
+      return { ...root, boxTree: tree.status === "ok" ? { revision: tree.revision, boxes: tree.boxes } : null }
     },
     async listFolderBoxes(userId, parentBoxId) {
       await ensureGraphUser(userId)
@@ -38,6 +48,10 @@ export function getDashboardData(supabase: SupabaseClient): DashboardData {
     async getBoxPath(userId, boxId) {
       await ensureGraphUser(userId)
       return graph.getBoxPath(userId, boxId)
+    },
+    async loadBoxTree(userId, haveRevision) {
+      await ensureGraphUser(userId)
+      return graph.loadBoxTree(userId, haveRevision)
     },
   }
 }

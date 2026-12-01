@@ -315,7 +315,8 @@ async function connectNeo4j(target: Target, userId: string): Promise<number> {
   }
 }
 
-type DashboardData = Awaited<ReturnType<typeof loadDashboardRootData>>
+/** The props the run compares: the box tree and seed fields are left out. */
+type DashboardData = Omit<Awaited<ReturnType<typeof loadDashboardRootData>>, "boxTree" | "serverRenderedAt" | "loadFailed">
 
 const DASHBOARD_CYPHER = `
 MATCH (u:User {id: $userId})

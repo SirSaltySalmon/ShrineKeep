@@ -11,6 +11,18 @@ import { readRows, writeRows } from "./tx"
  */
 const known = new Set<string>()
 
+/**
+ * The signed-in user has no profile row: the account was deleted after its
+ * session token was issued. Read paths verify that token locally, so it can
+ * arrive here still valid; callers answer it as "not signed in".
+ */
+export class GraphProfileMissingError extends Error {
+  constructor() {
+    super("ensureGraphUser: no profile row for this user")
+    this.name = "GraphProfileMissingError"
+  }
+}
+
 export async function ensureGraphUser(userId: string): Promise<void> {
   if (known.has(userId)) return
   const existing = await readRows("MATCH (u:User {id: $id}) RETURN u.id AS id", { id: userId })
@@ -65,7 +77,7 @@ async function loadProfile(userId: string): Promise<Record<string, unknown>> {
   // A failed read here must not become a node with default sharing settings that then sticks.
   if (settings.error) throw settings.error
   if (profile.error) throw profile.error
-  if (!user.data) throw new Error("ensureGraphUser: no profile row for this user")
+  if (!user.data) throw new GraphProfileMissingError()
   const props: Record<string, unknown> = {
     id: userId,
     username: user.data.username,

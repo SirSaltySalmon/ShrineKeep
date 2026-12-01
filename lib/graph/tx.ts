@@ -37,7 +37,17 @@ export async function rows(tx: GraphTx, cypher: string, params: GraphParams = {}
   return result.records.map((record) => record.toObject() as GraphRow)
 }
 
-async function autoCommit(mode: "READ" | "WRITE", cypher: string, params: GraphParams): Promise<GraphRow[]> {
+export interface ReadOptions {
+  /** Abort the statement on the server after this many milliseconds. */
+  timeoutMs?: number
+}
+
+async function autoCommit(
+  mode: "READ" | "WRITE",
+  cypher: string,
+  params: GraphParams,
+  options: ReadOptions = {}
+): Promise<GraphRow[]> {
   const driver = getGraphDriver()
   for (let attempt = 0; ; attempt++) {
     const session = driver.session({
@@ -45,7 +55,11 @@ async function autoCommit(mode: "READ" | "WRITE", cypher: string, params: GraphP
       defaultAccessMode: mode === "READ" ? neo4j.session.READ : neo4j.session.WRITE,
     })
     try {
-      const result = await session.run(cypher, params)
+      const result = await session.run(
+        cypher,
+        params,
+        options.timeoutMs !== undefined ? { timeout: options.timeoutMs } : undefined
+      )
       return result.records.map((record) => record.toObject() as GraphRow)
     } catch (error) {
       // Reads only: a write may have committed just before the connection dropped, and running it again would apply it twice.
@@ -63,8 +77,8 @@ async function autoCommit(mode: "READ" | "WRITE", cypher: string, params: GraphP
  * roughly doubles latency against a remote instance, so prefer this for any
  * read that fits in one statement.
  */
-export function readRows(cypher: string, params: GraphParams = {}): Promise<GraphRow[]> {
-  return autoCommit("READ", cypher, params)
+export function readRows(cypher: string, params: GraphParams = {}, options: ReadOptions = {}): Promise<GraphRow[]> {
+  return autoCommit("READ", cypher, params, options)
 }
 
 /**

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation"
-import { createSupabaseServerClient } from "@/lib/supabase/server"
+import { getRequestSession } from "@/lib/supabase/session"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 import { getBackendRpc } from "@/lib/data/rpc"
 import { createSharingMutationCore } from "@/lib/sharing/server/mutation-core"
@@ -25,10 +25,7 @@ async function loadOwnerSharing(userId: string): Promise<DashboardOwnerSharing |
 }
 
 export default async function DashboardPage() {
-  const supabase = await createSupabaseServerClient()
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
+  const { supabase, user: authUser } = await getRequestSession()
 
   if (!authUser) {
     redirect("/auth/login")
@@ -71,6 +68,9 @@ export default async function DashboardPage() {
       initialDescendantCounts={rootData.descendantCounts}
       initialChildBoxCounts={rootData.childBoxCounts}
       initialOwnerSharing={initialOwnerSharing}
+      initialBoxTree={rootData.boxTree}
+      serverRenderedAt={rootData.serverRenderedAt}
+      loadFailed={rootData.loadFailed}
     />
   )
 }

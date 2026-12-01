@@ -7,6 +7,8 @@
  * scope plus their value history) and passes them in.
  */
 
+import { aggregateItems, combineAggregates } from "@/lib/stats/stats-aggregate"
+
 export interface ValuePoint {
   /** YYYY-MM-DD. */
   date: string
@@ -78,6 +80,10 @@ export function groupValueRecordsByItem(
 /**
  * Value and acquisition series for one scope.
  *
+ * The work is done on daily changes (`lib/stats/stats-aggregate.ts`): one pass
+ * over the items and their records, then one over the days. Amounts are summed
+ * in whole cents, so the figures are exact.
+ *
  * @param items collection items in scope (a box and all boxes nested in it, or the whole collection)
  * @param recordsByItem value history from `groupValueRecordsByItem`; records of
  *   items outside `items` are ignored, so one map can serve many scopes
@@ -88,68 +94,7 @@ export function buildBoxStats(
   recordsByItem: ReadonlyMap<string, readonly ItemValueRecord[]>,
   today: string
 ): BoxStatsSeries {
-  if (items.length === 0) {
-    return { valueHistory: [], acquisitionHistory: [], currentValue: 0, totalAcquisition: 0 }
-  }
-
-  const currentValue = items.reduce((sum, item) => sum + (Number(item.current_value) || 0), 0)
-  const totalAcquisition = items.reduce(
-    (sum, item) => sum + (item.acquisition_price != null ? Number(item.acquisition_price) : 0),
-    0
-  )
-
-  const allDates = new Set<string>([today])
-  for (const item of items) {
-    for (const record of recordsByItem.get(item.id) ?? []) {
-      allDates.add(record.recorded_at.slice(0, 10))
-    }
-  }
-  const sortedDates = Array.from(allDates).sort()
-
-  // An item is worth its latest record on or before the day. An item with no
-  // history at all counts at its current value on every day; one whose history
-  // starts later counts as 0 until then.
-  const totals: number[] = sortedDates.map(() => 0)
-  for (const item of items) {
-    const fallback = Number(item.current_value ?? 0)
-    const records = recordsByItem.get(item.id)
-    let next = 0
-    let latest: number | null = null
-    for (let d = 0; d < sortedDates.length; d++) {
-      const date = sortedDates[d]
-      if (!records || records.length === 0) {
-        totals[d] += fallback
-        continue
-      }
-      const endOfDay = date + "T23:59:59.999Z"
-      while (next < records.length && records[next].recorded_at <= endOfDay) {
-        latest = records[next].value
-        next++
-      }
-      totals[d] += latest !== null ? latest : date >= today ? fallback : 0
-    }
-  }
-  const valueHistory: ValuePoint[] = sortedDates.map((date, d) => ({ date, value: totals[d] }))
-
-  const acquisitionEntries = items
-    .filter((item) => item.acquisition_date)
-    .map((item) => ({
-      date: item.acquisition_date as string,
-      price: Number(item.acquisition_price) || 0,
-    }))
-    .sort((a, b) => a.date.localeCompare(b.date))
-
-  const byDate = new Map<string, number>()
-  let cumulative = 0
-  for (const entry of acquisitionEntries) {
-    cumulative += entry.price
-    byDate.set(entry.date.slice(0, 10), cumulative)
-  }
-  const acquisitionHistory: AcquisitionPoint[] = Array.from(byDate.entries())
-    .map(([date, cumulativeAcquisition]) => ({ date, cumulativeAcquisition }))
-    .sort((a, b) => a.date.localeCompare(b.date))
-
-  return { valueHistory, acquisitionHistory, currentValue, totalAcquisition }
+  return combineAggregates([aggregateItems(items, recordsByItem, today)], today)
 }
 
 /**
