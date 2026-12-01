@@ -1,6 +1,9 @@
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 import { requireMutableUser } from "@/lib/judge/require-mutable-user"
 import { NextResponse } from "next/server"
+import { getDataBackend } from "@/lib/data/backend"
+import { ensureGraphUser } from "@/lib/graph/ensure-user"
+import { mirrorAvatarCleared } from "@/lib/data/account"
 
 /**
  * DELETE /api/users/me/avatar
@@ -11,6 +14,7 @@ export async function DELETE() {
     const session = await requireMutableUser()
     if (!session.ok) return session.response
     const { supabase, user: authUser } = session
+    if (getDataBackend() === "neo4j") await ensureGraphUser(authUser.id)
     const service = createSupabaseServiceClient()
 
     const { error: profileError } = await service
@@ -19,6 +23,10 @@ export async function DELETE() {
       .eq("user_id", authUser.id)
     if (profileError) {
       console.error("Error detaching avatar asset:", profileError)
+      // Neo4j mode mirrors both columns onto the User node; stop before the stores disagree.
+      if (getDataBackend() === "neo4j") {
+        return NextResponse.json({ error: "Failed to remove avatar" }, { status: 500 })
+      }
     }
 
     const { error: userError } = await supabase
@@ -27,6 +35,15 @@ export async function DELETE() {
       .eq("id", authUser.id)
     if (userError) {
       console.error("Error clearing avatar url:", userError)
+      return NextResponse.json({ error: "Failed to remove avatar" }, { status: 500 })
+    }
+
+    // Neo4j mode: the User node mirrors both columns. Postgres is already cleared; a failure here
+    // returns 500 so the client retries, and clearing again is harmless.
+    try {
+      await mirrorAvatarCleared(authUser.id)
+    } catch (graphError) {
+      console.error("Error clearing graph avatar:", graphError)
       return NextResponse.json({ error: "Failed to remove avatar" }, { status: 500 })
     }
 

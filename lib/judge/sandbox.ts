@@ -1,6 +1,7 @@
 import type { User } from "@supabase/supabase-js"
 import type { createSupabaseServerClient } from "@/lib/supabase/server"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
+import { purgeAccountGraph } from "@/lib/data/account"
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>
 
@@ -70,6 +71,13 @@ export async function assertSandboxNotExpired(
   return { ok: true }
 }
 
+/**
+ * Queue the sandbox for the purge sweep, then delete the Auth user (Postgres cascades).
+ *
+ * Neo4j mode: the user's graph is deleted after the Auth user, best effort. The queue row
+ * written first is the durable record: `/api/judge/sweep` deletes the graph again and only
+ * removes the row once that succeeded, so a failure here is retried there.
+ */
 export async function enqueueThenDeleteAuthUser(userId: string): Promise<void> {
   const service = createSupabaseServiceClient()
   const { error: queueError } = await service.from("sandbox_purge_queue").upsert({
@@ -78,6 +86,11 @@ export async function enqueueThenDeleteAuthUser(userId: string): Promise<void> {
   if (queueError) throw queueError
   const { error: deleteError } = await service.auth.admin.deleteUser(userId)
   if (deleteError) throw deleteError
+  try {
+    await purgeAccountGraph(userId)
+  } catch (error) {
+    console.error("sandbox graph delete (the sweep retries it):", error)
+  }
 }
 
 export async function deleteOneExpiredSandboxAuthUser(): Promise<string | null> {
