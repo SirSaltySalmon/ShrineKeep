@@ -60,7 +60,7 @@ describe("GET /api/auth/session/end", () => {
   it("removes the session of an account whose profile is gone", async () => {
     session({ id: USER }, { data: null, error: null })
     const response = await GET(request())
-    expect(response.headers.get("location")).toBe("http://localhost/auth/login")
+    expect(response.headers.get("location")).toBe("http://localhost/auth/account-removed")
     expect(mockSignOut).toHaveBeenCalledWith({ scope: "local" })
     expect(clearedCookies(response).sort()).toEqual(["sb-abc-auth-token.0", "sb-abc-auth-token.1"])
   })
@@ -68,7 +68,7 @@ describe("GET /api/auth/session/end", () => {
   it("removes the session the Auth server no longer recognises", async () => {
     session(null)
     const response = await GET(request())
-    expect(response.headers.get("location")).toBe("http://localhost/auth/login")
+    expect(response.headers.get("location")).toBe("http://localhost/auth/account-removed")
     expect(clearedCookies(response)).toHaveLength(2)
   })
 
@@ -76,7 +76,7 @@ describe("GET /api/auth/session/end", () => {
     session(null)
     mockSignOut.mockRejectedValue(new Error("user not found"))
     const response = await GET(request())
-    expect(response.headers.get("location")).toBe("http://localhost/auth/login")
+    expect(response.headers.get("location")).toBe("http://localhost/auth/account-removed")
     expect(clearedCookies(response)).toHaveLength(2)
   })
 

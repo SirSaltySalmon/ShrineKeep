@@ -10,7 +10,7 @@ const SESSION_COOKIE = /^sb-.+-auth-token(?:\.\d+)?$/
 
 /**
  * Removes the browser's session when its account no longer exists, then sends
- * it to the login page. The signed-in layouts redirect here when a valid
+ * it to the notice at `/auth/account-removed`. The signed-in layouts redirect here when a valid
  * session has no `users` row (`redirectIfAccountGone`).
  *
  * An issued session token cannot be revoked: it stays valid until it expires.
@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
     if (row) return NextResponse.redirect(new URL("/dashboard", request.url))
   }
 
-  const { response, supabase: cookieClient } = redirectWithCookies(request, "/auth/login")
+  const { response, supabase: cookieClient } = redirectWithCookies(request, "/auth/account-removed")
   // Local scope: this browser only. The Auth server may refuse (the user is gone), which is fine.
   await cookieClient.auth.signOut({ scope: "local" }).catch(() => undefined)
   // Whatever the sign-out call did, the cookies must not survive.
