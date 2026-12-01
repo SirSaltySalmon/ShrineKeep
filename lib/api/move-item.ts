@@ -1,5 +1,10 @@
 import type { createSupabaseServerClient } from "@/lib/supabase/server"
-import { validateItemsBelongToUser } from "./validation"
+import { getDataBackend } from "@/lib/data/backend"
+import { INVALID_BOX_ID, isUuid } from "@/lib/data/boxes/types"
+import { moveGraphItems } from "@/lib/data/item-move/neo4j"
+import { assertItemIds } from "@/lib/data/item-move/types"
+import { moveSupabaseItems } from "@/lib/data/item-move/supabase"
+import { ensureGraphUser } from "@/lib/graph/ensure-user"
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>
 
@@ -17,24 +22,14 @@ export async function moveItems(
     return { movedCount: 0 }
   }
 
-  // For batch operations, validate ownership for better error messages
-  // For single operations, RLS handles security, but validation gives clearer errors
-  if (itemIds.length > 1) {
-    const validItemIds = await validateItemsBelongToUser(supabase, userId, itemIds)
-    if (validItemIds.size !== itemIds.length) {
-      throw new Error("Some items not found or do not belong to user")
-    }
+  if (getDataBackend() === "neo4j") {
+    // Neo4j has no uuid column type to reject a malformed id, so check before any query.
+    assertItemIds(itemIds)
+    if (targetBoxId !== null && !isUuid(targetBoxId)) throw new Error(INVALID_BOX_ID)
+    await ensureGraphUser(userId)
+    // Ownership checks and the relationship swap in one statement.
+    return moveGraphItems(userId, itemIds, targetBoxId)
   }
 
-  // Batch update all items to target box
-  const { error: updateError } = await supabase
-    .from("items")
-    .update({ box_id: targetBoxId })
-    .in("id", itemIds)
-    .eq("user_id", userId)
-
-  if (updateError) throw updateError
-
-  return { movedCount: itemIds.length }
+  return moveSupabaseItems(supabase, userId, itemIds, targetBoxId)
 }
-

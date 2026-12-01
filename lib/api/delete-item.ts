@@ -1,5 +1,10 @@
 import type { createSupabaseServerClient } from "@/lib/supabase/server"
-import { validateItemsBelongToUser } from "./validation"
+import { getDataBackend } from "@/lib/data/backend"
+import { deleteGraphItems } from "@/lib/data/item-move/neo4j"
+import { assertItemIds } from "@/lib/data/item-move/types"
+import { removeUnreferencedGraphStorage } from "@/lib/data/item-move/storage"
+import { deleteSupabaseItems } from "@/lib/data/item-move/supabase"
+import { ensureGraphUser } from "@/lib/graph/ensure-user"
 import { removeUnreferencedUnregisteredStorage } from "./photo-storage"
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>
@@ -8,6 +13,7 @@ type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>
  * Delete items (unified function for single or batch).
  * Deletes rows first. Unregistered blobs are removed only when no remaining
  * photo row references that storage_path. Registered assets are left for GC.
+ * In neo4j mode no file is removed unless `graphMayDeleteStorage()`.
  */
 export async function deleteItems(
   supabase: Supabase,
@@ -18,33 +24,18 @@ export async function deleteItems(
     return { deletedPhotos: 0, deletedCount: 0 }
   }
 
-  const validItemIds = await validateItemsBelongToUser(supabase, userId, itemIds)
-  if (validItemIds.size !== itemIds.length) {
-    throw new Error("Some items not found or do not belong to user")
+  if (getDataBackend() === "neo4j") {
+    assertItemIds(itemIds)
+    await ensureGraphUser(userId)
+    // Ownership check, photo read and the delete (photos, history, tag links) in one statement.
+    const { deletedCount, photos } = await deleteGraphItems(userId, itemIds)
+    const deletedPhotos = await removeUnreferencedGraphStorage(supabase, userId, photos)
+    return { deletedPhotos, deletedCount }
   }
 
-  const { data: allPhotos, error: photosError } = await supabase
-    .from("photos")
-    .select("id, storage_path, item_id, asset_id")
-    .in("item_id", itemIds)
+  const { deletedCount, photos } = await deleteSupabaseItems(supabase, userId, itemIds)
 
-  if (photosError) {
-    console.error("Error fetching photos:", photosError)
-  }
+  const deletedFromStorage = await removeUnreferencedUnregisteredStorage(supabase, userId, photos)
 
-  const { error: deleteError } = await supabase
-    .from("items")
-    .delete()
-    .in("id", itemIds)
-    .eq("user_id", userId)
-
-  if (deleteError) throw deleteError
-
-  const deletedFromStorage = await removeUnreferencedUnregisteredStorage(
-    supabase,
-    userId,
-    allPhotos ?? []
-  )
-
-  return { deletedPhotos: deletedFromStorage, deletedCount: itemIds.length }
+  return { deletedPhotos: deletedFromStorage, deletedCount }
 }
