@@ -15,9 +15,14 @@ export type BackendRpc = (name: string, args: Record<string, unknown>) => Promis
 
 type RpcSource = { rpc: (name: string, args: Record<string, unknown>) => PromiseLike<BackendRpcResult> }
 
+/** Own keys only: `"toString" in registry` is true for every object. */
+function hasGraphHandler(name: string): boolean {
+  return Object.prototype.hasOwnProperty.call(NEO4J_RPC_HANDLERS, name)
+}
+
 /** Run a graph handler and report failure the way supabase-js does: as `error`, never by throwing. */
 export async function callGraphRpc(name: string, args: Record<string, unknown>): Promise<BackendRpcResult> {
-  const load = NEO4J_RPC_HANDLERS[name]
+  const load = hasGraphHandler(name) ? NEO4J_RPC_HANDLERS[name] : undefined
   if (!load) return { data: null, error: { message: `No Neo4j handler for ${name}` } }
   try {
     const handler = (await load()).default
@@ -31,5 +36,5 @@ export async function callGraphRpc(name: string, args: Record<string, unknown>):
 export function getBackendRpc(service: RpcSource): BackendRpc {
   const passThrough: BackendRpc = (name, args) => service.rpc(name, args)
   if (getDataBackend() !== "neo4j") return passThrough
-  return (name, args) => (name in NEO4J_RPC_HANDLERS ? callGraphRpc(name, args) : passThrough(name, args))
+  return (name, args) => (hasGraphHandler(name) ? callGraphRpc(name, args) : passThrough(name, args))
 }

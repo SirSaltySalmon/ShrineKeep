@@ -24,7 +24,10 @@
     "bench:seed": "tsx bench/seed/seed.ts",
     "bench": "tsx bench/run.ts",
     "graph:schema": "tsx scripts/graph/apply-schema.ts",
-    "graph:import": "tsx scripts/graph/import.ts"
+    "graph:import": "tsx scripts/graph/import.ts",
+    "graph:snapshot-real": "tsx scripts/graph/snapshot-real.ts",
+    "bench:report": "tsx bench/report.ts",
+    "bench:cloud:local": "tsx bench/cloud/run.ts --local"
   },
   "dependencies": {
     "@capacitor/android": "^8.3.1",

@@ -182,6 +182,9 @@ async function main() {
   const requested = argument("scale") ?? "s"
   const scales = requested === "all" ? SCALE_NAMES : [requested as ScaleName]
   const iterations = argument("iterations") ? Number(argument("iterations")) : undefined
+  if (iterations !== undefined && (!Number.isInteger(iterations) || iterations < 1)) {
+    throw new Error("--iterations must be a positive whole number")
+  }
   const scenarios = await loadScenarios(argument("scenario"))
   if (scenarios.length === 0) throw new Error("No scenario matched")
   const pool = new pg.Pool({ connectionString: LOCAL_STACK.pgUrl, max: 8 })
