@@ -290,6 +290,23 @@ function writeScenario<R>(spec: {
   contenders: Contenders<R>
   normalize: (result: R) => unknown
 }): Scenario<WriteParams, R> {
+  // bench/run.ts only resets after a call that returns. A contender that fails after writing
+  // (the app delete fails in its storage check after the RPC deleted the boxes) must restore
+  // its store itself, or the next contender starts from the changed state.
+  const contenders: Contenders<R> = {}
+  const names: ContenderName[] = ["app", "sql", "cypher"]
+  names.forEach((name) => {
+    const contender = spec.contenders[name]
+    if (!contender) return
+    contenders[name] = async (ctx, params) => {
+      try {
+        return await contender(ctx, params)
+      } catch (error) {
+        await resetStores(ctx, params)
+        throw error
+      }
+    }
+  })
   return defineScenario<WriteParams, R>({
     name: spec.name,
     title: spec.title,
@@ -322,7 +339,7 @@ function writeScenario<R>(spec: {
           saved: await saveCollection(ctx, userId),
           dirty: { pg: false, graph: false },
         }
-        await checkWriteParity(ctx, params, spec.contenders)
+        await checkWriteParity(ctx, params, contenders)
         return params
       } catch (error) {
         try {
@@ -333,7 +350,7 @@ function writeScenario<R>(spec: {
         throw error
       }
     },
-    contenders: spec.contenders,
+    contenders,
     normalize: spec.normalize,
     reset: resetStores,
     iterations: WRITE_ITERATIONS,
