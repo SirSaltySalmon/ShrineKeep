@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server"
+import { readSessionUser } from "@/lib/supabase/session"
 import { getOwnedBoxIdSet } from "@/lib/api/validate-box-ownership"
 import { descriptionContext } from "@/lib/webmcp/description-context"
 import { getDataBackend } from "@/lib/data/backend"
@@ -54,9 +55,7 @@ function normalizeRows(rows: Array<Record<string, unknown>>, includeFullDescript
 export async function POST(request: NextRequest) {
   try {
     const supabase = await createSupabaseServerClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await readSessionUser(supabase.auth)
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
     const body = (await request.json()) as CollectionContextRequest

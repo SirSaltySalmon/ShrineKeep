@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
+import { readSessionUser } from "@/lib/supabase/session"
 import { getDataBackend } from "@/lib/data/backend"
 import { getGraphPickerLevel } from "@/lib/data/boxes/neo4j"
 import { INVALID_BOX_ID, isUuid } from "@/lib/data/boxes/types"
@@ -16,9 +17,7 @@ export async function GET(request: NextRequest) {
   if (getDataBackend() !== "neo4j") return NextResponse.json({ error: "Not found" }, { status: 404 })
   try {
     const supabase = await createSupabaseServerClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await readSessionUser(supabase.auth)
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
     const boxId = request.nextUrl.searchParams.get("boxId") || null

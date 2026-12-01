@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server"
+import { readSessionUser } from "@/lib/supabase/session"
 import { NextResponse } from "next/server"
 import { getDataBackend } from "@/lib/data/backend"
 import { ensureGraphUser } from "@/lib/graph/ensure-user"
@@ -23,9 +24,7 @@ export const maxDuration = 30
 export async function POST(request: NextRequest) {
   try {
     const supabase = await createSupabaseServerClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await readSessionUser(supabase.auth)
 
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })

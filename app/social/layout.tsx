@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation"
-import { createSupabaseServerClient } from "@/lib/supabase/server"
+import { getRequestSession } from "@/lib/supabase/session"
 import { redirectIfSandboxRowExpired } from "@/lib/judge/redirect-if-expired"
 import { publicNickname } from "@/lib/sharing/identity"
 import AppNav from "@/components/app-nav"
@@ -13,10 +13,7 @@ export default async function SocialLayout({
     notFound()
   }
 
-  const supabase = await createSupabaseServerClient()
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
+  const { supabase, user: authUser } = await getRequestSession()
 
   if (!authUser) {
     redirect("/auth/login")

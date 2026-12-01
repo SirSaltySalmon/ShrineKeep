@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server"
+import { readSessionUser } from "@/lib/supabase/session"
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { loadStatsSnapshot } from "@/lib/services/boxes/load-box-stats"
@@ -25,9 +26,7 @@ export const maxDuration = 30
 export async function GET(request: NextRequest) {
   try {
     const supabase = await createSupabaseServerClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await readSessionUser(supabase.auth)
 
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
