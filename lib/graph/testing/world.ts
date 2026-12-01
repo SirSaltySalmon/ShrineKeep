@@ -76,6 +76,11 @@ export async function createParityWorld(options: { users?: number } = {}): Promi
     },
     async cleanup() {
       await wipeGraphUsers(getGraphDriver(), getGraphDatabase(), ids, { removeUserNodes: true })
+      // Photos that reference an asset block the asset delete; they go first.
+      await db.query(
+        "DELETE FROM public.photos p USING public.items i WHERE i.id = p.item_id AND i.user_id = ANY($1::uuid[]) AND p.asset_id IS NOT NULL",
+        [ids]
+      )
       // media_assets has no FK to users by design; clear it before the cascade.
       await db.query("DELETE FROM public.media_assets WHERE owner_id = ANY($1::uuid[])", [ids])
       await db.query("DELETE FROM auth.users WHERE id = ANY($1::uuid[])", [ids])
