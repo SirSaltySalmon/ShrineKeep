@@ -8,22 +8,32 @@ import { buildDemoBoxCopyPayloads } from "@/lib/demo/build-demo-paste-trees"
 import { ensureDemoTagIds } from "@/lib/demo/ensure-demo-tags"
 import { setDashboardDemoPromptDismissed } from "@/lib/demo/set-demo-prompt-dismissed"
 import { getEffectiveCap, getSubscriptionStatus } from "@/lib/subscription"
+import { getDataBackend } from "@/lib/data/backend"
+import { getBackendRpc } from "@/lib/data/rpc"
+import { ensureGraphUser } from "@/lib/graph/ensure-user"
+import { rpcErrorAsThrowable } from "@/lib/data/copy/pg-errors"
 
 export async function POST(_request: NextRequest) {
   try {
     const session = await requireMutableUser()
     if (!session.ok) return session.response
     const { supabase, user } = session
+    if (getDataBackend() === "neo4j") await ensureGraphUser(user.id)
 
     const tagIdsByName = await ensureDemoTagIds(supabase, user.id)
     const trees = buildDemoBoxCopyPayloads(tagIdsByName)
     const { nodes, items, wishlistItems } = flattenBoxCopyTreesForAtomicPaste(trees)
 
-    const { isPro } = await getSubscriptionStatus(supabase, user.id)
-    const cap = await getEffectiveCap(supabase, user.id, isPro)
-    const rpcCap = Number.isFinite(cap) ? cap : null
+    // The function ignores p_cap and reads item_cap_for_user itself (the graph handler too),
+    // so neo4j mode skips these two reads.
+    let rpcCap: number | null = null
+    if (getDataBackend() !== "neo4j") {
+      const { isPro } = await getSubscriptionStatus(supabase, user.id)
+      const cap = await getEffectiveCap(supabase, user.id, isPro)
+      rpcCap = Number.isFinite(cap) ? cap : null
+    }
 
-    const { data, error } = await supabase.rpc("paste_box_trees_atomic", {
+    const { data, error } = await getBackendRpc(supabase)("paste_box_trees_atomic", {
       p_user_id: user.id,
       p_target_parent_box_id: null,
       p_cap: rpcCap,
@@ -35,7 +45,7 @@ export async function POST(_request: NextRequest) {
     if (error) {
       const capResponse = itemCapResponse(error)
       if (capResponse) return capResponse
-      throw error
+      throw rpcErrorAsThrowable(error)
     }
 
     await setDashboardDemoPromptDismissed(supabase, user.id)

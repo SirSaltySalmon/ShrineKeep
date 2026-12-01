@@ -15,6 +15,11 @@ import {
   parsePasteBoxesRequest,
   type PasteBoxesRequestBody,
 } from "@/lib/services/boxes/paste-boxes"
+import { getDataBackend } from "@/lib/data/backend"
+import { getBackendRpc } from "@/lib/data/rpc"
+import { INVALID_BOX_ID, isUuid } from "@/lib/data/boxes/types"
+import { ensureGraphUser } from "@/lib/graph/ensure-user"
+import { rpcErrorAsThrowable } from "@/lib/data/copy/pg-errors"
 
 /**
  * Paste one or more box trees under targetParentBoxId. Body: { trees: BoxCopyPayload[], targetParentBoxId: string | null }.
@@ -28,6 +33,20 @@ export async function POST(request: NextRequest) {
     const body = (await request.json()) as PasteBoxesRequestBody
     const { inputTrees, sourceRootBoxIds, targetParentBoxId } =
       parsePasteBoxesRequest(body)
+
+    if (getDataBackend() === "neo4j") {
+      // Ids reach Cypher only as validated UUIDs; Postgres rejects the rest when it casts them.
+      if (targetParentBoxId !== null && !isUuid(targetParentBoxId)) {
+        return NextResponse.json(
+          { error: "targetParentBoxId must reference one of your boxes" },
+          { status: 400 }
+        )
+      }
+      if (!Array.isArray(sourceRootBoxIds) || !sourceRootBoxIds.every(isUuid)) {
+        return NextResponse.json({ error: INVALID_BOX_ID }, { status: 400 })
+      }
+      await ensureGraphUser(user.id)
+    }
 
     if (targetParentBoxId) {
       const ownedParents = await getOwnedBoxIdSet(supabase, user.id, [
@@ -48,17 +67,21 @@ export async function POST(request: NextRequest) {
 
     ensurePasteTreesPresent(trees, sourceRootBoxIds)
 
-    const { isPro } = await getSubscriptionStatus(supabase, user.id)
-    const cap = await getEffectiveCap(
-      supabase,
-      user.id,
-      isPro
-    )
-
     const { nodes, items, wishlistItems } = flattenBoxCopyTreesForAtomicPaste(trees)
-    const rpcCap = Number.isFinite(cap) ? cap : null
+    // The function ignores p_cap and reads item_cap_for_user itself (the graph handler too),
+    // so neo4j mode skips these two reads.
+    let rpcCap: number | null = null
+    if (getDataBackend() !== "neo4j") {
+      const { isPro } = await getSubscriptionStatus(supabase, user.id)
+      const cap = await getEffectiveCap(
+        supabase,
+        user.id,
+        isPro
+      )
+      rpcCap = Number.isFinite(cap) ? cap : null
+    }
 
-    const { data, error } = await supabase.rpc("paste_box_trees_atomic", {
+    const { data, error } = await getBackendRpc(supabase)("paste_box_trees_atomic", {
       p_user_id: user.id,
       p_target_parent_box_id: targetParentBoxId,
       p_cap: rpcCap,
@@ -70,7 +93,7 @@ export async function POST(request: NextRequest) {
     if (error) {
       const capResponse = itemCapResponse(error)
       if (capResponse) return capResponse
-      throw error
+      throw rpcErrorAsThrowable(error)
     }
 
     const createdBoxIds = Array.isArray((data as { created_box_ids?: string[] } | null)?.created_box_ids)
