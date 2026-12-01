@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { deleteUserStorage } from "@/lib/moderation/delete-user-storage"
+import { purgeAccountGraph } from "@/lib/data/account"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 
 export const runtime = "nodejs"
@@ -33,6 +34,9 @@ export async function GET(request: NextRequest) {
     if (!data?.user_id) break
     try {
       await deleteUserStorage(service, data.user_id)
+      // Neo4j mode: the graph has no cascade from auth.users. The queue row stays until this
+      // succeeds, so a failed graph delete is retried on the next run (it is idempotent).
+      await purgeAccountGraph(data.user_id)
       await service.from("sandbox_purge_queue").delete().eq("user_id", data.user_id)
       purged += 1
     } catch (cause) {

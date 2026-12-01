@@ -55,6 +55,8 @@ export async function POST(request: NextRequest) {
           item_photos: counts.itemPhotosDeleted,
           avatars: counts.avatarsDeleted,
         },
+        // Neo4j mode without GRAPH_OWNS_STORAGE: nothing was queued (the files are shared with Postgres).
+        ...(counts.skipped ? { storage_purge_skipped: true } : {}),
       },
       200
     )
