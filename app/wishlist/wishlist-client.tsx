@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { createSupabaseClient } from "@/lib/supabase/client"
+import { loadWishlistItemRows } from "@/lib/data/wishlist/client"
 import { Item } from "@/lib/types"
 import { normalizeItem } from "@/lib/utils"
 import { useMarqueeSelection } from "@/lib/hooks/use-marquee-selection"
@@ -134,24 +135,9 @@ export default function WishlistClient({
 
   const loadWishlistItems = async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
-
-      const { data, error } = await supabase
-        .from("items")
-        .select(`
-          *,
-          photos (*),
-          item_tags (
-            tag:tags (*)
-          )
-        `)
-        .eq("user_id", user.id)
-        .eq("is_wishlist", true)
-        .order("created_at", { ascending: false })
-
-      if (error) throw error
-      setItems((data || []).map(normalizeItem))
+      const rows = await loadWishlistItemRows(supabase)
+      if (!rows) return
+      setItems(rows.map((row) => normalizeItem(row) as unknown as Item))
     } catch (error) {
       console.error("Error loading wishlist:", error)
     } finally {
