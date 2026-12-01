@@ -105,3 +105,30 @@ The route derives the user id from the session, never from the request.
 `bench/scenarios/*.ts` default-export `defineScenario({...})` (or an array). Each has up to three contenders: `app` (what the code does today, through supabase-js and PostgREST), `sql` (the best single Postgres statement, sent directly), `cypher`. The runner checks all contenders return the same `normalize`d answer before timing, then interleaves timed calls. Worked example: `bench/scenarios/example-descendant-count.ts`. Synthetic data per scale: `bench/seed/generate.ts` (`focusUserId(scale)` owns the large collection).
 
 First measurements on the local stack: an empty query costs about 0.8 ms on Postgres and 2.5 ms on Neo4j auto-commit (5.7 ms in a managed transaction), so on small data the fixed cost per call outweighs traversal speed. Fewer round trips matter more than the engine.
+
+## State of the port (2026-12-01)
+
+All 21 units are merged into `experiment/neo4j`. With `DATA_BACKEND=neo4j` these run on the graph: dashboard browsing; box create, rename, move, delete, copy and paste; item create, edit, move and delete; tags; owner stats and value history; search; the wishlist page; the agent context routes; the social functions; public profile, box, item, wishlist and stats reads; the sharing editor and owner sharing settings; image authorization; account deletion.
+
+Labels added by units beyond the table above: `SocialRateLimit` (`(User)-[:HAS_RATE_LIMIT]->`) and `SocialReceipt` (`(User)-[:HAS_SOCIAL_RECEIPT]->`), used only by the social handlers.
+
+Switches:
+
+| Variable | Effect |
+|---|---|
+| `DATA_BACKEND=neo4j` | Serve the domain data from Neo4j. `next.config.js` passes the choice to the browser bundle. |
+| `NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD`, `NEO4J_DATABASE` | The instance. |
+| `GRAPH_OWNS_STORAGE=true` | Allow neo4j mode to delete stored files and run media garbage collection. Leave unset while Postgres still holds a copy of the photo rows. |
+
+Known limits of neo4j mode:
+
+- **Not browser-tested.** Every unit is covered by parity tests against the real Postgres functions and queries on the local stack, but nobody has clicked through the app in neo4j mode.
+- **Two stores can drift.** The graph is filled by a copy (`npm run graph:import`). After that, writes in neo4j mode go to the graph only, so Postgres falls behind, and the reverse in supabase mode. Switching back and forth on live data is not supported.
+- **Identity is mirrored, not shared.** Display name, avatar and the wishlist link fields are written to Postgres and copied to the `User` node by the routes that change them. Whatever sets `public_access_disabled_at` outside those routes (for example directly in the database) does not reach the graph until a re-import.
+- **Stored files are never deleted** unless `GRAPH_OWNS_STORAGE=true`. With it on, released registered assets are queued only where `queueAssetsIfUnreferencedInGraph` (`lib/data/rpc/neo4j/media_gc_graph.ts`) is called; box delete, item delete and photo removal do not call it yet, so those files stay.
+- **The Supabase Edge function `media-gc`** reads Postgres directly and must not be scheduled against a project running in neo4j mode with graph-only photos.
+- **Deleted accounts' files** are not purged in neo4j mode unless `GRAPH_OWNS_STORAGE=true`.
+- **Locking is emulated** with a write lock on the `User` node; there is no row-level security behind the queries.
+- **Small behavioural differences** from supabase mode are listed in each unit's PR (#6 to #26): mostly stricter input validation, all-or-nothing writes where Postgres can fail part-way, and a revision counter that moves by exactly one.
+
+Experiment-only code to remove before any merge to `main`: `app/latency/` and `app/api/data/latency/` (the latency check, which on preview deployments reads one account's dashboard without a session), and `lib/data/example-root-boxes/`.
