@@ -8,6 +8,9 @@ import { itemCreateTypeError, readJsonObject } from "@/lib/api/validation"
 import { expandItemRefsToCreateInputs } from "@/lib/api/copy-expand"
 import { getOwnedBoxIdSet } from "@/lib/api/validate-box-ownership"
 import { startRouteSpan } from "@/lib/monitoring/sentry"
+import { getDataBackend } from "@/lib/data/backend"
+import { ensureGraphUser } from "@/lib/graph/ensure-user"
+import { INVALID_TAG_ID, isUuid } from "@/lib/data/item-create/types"
 
 interface PasteItemsBody {
   items: Array<{
@@ -52,6 +55,8 @@ export async function POST(request: NextRequest) {
         const session = await requireMutableUser()
         if (!session.ok) return session.response
         const { supabase, user } = session
+        const graph = getDataBackend() === "neo4j"
+        if (graph) await ensureGraphUser(user.id)
 
         const raw = await readJsonObject(request)
         if (!raw) {
@@ -116,6 +121,11 @@ export async function POST(request: NextRequest) {
               { status: 400 }
             )
           }
+        }
+
+        // neo4j mode validates ids before they reach Cypher; Postgres would fail the tag lookup with a 500.
+        if (graph && expandedItems.some((item) => !(item.tag_ids ?? []).every(isUuid))) {
+          return NextResponse.json({ error: INVALID_TAG_ID }, { status: 400 })
         }
 
         // Prepare items for batch creation

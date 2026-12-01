@@ -2,6 +2,9 @@ import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { requireMutableUser } from "@/lib/judge/require-mutable-user"
 import { createItems } from "@/lib/api/create-item"
 import { getOwnedBoxIdSet } from "@/lib/api/validate-box-ownership"
+import { getDataBackend } from "@/lib/data/backend"
+import { ensureGraphUser } from "@/lib/graph/ensure-user"
+import { listItemsForImportPreview } from "@/lib/data/item-create"
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 
@@ -59,6 +62,7 @@ export async function POST(request: NextRequest) {
     const session = await requireMutableUser()
     if (!session.ok) return session.response
     const { supabase, user } = session
+    if (getDataBackend() === "neo4j") await ensureGraphUser(user.id)
 
     const body = (await request.json()) as WishlistImportRequest
     const items = normalizeItems(body.items)
@@ -79,11 +83,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (body.mode === "preview") {
-      const { data, error } = await supabase
-        .from("items")
-        .select("name, is_wishlist")
-        .eq("user_id", user.id)
-      if (error) throw error
+      const data = await listItemsForImportPreview(supabase, user.id)
 
       const matches = new Map<string, "collection" | "wishlist">()
       for (const row of data ?? []) {

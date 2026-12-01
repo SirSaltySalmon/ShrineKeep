@@ -10,6 +10,9 @@ import { getOwnedBoxIdSet } from "@/lib/api/validate-box-ownership"
 import { captureRouteException } from "@/lib/monitoring/sentry"
 import type { ItemPatch, ItemPhotoOps } from "@/lib/item-patch"
 import { isPrivacyConflictError, PRIVACY_CONFLICT_CODE, PRIVACY_CONFLICT_MESSAGE } from "@/lib/api/privacy-conflict"
+import { getDataBackend } from "@/lib/data/backend"
+import { ensureGraphUser } from "@/lib/graph/ensure-user"
+import { INVALID_TAG_ID, isUuid } from "@/lib/data/item-create/types"
 
 interface PhotoData {
   url: string
@@ -44,6 +47,8 @@ export async function POST(request: NextRequest) {
     if (!session.ok) return session.response
     const { supabase, user } = session
     userId = user.id
+    const graph = getDataBackend() === "neo4j"
+    if (graph) await ensureGraphUser(user.id)
 
     const raw = await readJsonObject(request)
     if (!raw) return NextResponse.json({ error: INVALID_BODY }, { status: 400 })
@@ -103,6 +108,10 @@ export async function POST(request: NextRequest) {
     }
 
     const tagIds = Array.isArray(body.tag_ids) ? body.tag_ids : []
+    // neo4j mode validates ids before they reach Cypher; Postgres would fail the tag lookup with a 500.
+    if (graph && !tagIds.every(isUuid)) {
+      return NextResponse.json({ error: INVALID_TAG_ID }, { status: 400 })
+    }
 
     const result = await createItems({
       supabase,
