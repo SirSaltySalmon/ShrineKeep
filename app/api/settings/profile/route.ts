@@ -2,6 +2,7 @@ import { cookies } from "next/headers"
 import { NextRequest, NextResponse } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
+import { getBackendRpc } from "@/lib/data/rpc"
 import { resolvePublishedViewer } from "@/lib/sharing/server/viewer"
 import { createSharingMutationCore, parseOwnerSharingUpdate } from "@/lib/sharing/server/mutation-core"
 import { generateShareToken } from "@/lib/settings"
@@ -46,7 +47,7 @@ async function handle(request: NextRequest, write: boolean) {
       }
     }
     const service = createSupabaseServiceClient()
-    const core = createSharingMutationCore((name, args) => service.rpc(name, args))
+    const core = createSharingMutationCore(getBackendRpc(service))
     return respond(input
       ? await core.updateOwnerSettings(viewer.data.userId, input)
       : await core.readOwnerSettings(viewer.data.userId))

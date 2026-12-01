@@ -1,5 +1,6 @@
 import type { createSupabaseServerClient } from "@/lib/supabase/server"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
+import { getBackendRpc } from "@/lib/data/rpc"
 import { removeUnreferencedUnregisteredStorage, type PhotoStorageRow } from "./photo-storage"
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>
@@ -53,7 +54,7 @@ export async function deleteBoxes(
 
   const uniqueIds = Array.from(new Set(boxIds))
   const service = createSupabaseServiceClient()
-  const { data, error } = await service.rpc("sharing_delete_boxes", {
+  const { data, error } = await getBackendRpc(service)("sharing_delete_boxes", {
     p_actor_id: userId,
     p_box_ids: uniqueIds,
     p_mode: mode,

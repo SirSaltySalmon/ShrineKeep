@@ -2,6 +2,7 @@ import { cookies } from "next/headers"
 import { NextRequest, NextResponse } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
+import { getBackendRpc } from "@/lib/data/rpc"
 import { resolvePublishedViewer } from "@/lib/sharing/server/viewer"
 import { createSharingMutationCore, parseSharingUpdate } from "@/lib/sharing/server/mutation-core"
 import type { OperationResult } from "@/lib/sharing/contracts"
@@ -43,7 +44,7 @@ async function handle(request: NextRequest, context: Context, write: boolean) {
       if (!input) return respond({ ok: false, error: { code: "invalid_input", status: 400 } })
     }
     const service = createSupabaseServiceClient()
-    const core = createSharingMutationCore((name,args) => service.rpc(name,args))
+    const core = createSharingMutationCore(getBackendRpc(service))
     return respond(input ? await core.update(viewer.data.userId,input) : await core.preview(viewer.data.userId,boxId))
   } catch { return respond({ ok: false, error: { code: "temporarily_unavailable", status: 503 } }) }
 }

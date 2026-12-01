@@ -2,6 +2,7 @@ import { cookies } from "next/headers"
 import { NextRequest, NextResponse } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
+import { getBackendRpc } from "@/lib/data/rpc"
 import { resolvePublishedViewer } from "@/lib/sharing/server/viewer"
 import type { OperationResult } from "@/lib/sharing/contracts"
 import type { SocialMutation, SocialMutationResult } from "../contracts"
@@ -60,7 +61,7 @@ export async function handleSocialMutation(request: NextRequest, operation: Soci
     const input = parseSocialMutation(operation, body, await pathId)
     if (!input) return json(invalid)
     const service = createSupabaseServiceClient()
-    const result = await createSocialMutationCore((name, args) => service.rpc(name, args))(viewer.data.userId, input)
+    const result = await createSocialMutationCore(getBackendRpc(service))(viewer.data.userId, input)
     return json(result.ok ? { ok: true, data: { success: true, ...result.data } } : result)
   } catch { return json({ ok: false, error: { code: "temporarily_unavailable", status: 503 } }) }
 }
@@ -78,7 +79,7 @@ export async function handleSocialMarkRead(request: NextRequest) {
     const parsed = parseMarkRead(await readJson(request))
     if (!parsed) return json(invalid)
     const service = createSupabaseServiceClient()
-    const result = await createSocialMarkRead((name, args) => service.rpc(name, args))(viewer.data.userId, parsed)
+    const result = await createSocialMarkRead(getBackendRpc(service))(viewer.data.userId, parsed)
     return json(result.ok ? { ok: true, data: { success: true, ...result.data } } : result)
   } catch { return json({ ok: false, error: { code: "temporarily_unavailable", status: 503 } }) }
 }
@@ -98,7 +99,7 @@ export async function handleSocialRead(request: NextRequest, surface: "friends" 
     if (surface !== "friends" && query !== undefined) return json(invalid)
     if (surface !== "requests" && direction !== null) return json(invalid)
     const service = createSupabaseServiceClient()
-    const core = createSocialReadCore((name, args) => service.rpc(name, args), secret)
+    const core = createSocialReadCore(getBackendRpc(service), secret)
     const actorId = viewer.data.userId
     const result = surface === "friends" ? await core.friends(actorId, { query, cursor })
       : surface === "requests" ? await core.requests(actorId, { direction: direction as "incoming" | "outgoing", cursor })

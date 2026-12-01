@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
+import { getBackendRpc } from "@/lib/data/rpc"
 import { createSharingMutationCore } from "@/lib/sharing/server/mutation-core"
 import { PRIVATE_SHARING_DEFAULTS } from "@/lib/sharing/contracts"
 import WishlistClient from "./wishlist-client"
@@ -40,7 +41,7 @@ export default async function WishlistPage() {
   if (process.env.SOCIAL_SHARING_EDITS_ENABLED === "true") {
     try {
       const service = createSupabaseServiceClient()
-      const core = createSharingMutationCore((name, args) => service.rpc(name, args))
+      const core = createSharingMutationCore(getBackendRpc(service))
       const result = await core.readOwnerSettings(user.id)
       if (result.ok) {
         sharing = {

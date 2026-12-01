@@ -1,5 +1,6 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
+import { getBackendRpc } from "@/lib/data/rpc"
 import { createSharingMutationCore } from "@/lib/sharing/server/mutation-core"
 import { normalizeStoredTheme } from "@/lib/theme-colors"
 import SettingsClient from "./settings-client"
@@ -46,7 +47,7 @@ export default async function SettingsPage() {
   if (settings && process.env.SOCIAL_SHARING_EDITS_ENABLED === "true") {
     try {
       const service = createSupabaseServiceClient()
-      const core = createSharingMutationCore((name, args) => service.rpc(name, args))
+      const core = createSharingMutationCore(getBackendRpc(service))
       const sharing = await core.readOwnerSettings(authUser.id)
       if (sharing.ok) {
         settings = {

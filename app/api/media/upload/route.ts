@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { requireMutableUser } from "@/lib/judge/require-mutable-user"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
+import { getBackendRpc } from "@/lib/data/rpc"
 import {
   completeOwnedUpload,
   discardOwnedUpload,
@@ -50,7 +51,7 @@ export async function POST(request: NextRequest) {
   if (!isKind(kind)) return json({ error: { code: "invalid_input" } }, 400)
 
   const service = createSupabaseServiceClient()
-  const rpc = (name: string, args: Record<string, unknown>) => service.rpc(name, args)
+  const rpc = getBackendRpc(service)
   const storage = uploadStorage(service)
 
   try {

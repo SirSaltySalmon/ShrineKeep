@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
+import { getBackendRpc } from "@/lib/data/rpc"
 import { generateShareToken } from "@/lib/settings"
 import { Theme } from "@/lib/types"
 import { isThemeRadius, normalizeStoredTheme, sanitizeTheme } from "@/lib/theme-colors"
@@ -240,7 +241,7 @@ async function attachOwnerSharing(userId: string, settings: Record<string, unkno
   if (process.env.SOCIAL_SHARING_EDITS_ENABLED !== "true") return settings
   try {
     const service = createSupabaseServiceClient()
-    const core = createSharingMutationCore((name, args) => service.rpc(name, args))
+    const core = createSharingMutationCore(getBackendRpc(service))
     const result = await core.readOwnerSettings(userId)
     if (!result.ok) return settings
     return {
