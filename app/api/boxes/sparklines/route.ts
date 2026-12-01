@@ -1,5 +1,7 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { NextResponse } from "next/server"
+import { getDataBackend } from "@/lib/data/backend"
+import { ensureGraphUser } from "@/lib/graph/ensure-user"
 import type { NextRequest } from "next/server"
 import { loadBoxSparklines } from "@/lib/services/boxes/load-box-sparklines"
 import { parseSparklineRequest, type BoxSparklinesResponse } from "@/lib/stats/box-sparkline"
@@ -38,6 +40,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: parsed.error }, { status: 400 })
     }
 
+    if (getDataBackend() === "neo4j") await ensureGraphUser(user.id)
     const sparklines = await loadBoxSparklines(supabase, user.id, parsed.boxIds)
     const payload: BoxSparklinesResponse = { sparklines }
     return NextResponse.json(payload)
