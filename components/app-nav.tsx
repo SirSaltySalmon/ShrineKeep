@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { useQueryClient } from "@tanstack/react-query"
 import { Package, Heart, LogOut, Settings, Users } from "lucide-react"
 import { createSupabaseClient } from "@/lib/supabase/client"
+import { clearPersistedDashboard } from "@/lib/query/persist/clear"
 import { Button } from "@/components/ui/button"
 import { SiteLogo, SITE_LOGO_STROKE_MATCH_LUCIDE } from "@/components/site-logo"
 
@@ -20,6 +21,8 @@ export default function AppNav({ name, sandbox = false }: AppNavProps) {
   const handleLogout = async () => {
     const supabase = createSupabaseClient()
     await supabase.auth.signOut()
+    // Before the in-memory clear, so nothing removed by it is written back.
+    void clearPersistedDashboard()
     queryClient.clear()
     router.push("/auth/login")
     router.refresh()
