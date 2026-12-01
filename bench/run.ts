@@ -63,7 +63,15 @@ interface ScenarioResult {
   scale: ScaleName
   status: "ok" | "mismatch" | "error"
   detail?: string
+  /** Contenders that threw, with the reason. The others are still timed. */
+  failures: Partial<Record<ContenderName, string>>
   timings: Partial<Record<ContenderName, Timing>>
+}
+
+function describeError(error: unknown): string {
+  if (error instanceof Error) return error.message
+  if (typeof error === "object" && error !== null && "message" in error) return String((error as { message: unknown }).message)
+  return typeof error === "string" ? error : JSON.stringify(error)
 }
 
 async function loadScenarios(filter: string | undefined): Promise<Scenario[]> {
@@ -85,8 +93,8 @@ async function loadScenarios(filter: string | undefined): Promise<Scenario[]> {
 }
 
 async function runScenario(scenario: Scenario, ctx: BenchContext, iterationsOverride: number | undefined): Promise<ScenarioResult> {
-  const result: ScenarioResult = { scenario: scenario.name, title: scenario.title, notes: scenario.notes, scale: ctx.scale, status: "ok", timings: {} }
-  const names = CONTENDERS.filter((name) => scenario.contenders[name])
+  const result: ScenarioResult = { scenario: scenario.name, title: scenario.title, notes: scenario.notes, scale: ctx.scale, status: "ok", failures: {}, timings: {} }
+  let names = CONTENDERS.filter((name) => scenario.contenders[name])
   try {
     const params = await scenario.setup(ctx)
     const call = async (name: ContenderName) => {
@@ -96,7 +104,20 @@ async function runScenario(scenario: Scenario, ctx: BenchContext, iterationsOver
     }
     // Same answer first: a fast wrong answer is not a result.
     const answers: Partial<Record<ContenderName, unknown>> = {}
-    for (const name of names) answers[name] = JSON.parse(JSON.stringify(scenario.normalize(await call(name)) ?? null))
+    for (const name of names) {
+      try {
+        answers[name] = JSON.parse(JSON.stringify(scenario.normalize(await call(name)) ?? null))
+      } catch (error) {
+        // A contender that cannot answer at this scale is a finding, not a reason to skip the others.
+        result.failures[name] = describeError(error).slice(0, 300)
+      }
+    }
+    names = names.filter((name) => !result.failures[name])
+    if (names.length === 0) {
+      result.status = "error"
+      result.detail = "every contender failed"
+      return result
+    }
     for (const name of names.slice(1)) {
       try {
         deepStrictEqual(answers[name], answers[names[0]])
@@ -123,21 +144,25 @@ async function runScenario(scenario: Scenario, ctx: BenchContext, iterationsOver
     for (const name of names) result.timings[name] = summarize(samples[name]!)
   } catch (error) {
     result.status = "error"
-    result.detail = error instanceof Error ? error.message : String(error)
+    result.detail = describeError(error)
   }
   return result
 }
 
 function markdown(results: ScenarioResult[]): string {
   const lines = ["| Scenario | Scale | App today p50 / p95 (ms) | Best SQL p50 / p95 | Cypher p50 / p95 | Fastest |", "|---|---|---|---|---|---|"]
-  const cell = (timing: Timing | undefined) => (timing ? `${timing.p50} / ${timing.p95}` : "n/a")
+  const cellFor = (result: ScenarioResult, name: ContenderName) => {
+    const timing = result.timings[name]
+    if (timing) return `${timing.p50} / ${timing.p95}`
+    return result.failures[name] ? `FAILS: ${result.failures[name]!.replace(/|/g, "/").slice(0, 80)}` : "n/a"
+  }
   for (const result of results) {
     if (result.status !== "ok") {
       lines.push(`| ${result.scenario} | ${result.scale} | ${result.status.toUpperCase()}: ${(result.detail ?? "").replace(/\|/g, "/").slice(0, 160)} | | | |`)
       continue
     }
     const ranked = CONTENDERS.filter((name) => result.timings[name]).sort((a, b) => result.timings[a]!.p50 - result.timings[b]!.p50)
-    lines.push(`| ${result.scenario} | ${result.scale} | ${cell(result.timings.app)} | ${cell(result.timings.sql)} | ${cell(result.timings.cypher)} | ${ranked[0]} |`)
+    lines.push(`| ${result.scenario} | ${result.scale} | ${cellFor(result, "app")} | ${cellFor(result, "sql")} | ${cellFor(result, "cypher")} | ${ranked[0]} |`)
   }
   return lines.join("\n")
 }
@@ -170,7 +195,8 @@ async function main() {
       for (const scenario of scenarios) {
         const result = await runScenario(scenario, ctx, iterations)
         results.push(result)
-        const summary = result.status === "ok" ? CONTENDERS.filter((name) => result.timings[name]).map((name) => `${name} ${result.timings[name]!.p50}ms`).join(", ") : `${result.status}: ${result.detail}`
+        const failed = CONTENDERS.filter((name) => result.failures[name]).map((name) => `${name} FAILS (${result.failures[name]})`)
+        const summary = result.status === "ok" ? CONTENDERS.filter((name) => result.timings[name]).map((name) => `${name} ${result.timings[name]!.p50}ms`).concat(failed).join(", ") : `${result.status}: ${result.detail}`
         console.log(`[${scale}] ${scenario.name}: ${summary}`)
       }
     }
