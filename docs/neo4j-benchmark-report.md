@@ -23,6 +23,22 @@ What this does and does not show:
 - It does **not** show production latency. The app's server code runs on Vercel (no region is pinned in `vercel.json`), and today the browser reads Supabase directly. In neo4j mode every browser read goes browser to Vercel to Aura instead. Whether that is faster depends on where the Vercel functions run relative to each service, which this run cannot measure.
 - Opening a connection is slower on Aura (132 ms against 85 ms), which a serverless cold start pays.
 - Aura Free pauses after 72 idle hours and is deleted after 30 days paused.
+
+**Production path, measured through a Vercel preview (2026-12-01).** A dashboard folder load, timed from a browser in England against the deployed app. The functions run in `iad1` (Washington DC).
+
+| Path | p50 (ms) | Where the time goes |
+|---|---|---|
+| Browser to Supabase directly (what the app does today) | 127 | three parallel round trips to Stockholm |
+| Browser to Vercel to Aura (the ported routes) | 624 | about 400 session check, 92 Aura, the rest browser to Vercel |
+| Browser to Vercel to Supabase | 711 | about 375 session check, 400 Supabase |
+| Vercel to Aura only, dashboard root | 88.5 | one round trip |
+| Vercel to Supabase only, dashboard root | 382 | four parallel requests from the US to Stockholm |
+
+- **In production the Neo4j port is about five times slower than the app is today for browser reads** (624 ms against 127 ms). Today the browser talks to Supabase directly. Ported, every read crosses the Atlantic to a US function, which checks the session against Supabase in Stockholm, then queries Aura.
+- **The store is the small part.** Aura answers the function in 88 ms; the session check costs about 400 ms. The check was timed with a stand-in call because the preview has no login, so treat 400 ms as approximate, but any call from `iad1` to Stockholm pays the same distance.
+- **The functions run on the wrong continent for this app's data.** Server code already pays about 380 ms for a dashboard read and a similar amount per session check. Running the functions in Stockholm (`arn1`), next to the database, is the largest and cheapest speed-up found in this experiment, and it has nothing to do with Neo4j.
+
+**Final verdict: do not adopt Neo4j for ShrineKeep.** Engine for engine Postgres is faster on reads. In production the port is slower, not faster, because it replaces a direct browser read with a relay through a distant function. Neo4j wins only bulk tree writes and unindexed full-text search, neither of which is a problem at today's data size. The gains worth taking are in the existing stack: move the functions next to the database, add the missing index, and replace the per-level tree walks and the slow visibility function with single SQL statements.
 <!-- VERDICT:end -->
 
 ## Method
