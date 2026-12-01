@@ -101,9 +101,12 @@ async function runScenario(scenario: Scenario, ctx: BenchContext, iterationsOver
     params = await scenario.setup(ctx)
     prepared = true
     const call = async (name: ContenderName) => {
-      const value = await scenario.contenders[name]!(ctx, params)
-      if (scenario.reset) await scenario.reset(ctx, params)
-      return value
+      // Reset even when the contender throws: a write that failed halfway must not leave the next contender a changed store.
+      try {
+        return await scenario.contenders[name]!(ctx, params)
+      } finally {
+        if (scenario.reset) await scenario.reset(ctx, params)
+      }
     }
     // Same answer first: a fast wrong answer is not a result.
     const answers: Partial<Record<ContenderName, unknown>> = {}
@@ -139,9 +142,12 @@ async function runScenario(scenario: Scenario, ctx: BenchContext, iterationsOver
       for (let offset = 0; offset < names.length; offset++) {
         const name = names[(round + offset) % names.length]
         const started = performance.now()
-        await scenario.contenders[name]!(ctx, params)
-        samples[name]!.push(performance.now() - started)
-        if (scenario.reset) await scenario.reset(ctx, params)
+        try {
+          await scenario.contenders[name]!(ctx, params)
+          samples[name]!.push(performance.now() - started)
+        } finally {
+          if (scenario.reset) await scenario.reset(ctx, params)
+        }
       }
     }
     for (const name of names) result.timings[name] = summarize(samples[name]!)
