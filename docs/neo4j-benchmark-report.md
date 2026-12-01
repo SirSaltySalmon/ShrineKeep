@@ -38,6 +38,22 @@ What this does and does not show:
 - **The store is the small part.** Aura answers the function in 88 ms; the session check costs about 400 ms. The check was timed with a stand-in call because the preview has no login, so treat 400 ms as approximate, but any call from `iad1` to Stockholm pays the same distance.
 - **The functions run on the wrong continent for this app's data.** Server code already pays about 380 ms for a dashboard read and a similar amount per session check. Running the functions in Stockholm (`arn1`), next to the database, is the largest and cheapest speed-up found in this experiment, and it has nothing to do with Neo4j.
 
+**Same check after the functions were moved to London (`lhr1`).**
+
+| Path | `iad1` p50 (ms) | `lhr1` p50 (ms) |
+|---|---|---|
+| Browser to Supabase directly (today) | 127 | 160 |
+| Browser to Vercel to Aura (the ported routes) | 624 | 259 |
+| Browser to Vercel to Supabase | 711 | 265 |
+| Vercel to Aura only, dashboard root | 88.5 | 17.9 |
+| Vercel to Supabase only, dashboard root | 382 | 87 |
+| Session check stand-in | about 400 | 72 to 156 |
+
+- Moving the functions to Europe made server-side Supabase reads 4.4 times faster and cut the ported path from 624 ms to 259 ms. This confirms the region mismatch was the main cost.
+- The ported path is still about 1.6 times slower than today's direct browser read (259 ms against 160 ms). What remains is the relay itself: browser to function, plus a session check of 70 to 160 ms against Supabase in Stockholm.
+- From London, Aura answers the function in 18 ms and Supabase in 87 ms. That is proximity again (the Aura instance is close to London, the Supabase project is in Stockholm, and the Supabase read is four requests through an API gateway), not engine speed. Functions in Stockholm (`arn1`) would favour Supabase the same way.
+- The direct browser read moved from 127 ms to 160 ms between runs with nothing changed on that path, so differences of that size are noise.
+
 **Final verdict: do not adopt Neo4j for ShrineKeep.** Engine for engine Postgres is faster on reads. In production the port is slower, not faster, because it replaces a direct browser read with a relay through a distant function. Neo4j wins only bulk tree writes and unindexed full-text search, neither of which is a problem at today's data size. The gains worth taking are in the existing stack: move the functions next to the database, add the missing index, and replace the per-level tree walks and the slow visibility function with single SQL statements.
 <!-- VERDICT:end -->
 
