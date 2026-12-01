@@ -59,7 +59,7 @@ What this does and does not show:
 **Cloud run repeated after the caching work (2026-12-01), from the same laptop, now through the app's own loaders on both sides.** The table is in the Cloud section below; the `app-*` rows are new.
 
 - **Distance still decides everything at this data size.** One round trip costs about 15 ms to Aura and about 55 to 60 ms to the Supabase API from here. Every Neo4j path is one round trip (15 to 17 ms); the Supabase paths are that 55 to 60 ms times the number of waves they make.
-- **The Supabase dashboard root now makes two waves, not one** (132 ms; the earlier run measured 70 ms). The box tree is read after the owner's revision so that a concurrent write cannot hide behind an "unchanged" answer, and that costs a second round trip. One SQL function returning the revision and the tree together would bring it back to one.
+- **The Supabase dashboard root made two waves, not one** (132 ms; the earlier run measured 70 ms). The box tree was read after the owner's revision so that a concurrent write could not hide behind an "unchanged" answer, and that cost a second round trip. **Fixed 2026-12-02:** the `dashboard_box_tree` SQL function returns the revision and the tree from one snapshot, in one round trip, and is applied to production. This harness cannot time it (it reads as the service role, which the function refuses), so the `app-root` and `app-tree` rows below still show the two-step read. Locally the function takes 4.5 ms against 7.4 ms at 60 boxes and 12.5 ms against 16 ms at 800.
 - **The Supabase snapshot figure (202 ms) is the paged path, not what users get.** This harness reads as the service role, which the `stats_snapshot` function refuses. Signed-in users call the function: one round trip, so about 60 ms from here. It was applied to production on 2026-12-01 and has not been timed there.
 - **"Nothing changed" costs one round trip on either store:** 60 ms against 15 ms.
 - As before, this is not production latency: the app's servers are not where this laptop is.
@@ -86,7 +86,7 @@ Machine and versions (all on one machine, local Docker; no network between the c
 - 12th Gen Intel(R) Core(TM) i7-12700H, 20 logical cores, 16 GB RAM, Windows_NT 10.0.26300 (the machine that generated this report)
 - Node v24.14.1
 - Postgres `postgres:17`, PostgREST `postgrest/postgrest:v13.0.7`, Neo4j `neo4j:2026.10.2` (bench/docker-compose.yml)
-- Results: s run at 2026-12-01 04:52 UTC; m run at 2026-12-01 05:02 UTC; l run at 2026-12-01 05:49 UTC; s+m+l run at 2026-12-01 18:13 UTC
+- Results: s run at 2026-12-01 04:52 UTC; m run at 2026-12-01 05:02 UTC; l run at 2026-12-01 05:49 UTC; s+m+l run at 2026-12-01 18:51 UTC
 
 ## Local results
 
@@ -94,12 +94,15 @@ Times in milliseconds, p50 / p95. One table per scenario group across scales.
 
 ### dashboard
 
-- `dashboard-box-tree`: Dashboard box tree: every box the owner has, full rows, in one read _The read the dashboard caches to derive every folder, count and breadcrumb (loadBoxTree, lib/data/dashboard). App path: loadSupabaseBoxTree, the owner's sharing_revision then `boxes select *` paged through PostgREST (the first page with an exact count, the rest in parallel). SQL: one direct statement. Cypher: the neo4j loadBoxTree statement (revision, count guard, one row per box), mapped and sor…_
+- `dashboard-box-tree`: Dashboard box tree: every box the owner has, full rows, in one read _The read the dashboard caches to derive every folder, count and breadcrumb (loadBoxTree, lib/data/dashboard). App path: loadSupabaseBoxTree through the dashboard_box_tree SQL function, one round trip returning the revision and every box. The dashboard-box-tree-two-step scenario times the read it replaces. SQL: one direct statement. Cypher: the neo4j loadBoxTree statement (revision, count guard, o…_
+- `dashboard-box-tree-two-step`: Dashboard box tree without the SQL function: the revision, then the boxes _The box tree on a Supabase project without the dashboard_box_tree migration (and before it existed): the owner's sharing_revision, then `boxes select *` paged through PostgREST (the first page with an exact count, the rest in parallel). App column only: compare it with the app column of dashboard-box-tree to see what the function saves. On one machine that is small; over a network it is one whole…_
 
 | Scenario | Scale | App today p50 / p95 (ms) | Best SQL p50 / p95 | Cypher p50 / p95 | Cypher vs app | Best SQL vs app | Fastest |
 |---|---|---|---|---|---|---|---|
-| dashboard-box-tree | s | 7.14 / 19.89 | 1.92 / 4.33 | 6.07 / 10.16 | 1.2x faster | 3.7x faster | sql |
-| dashboard-box-tree | m | 15.89 / 16.4 | 6.3 / 6.7 | 36.73 / 42 | 0.43x (slower) | 2.5x faster | sql |
+| dashboard-box-tree | s | 4.5 / 6.53 | 2.05 / 2.64 | 7.66 / 11.68 | 0.59x (slower) | 2.2x faster | sql |
+| dashboard-box-tree | m | 12.54 / 14.34 | 5.83 / 6.73 | 62.82 / 120.76 | 0.20x (slower) | 2.2x faster | sql |
+| dashboard-box-tree-two-step | s | 7.35 / 13.1 | n/a | n/a | n/a | n/a | app |
+| dashboard-box-tree-two-step | m | 16.05 / 20.42 | n/a | n/a | n/a | n/a | app |
 
 ### example
 
