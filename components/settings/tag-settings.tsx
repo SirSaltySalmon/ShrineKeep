@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Pencil, Trash2, Plus } from "lucide-react"
-
-const MAX_TAGS_PER_USER = 256
+import { createTag as createTagCall, deleteTag as deleteTagCall, loadTags, updateTag } from "@/lib/data/tags/client"
+import { MAX_TAGS_PER_USER } from "@/lib/data/tags/types"
 
 export default function TagSettings() {
   const supabase = createSupabaseClient()
@@ -31,10 +31,7 @@ export default function TagSettings() {
         return
       }
       setUserId(user.id)
-      const { data, error } = await supabase
-        .from("tags")
-        .select("*")
-        .eq("user_id", user.id)
+      const { data, error } = await loadTags(supabase, user.id)
       if (!error) setTags(sortTagsByColorThenName(data ?? []))
       setLoading(false)
     }
@@ -51,11 +48,7 @@ export default function TagSettings() {
     if (!editingId || !userId) return
     const name = editName.trim()
     if (!name) return
-    const { error } = await supabase
-      .from("tags")
-      .update({ name, color: editColor })
-      .eq("id", editingId)
-      .eq("user_id", userId)
+    const { error } = await updateTag(supabase, userId, editingId, { name, color: editColor })
     if (error) {
       if (error.code === "23505") alert("A tag with this name already exists.")
       else alert(error.message)
@@ -74,7 +67,7 @@ export default function TagSettings() {
   const deleteTag = async (tag: Tag) => {
     if (!userId) return
     if (!window.confirm(`Delete tag "${tag.name}"? It will be removed from all items.`)) return
-    const { error } = await supabase.from("tags").delete().eq("id", tag.id).eq("user_id", userId)
+    const { error } = await deleteTagCall(supabase, userId, tag.id)
     if (error) {
       alert(error.message)
       return
@@ -89,11 +82,7 @@ export default function TagSettings() {
       alert(`Maximum ${MAX_TAGS_PER_USER} tags. Delete some to create more.`)
       return
     }
-    const { data, error } = await supabase
-      .from("tags")
-      .insert({ user_id: userId, name, color: newColor })
-      .select()
-      .single()
+    const { data, error } = await createTagCall(supabase, userId, name, newColor)
     if (error) {
       if (error.code === "23505") alert("A tag with this name already exists.")
       else alert(error.message)
