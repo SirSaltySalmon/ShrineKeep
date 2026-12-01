@@ -88,8 +88,14 @@ WITH owner, readable, friendsSee, category, visibleStarts, COLLECT {
   RETURN DISTINCT box
 } AS scope
 WITH owner, readable, friendsSee, category, visibleStarts, scope, size(scope) AS boxCount
-WITH owner, readable, category, visibleStarts, boxCount,
-  CASE WHEN NOT readable OR boxCount > ${MAX_VISIBLE_BOXES} THEN [] ELSE COLLECT {
+// One row per permitted item, after one head row that always comes back with
+// the gate's answers: never one record holding every item (the driver decodes
+// a single huge record far more slowly than the same data as many rows).
+CALL (owner, readable, friendsSee, scope, boxCount) {
+  RETURN 'head' AS kind, null AS item
+  UNION ALL
+  UNWIND CASE WHEN readable AND boxCount <= ${MAX_VISIBLE_BOXES} THEN [1] ELSE [] END AS go
+  CALL (owner, readable, friendsSee, scope) {
     UNWIND scope AS box
     MATCH (box)<-[:IN_BOX]-(item:Item {user_id: $ownerId})
     WHERE coalesce(box.share_financials, false) AND NOT coalesce(item.is_wishlist, false)
@@ -100,18 +106,18 @@ WITH owner, readable, category, visibleStarts, boxCount,
       AND ${visible("coalesce(owner.root_collection_visibility, 'private')")}
       AND NOT coalesce(item.is_wishlist, false)
     RETURN item
-  } END AS permitted
+  }
+  RETURN 'item' AS kind, item
+}
 RETURN readable, category, toString(owner.sharing_revision) AS revision,
-  size(visibleStarts) > 0 AS startVisible, boxCount,
-  [item IN permitted | {
-    currentValue: item.current_value,
-    acquisitionPrice: item.acquisition_price,
-    acquisitionDate: toString(item.acquisition_date),
-    points: COLLECT {
-      MATCH (item)-[:HAS_VALUE]->(point:ValuePoint)
-      RETURN [point.recorded_at.epochSeconds, point.recorded_at.nanosecond, point.id, point.value] AS entry
-    }
-  }] AS items
+  size(visibleStarts) > 0 AS startVisible, boxCount, kind,
+  item.current_value AS currentValue,
+  item.acquisition_price AS acquisitionPrice,
+  toString(item.acquisition_date) AS acquisitionDate,
+  CASE WHEN item IS NULL THEN [] ELSE COLLECT {
+    MATCH (item)-[:HAS_VALUE]->(point:ValuePoint)
+    RETURN [point.recorded_at.epochMillis, point.recorded_at.nanosecond, point.id, point.value] AS entry
+  } END AS points
 `
 
 type ItemRow = {
@@ -135,8 +141,9 @@ function cents(value: unknown): number | null {
 
 function toStatsItem(row: ItemRow): StatsItem {
   const points = row.points
-    .map(([seconds, nanos, id, value]) => ({
-      seconds: toNumber(seconds) ?? 0,
+    // epochMillis is a true floor; Neo4j rounds epochSeconds towards zero before 1970.
+    .map(([millis, nanos, id, value]) => ({
+      seconds: Math.floor((toNumber(millis) ?? 0) / 1000),
       nanos: toNumber(nanos) ?? 0,
       id: String(id),
       value: cents(value) ?? 0,
@@ -166,12 +173,14 @@ const handler: GraphRpcHandler = async (args) => {
   if (ownerId === null) return fail("not_found", 404)
 
   const today = utcToday()
-  const [row] = await readRows(STATS, { ownerId, viewerId, boxId })
+  const rows = await readRows(STATS, { ownerId, viewerId, boxId })
+  // Every row repeats the gate's answers; the head row is there even when no item is permitted.
+  const row = rows[0]
   if (!row || row.readable !== true) return fail("not_found", 404)
   if (boxId !== null && row.startVisible !== true) return fail("not_found", 404)
   if ((toNumber(row.boxCount) ?? 0) > MAX_VISIBLE_BOXES) return fail("temporarily_unavailable", 503)
 
-  const items = ((row.items as ItemRow[] | undefined) ?? []).map(toStatsItem)
+  const items = rows.filter((entry) => entry.kind === "item").map((entry) => toStatsItem(entry as unknown as ItemRow))
   const payload = buildStatsPayload(items, from, to, today)
   return ok({
     ...payload,

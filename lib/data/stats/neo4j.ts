@@ -1,6 +1,6 @@
 import neo4j from "neo4j-driver"
 import { LOCK_OWNER, GraphUserMissingError, readRows, writeRows, type GraphRow } from "@/lib/graph/tx"
-import { mapValuePoint, pgDate, pgTimestamp } from "@/lib/graph/mappers"
+import { mapValuePoint, pgDate, pgTimestampFromPair } from "@/lib/graph/mappers"
 import type { BoxStatsItemRow, BoxStatsValueRecord } from "@/lib/stats/box-stats-series"
 import type { ValueHistoryRow } from "./types"
 
@@ -60,29 +60,12 @@ const STATS_ITEM_COLUMNS = `i.current_value AS current_value,
        i.acquisition_price AS acquisition_price,
        COLLECT {
          MATCH (i)-[:HAS_VALUE]->(v:ValuePoint)
-         RETURN [v.value, v.recorded_at.epochSeconds, v.recorded_at.nanosecond]
+         RETURN [v.value, v.recorded_at.epochMillis, v.recorded_at.nanosecond]
          ORDER BY v.recorded_at, v.id
        } AS records`
 
 /** The same columns, empty, for the rows of a `UNION ALL` that are not items. */
 const NO_ITEM_COLUMNS = `null AS current_value, null AS acquisition_date, null AS acquisition_price, null AS records`
-
-/**
- * Epoch seconds and nanoseconds as PostgREST prints a `timestamptz`:
- * `2026-01-02T03:04:05.123456+00:00`, microseconds, trailing zeros dropped.
- * The same text `pgTimestamp` gives for the `DateTime` value.
- */
-export function pgTimestampFromEpoch(epochSeconds: number, nanosecond: number): string {
-  const utc = new Date(epochSeconds * 1000)
-  const micros = Math.floor(nanosecond / 1000)
-  let fraction = ""
-  if (micros !== 0) {
-    fraction = String(micros)
-    while (fraction.length < 6) fraction = "0" + fraction
-    fraction = "." + fraction.replace(/0+$/, "")
-  }
-  return `${utc.toISOString().slice(0, 19)}${fraction}+00:00`
-}
 
 function byId<T extends { id: string }>(a: T, b: T): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
@@ -115,7 +98,8 @@ function finishItems(
       records.push({
         item_id: id,
         value: num(entry[0]) as number,
-        recorded_at: pgTimestampFromEpoch(num(entry[1]) as number, num(entry[2]) as number),
+        // Epoch milliseconds, not seconds: before 1970 Neo4j rounds `epochSeconds` towards zero.
+        recorded_at: pgTimestampFromPair([entry[1], entry[2]]) as string,
       })
     })
   })
