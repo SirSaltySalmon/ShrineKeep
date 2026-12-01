@@ -1,6 +1,13 @@
 import type { createSupabaseServerClient } from "@/lib/supabase/server"
 import type { BoxCopyPayload, ItemCopyPayload } from "@/lib/types"
 import { randomUUID } from "crypto"
+import { getCopySource } from "@/lib/data/copy"
+import type {
+  SourceBoxRow,
+  SourceItemRow,
+  SourceTreeItemRow,
+  SourceValueRow,
+} from "@/lib/data/copy/types"
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>
 
@@ -29,35 +36,6 @@ export interface ExpandedItemCreateInput {
   photos: { url: string; storage_path?: string; asset_id?: string | null; is_thumbnail: boolean }[]
   tag_ids?: string[]
   value_history?: { value: number; recorded_at: string }[]
-}
-
-interface SourceItemRow {
-  id: string
-  user_id: string
-  name: string
-  description: string | null
-  current_value: number | null
-  acquisition_date: string | null
-  acquisition_price: number | null
-  expected_price: number | null
-  thumbnail_url: string | null
-  is_wishlist: boolean
-  wishlist_target_box_id: string | null
-  photos?: { url: string; storage_path?: string | null; asset_id?: string | null; is_thumbnail: boolean }[]
-  item_tags?: Array<{ tag?: { id?: string } }>
-}
-
-interface SourceBoxRow {
-  id: string
-  parent_box_id: string | null
-  name: string
-  description: string | null
-  position: number
-}
-
-interface SourceTreeItemRow extends SourceItemRow {
-  box_id: string | null
-  position: number
 }
 
 export interface AtomicBoxNodeInput {
@@ -100,27 +78,20 @@ function getSourcePrice(item: SourceItemRow): number | null {
   return item.acquisition_price ?? null
 }
 
-async function fetchSubtreeBoxIds(
-  supabase: Supabase,
-  userId: string,
-  rootIds: string[]
-): Promise<string[]> {
-  const allBoxIds = new Set<string>(rootIds)
-  let currentLevel = [...rootIds]
-
-  while (currentLevel.length > 0) {
-    const { data: children, error } = await supabase
-      .from("boxes")
-      .select("id")
-      .in("parent_box_id", currentLevel)
-      .eq("user_id", userId)
-    if (error) throw error
-    if (!children?.length) break
-    currentLevel = children.map((c) => c.id)
-    currentLevel.forEach((id) => allBoxIds.add(id))
+function groupHistoryByItem(
+  valueHistory: SourceValueRow[]
+): Map<string, Array<{ value: number; recorded_at: string }>> {
+  const historyByItem = new Map<string, Array<{ value: number; recorded_at: string }>>()
+  for (const row of valueHistory) {
+    if (!historyByItem.has(row.item_id)) {
+      historyByItem.set(row.item_id, [])
+    }
+    historyByItem.get(row.item_id)!.push({
+      value: Number(row.value),
+      recorded_at: row.recorded_at,
+    })
   }
-
-  return Array.from(allBoxIds)
+  return historyByItem
 }
 
 function buildItemCopyPayloadFromRow(
@@ -166,53 +137,8 @@ export async function expandItemRefsToCreateInputs(
   if (sourceItemIds.length === 0) return []
   const dedupedIds = Array.from(new Set(sourceItemIds))
 
-  const { data: sourceItems, error: itemsError } = await supabase
-    .from("items")
-    .select(`
-      id,
-      user_id,
-      name,
-      description,
-      current_value,
-      acquisition_date,
-      acquisition_price,
-      expected_price,
-      thumbnail_url,
-      is_wishlist,
-      wishlist_target_box_id,
-      photos (url, storage_path, asset_id, is_thumbnail),
-      item_tags (
-        tag:tags (id)
-      )
-    `)
-    .in("id", dedupedIds)
-    .eq("user_id", userId)
-
-  if (itemsError) throw itemsError
-
-  const rows = (sourceItems ?? []) as SourceItemRow[]
-  if (rows.length !== dedupedIds.length) {
-    throw new Error("Some source items could not be found")
-  }
-
-  const { data: valueHistory, error: historyError } = await supabase
-    .from("value_history")
-    .select("item_id, value, recorded_at")
-    .in("item_id", dedupedIds)
-    .order("recorded_at", { ascending: true })
-
-  if (historyError) throw historyError
-
-  const historyByItem = new Map<string, Array<{ value: number; recorded_at: string }>>()
-  for (const row of valueHistory ?? []) {
-    if (!historyByItem.has(row.item_id)) {
-      historyByItem.set(row.item_id, [])
-    }
-    historyByItem.get(row.item_id)!.push({
-      value: Number(row.value),
-      recorded_at: row.recorded_at,
-    })
-  }
+  const { rows, history } = await getCopySource(supabase).loadItems(userId, dedupedIds)
+  const historyByItem = groupHistoryByItem(history)
 
   const itemById = new Map(rows.map((row) => [row.id, row]))
   const orderedRows = dedupedIds.map((id) => itemById.get(id)).filter((v): v is SourceItemRow => !!v)
@@ -327,99 +253,18 @@ export async function expandBoxRefsToTrees(
 ): Promise<BoxCopyPayload[]> {
   if (sourceRootBoxIds.length === 0) return []
   const rootIds = Array.from(new Set(sourceRootBoxIds))
-  const subtreeIds = await fetchSubtreeBoxIds(supabase, userId, rootIds)
-  if (subtreeIds.length === 0) return []
+  const loaded = await getCopySource(supabase).loadTrees(userId, rootIds)
+  if (loaded.boxes.length === 0) return []
 
-  const { data: boxes, error: boxesError } = await supabase
-    .from("boxes")
-    .select("id, parent_box_id, name, description, position")
-    .in("id", subtreeIds)
-    .eq("user_id", userId)
-  if (boxesError) throw boxesError
-
-  const boxRows = (boxes ?? []) as SourceBoxRow[]
+  const boxRows = loaded.boxes
   const boxById = new Map(boxRows.map((box) => [box.id, box]))
-  if (rootIds.some((id) => !boxById.has(id))) {
-    throw new Error("Some source boxes could not be found")
-  }
-
-  const { data: items, error: itemsError } = await supabase
-    .from("items")
-    .select(`
-      id,
-      box_id,
-      user_id,
-      name,
-      description,
-      current_value,
-      acquisition_date,
-      acquisition_price,
-      expected_price,
-      thumbnail_url,
-      is_wishlist,
-      wishlist_target_box_id,
-      position,
-      photos (url, storage_path, asset_id, is_thumbnail),
-      item_tags (
-        tag:tags (id)
-      )
-    `)
-    .in("box_id", subtreeIds)
-    .eq("user_id", userId)
-    .eq("is_wishlist", false)
-  if (itemsError) throw itemsError
-
-  const { data: wishlistItems, error: wishlistItemsError } = await supabase
-    .from("items")
-    .select(`
-      id,
-      wishlist_target_box_id,
-      user_id,
-      name,
-      description,
-      current_value,
-      acquisition_date,
-      acquisition_price,
-      expected_price,
-      thumbnail_url,
-      is_wishlist,
-      position,
-      photos (url, storage_path, asset_id, is_thumbnail),
-      item_tags (
-        tag:tags (id)
-      )
-    `)
-    .in("wishlist_target_box_id", subtreeIds)
-    .eq("user_id", userId)
-    .eq("is_wishlist", true)
-  if (wishlistItemsError) throw wishlistItemsError
-
-  const itemRows = (items ?? []) as SourceTreeItemRow[]
-  const wishlistRows = (wishlistItems ?? []).map((row) => ({
+  const itemRows = loaded.items
+  const wishlistRows = loaded.wishlistItems.map((row) => ({
     ...row,
     box_id: row.wishlist_target_box_id as string | null,
     wishlist_target_box_id: row.wishlist_target_box_id as string | null,
   })) as SourceTreeItemRow[]
-  const itemIds = [...itemRows, ...wishlistRows].map((item) => item.id)
-  const historyByItem = new Map<string, Array<{ value: number; recorded_at: string }>>()
-  if (itemIds.length > 0) {
-    const { data: valueHistory, error: historyError } = await supabase
-      .from("value_history")
-      .select("item_id, value, recorded_at")
-      .in("item_id", itemIds)
-      .order("recorded_at", { ascending: true })
-    if (historyError) throw historyError
-
-    for (const row of valueHistory ?? []) {
-      if (!historyByItem.has(row.item_id)) {
-        historyByItem.set(row.item_id, [])
-      }
-      historyByItem.get(row.item_id)!.push({
-        value: Number(row.value),
-        recorded_at: row.recorded_at,
-      })
-    }
-  }
+  const historyByItem = groupHistoryByItem(loaded.history)
 
   const itemsByBox = new Map<string, SourceTreeItemRow[]>()
   for (const item of itemRows) {
@@ -494,17 +339,7 @@ export async function countCollectionItemsInBoxSubtrees(
 ): Promise<number> {
   if (sourceRootBoxIds.length === 0) return 0
   const rootIds = Array.from(new Set(sourceRootBoxIds))
-  const subtreeIds = await fetchSubtreeBoxIds(supabase, userId, rootIds)
-  if (subtreeIds.length === 0) return 0
-
-  const { count, error } = await supabase
-    .from("items")
-    .select("*", { count: "exact", head: true })
-    .in("box_id", subtreeIds)
-    .eq("user_id", userId)
-    .eq("is_wishlist", false)
-  if (error) throw error
-  return count ?? 0
+  return getCopySource(supabase).countCollectionItems(userId, rootIds)
 }
 
 /**
