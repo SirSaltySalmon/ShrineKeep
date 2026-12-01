@@ -10,9 +10,12 @@ import { Label } from "@/components/ui/label"
 import { Pencil, Trash2, Plus } from "lucide-react"
 import { createTag as createTagCall, deleteTag as deleteTagCall, loadTags, updateTag } from "@/lib/data/tags/client"
 import { MAX_TAGS_PER_USER } from "@/lib/data/tags/types"
+import { useCollectionInvalidation } from "@/lib/dashboard/invalidate"
 
 export default function TagSettings() {
   const supabase = createSupabaseClient()
+  // A tag is shown on every card that carries it: an edit or delete reaches the dashboard's cache.
+  const { invalidateAll: invalidateCollectionCaches } = useCollectionInvalidation()
   const [tags, setTags] = useState<Tag[]>([])
   const [loading, setLoading] = useState(true)
   const [userId, setUserId] = useState<string | null>(null)
@@ -58,6 +61,7 @@ export default function TagSettings() {
       prev.map((t) => (t.id === editingId ? { ...t, name, color: editColor } : t))
     )
     setEditingId(null)
+    void invalidateCollectionCaches()
   }
 
   const cancelEdit = () => {
@@ -73,6 +77,7 @@ export default function TagSettings() {
       return
     }
     setTags((prev) => prev.filter((t) => t.id !== tag.id))
+    void invalidateCollectionCaches()
   }
 
   const createTag = async () => {
@@ -88,6 +93,7 @@ export default function TagSettings() {
       else alert(error.message)
       return
     }
+    void invalidateCollectionCaches()
     if (data) {
       setTags((prev) => sortTagsByColorThenName([...prev, data]))
       setNewName("")

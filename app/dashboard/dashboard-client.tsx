@@ -56,6 +56,7 @@ import { boxTreePath, type BoxTree } from "@/lib/dashboard/box-tree"
 import { dashboardKeys } from "@/lib/dashboard/query-keys"
 import { useDashboardDialogs } from "@/lib/hooks/use-dashboard-dialogs"
 import { useDashboardDnd } from "@/lib/hooks/use-dashboard-dnd"
+import { useCollectionInvalidation } from "@/lib/dashboard/invalidate"
 import { useMobileSafariDragGuard } from "@/lib/hooks/use-mobile-safari-drag-guard"
 import { useAgentSuggestions } from "@/lib/hooks/use-agent-suggestions"
 import AgentSuggestionReviewDialog from "@/components/agent-suggestion-review-dialog"
@@ -236,7 +237,8 @@ export default function DashboardClient({
   const [statsBoxId, setStatsBoxId] = useState<string>("root")
   const [statsBoxName, setStatsBoxName] = useState<string>("Root")
   const [showStatsDialog, setShowStatsDialog] = useState(false)
-  const [statsRefreshKey, setStatsRefreshKey] = useState(0)
+  // The stats are cached per owner and read again after an edit (lib/dashboard/invalidate.ts).
+  const { invalidateStats } = useCollectionInvalidation()
   const [searchFilters, setSearchFilters] = useState<SearchFiltersState>(DEFAULT_SEARCH_FILTERS)
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false)
   const [selectionMode, setSelectionMode] = useState(false)
@@ -282,7 +284,6 @@ export default function DashboardClient({
     selectedBoxIds,
     loadItems,
     loadBoxes,
-    bumpStatsRefreshKey: () => setStatsRefreshKey((k) => k + 1),
   })
   const itemDragActive = dndActiveId?.startsWith(ITEM_DRAG_ID_PREFIX) ?? false
   useMobileSafariDragGuard(dndActiveId !== null)
@@ -430,11 +431,19 @@ export default function DashboardClient({
     }
   }
 
+  // Every folder, not only the open one: a paste, an agent change or a wishlist item marked
+  // acquired can land in any box. Folders not on screen are only marked stale.
   const refreshCurrentBoxData = () => {
-    loadItems(currentBoxId)
+    loadItems()
     loadBoxes()
-    setStatsRefreshKey((k) => k + 1)
+    void invalidateStats()
     void refreshSubscriptionCounts()
+  }
+
+  // Narrowing the root audience clamps every box's sharing on the server.
+  const handleRootAudienceChange = (next: Extract<DashboardOwnerSharing, { available: true }>) => {
+    setOwnerSharing(next)
+    loadBoxes()
   }
 
   const agentSuggestions = useAgentSuggestions({
@@ -524,11 +533,12 @@ export default function DashboardClient({
               .eq("user_id", user.id)
               .then(({ data }) => setUserTags(sortTagsByColorThenName(data ?? []))),
         loadBoxes(),
-        loadItems(currentBoxId),
+        // The demo is written to the root even when a box is open.
+        loadItems(),
         refreshSubscriptionCounts(),
+        invalidateStats(),
       ])
       router.refresh()
-      setStatsRefreshKey((k) => k + 1)
     } catch (e) {
       setDemoSeedError(e instanceof Error ? e.message : "Something went wrong")
     } finally {
@@ -881,7 +891,7 @@ export default function DashboardClient({
         <BoxStatsPanel
           boxId={currentBoxId ?? "root"}
           boxName={openBox?.name ?? "Root"}
-          refreshKey={statsRefreshKey}
+          ownerId={user.id}
           graphOverlay={initialGraphOverlay}
         />
 
@@ -893,7 +903,7 @@ export default function DashboardClient({
           boxes={boxes}
           loading={contentSkeletonLoading}
           expectedCount={expectedBoxCount}
-          statsRefreshKey={statsRefreshKey}
+          ownerId={user.id}
           currentBoxId={currentBoxId}
           onBoxClick={handleBoxClick}
           onRename={handleOpenEditBox}
@@ -1007,7 +1017,7 @@ export default function DashboardClient({
         {!loading && currentBoxId == null && ownerSharing?.available && (
           <RootAudiencePanel
             ownerSharing={ownerSharing}
-            onOwnerSharingChange={setOwnerSharing}
+            onOwnerSharingChange={handleRootAudienceChange}
           />
         )}
 
@@ -1054,9 +1064,11 @@ export default function DashboardClient({
               setCurrentBox(null)
             }
             loadBoxes()
-            loadItems(currentBoxId === box.id ? (box.parent_box_id ?? null) : currentBoxId)
-            setStatsRefreshKey((k) => k + 1)
+            // Every folder: wishlist items elsewhere may have targeted the deleted boxes.
+            loadItems()
+            void invalidateStats()
           }}
+          // `onSave` reloads every folder's boxes after this, root audience included.
           onOwnerSharingChange={setOwnerSharing}
         />
         <BoxStatsDialog
@@ -1064,7 +1076,7 @@ export default function DashboardClient({
           boxName={statsBoxName}
           open={showStatsDialog}
           onOpenChange={setShowStatsDialog}
-          refreshKey={statsRefreshKey}
+          ownerId={user.id}
           graphOverlay={initialGraphOverlay}
         />
         <SelectionModeToggle

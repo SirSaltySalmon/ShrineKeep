@@ -44,3 +44,18 @@ export const BOX_STATS_QUERY_KEY = "box-stats"
 
 /** First element of every sparkline key (the same fallback). */
 export const BOX_SPARKLINES_QUERY_KEY = "box-sparklines"
+
+/**
+ * The owner's stats snapshot. One key per owner, with no refresh counter:
+ * an edit invalidates it (`invalidateCollectionStats`) and the refetch sends
+ * the held revision, so an unchanged collection costs one small round trip.
+ */
+export const statsSnapshotKey = (ownerId: string | undefined) => [STATS_SNAPSHOT_QUERY_KEY, ownerId] as const
+
+/** One box's stats over one date range (`""` for an open end), for the per-box fallback. */
+export const boxStatsKey = (ownerId: string | undefined, boxId: string, fromDate: string, toDate: string) =>
+  [BOX_STATS_QUERY_KEY, ownerId, boxId, fromDate, toDate] as const
+
+/** The sparklines of one set of box ids (`sparklineIdsKey`), for the per-request fallback. */
+export const boxSparklinesKey = (ownerId: string | undefined, idsKey: string) =>
+  [BOX_SPARKLINES_QUERY_KEY, ownerId, idsKey] as const

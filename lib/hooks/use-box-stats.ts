@@ -11,7 +11,8 @@ import {
 } from "@/lib/stats/box-stats-series"
 import { snapshotScopeStats, STATS_SNAPSHOT_ROOT } from "@/lib/stats/stats-snapshot"
 import { useStatsSnapshot } from "@/lib/hooks/use-stats-snapshot"
-import { BOX_STATS_QUERY_KEY } from "@/lib/dashboard/query-keys"
+import { boxStatsKey } from "@/lib/dashboard/query-keys"
+import { COLLECTION_GC_TIME, COLLECTION_STALE_TIME } from "@/lib/dashboard/query-defaults"
 
 export type { AcquisitionPoint, ValuePoint }
 
@@ -28,8 +29,8 @@ export interface AcquisitionChartPoint {
 export interface UseBoxStatsOptions {
   /** When false, skip fetching (e.g. when dialog is closed). */
   enabled?: boolean
-  /** Change to refetch (e.g. panel refresh). */
-  refreshKey?: number
+  /** The signed-in owner, whose stats these are. Nothing is read without one. */
+  ownerId?: string
   /** Filter series to dates >= fromDate (YYYY-MM-DD). */
   fromDate?: string
   /** Filter series to dates <= toDate (YYYY-MM-DD). */
@@ -46,7 +47,7 @@ export interface UseBoxStatsResult {
   profit: number
   /** True during a box's first load, before it has any figures to show. */
   loading: boolean
-  /** True while refetching with the same box's earlier figures still on screen (date range or refresh key change). */
+  /** True while refetching with the same box's earlier figures still on screen (date range change or an edit). */
   isRefreshing: boolean
 }
 
@@ -76,9 +77,9 @@ export function useBoxStats(
   boxId: string,
   options: UseBoxStatsOptions = {}
 ): UseBoxStatsResult {
-  const { enabled = true, refreshKey = 0, fromDate, toDate } = options
-  const queryEnabled = enabled && Boolean(boxId)
-  const snapshot = useStatsSnapshot({ enabled: queryEnabled, refreshKey, revalidateKey: boxId })
+  const { enabled = true, ownerId, fromDate, toDate } = options
+  const queryEnabled = enabled && Boolean(boxId) && Boolean(ownerId)
+  const snapshot = useStatsSnapshot({ enabled: queryEnabled, ownerId, revalidateKey: boxId })
   const fromSnapshot = useMemo(() => {
     if (!queryEnabled || snapshot.status !== "ready" || !snapshot.index) return null
     // Postgres hands uuids back in lower case; match that so the lookup lines up.
@@ -89,14 +90,15 @@ export function useBoxStats(
 
   const perBox = queryEnabled && snapshot.status === "fallback"
   const query = useQuery({
-    queryKey: [BOX_STATS_QUERY_KEY, boxId, fromDate ?? "", toDate ?? "", refreshKey],
+    queryKey: boxStatsKey(ownerId, boxId, fromDate ?? "", toDate ?? ""),
     enabled: perBox,
-    staleTime: 60_000,
-    gcTime: 5 * 60_000,
-    // A new range or refresh key is a new query: keep this box's last figures on screen while
-    // it loads. Another box's figures are never carried over.
+    // Kept as long as the folders: every edit invalidates it (lib/dashboard/invalidate.ts).
+    staleTime: COLLECTION_STALE_TIME,
+    gcTime: COLLECTION_GC_TIME,
+    // A new range is a new query: keep this box's last figures on screen while it loads.
+    // Another box's (or another owner's) figures are never carried over.
     placeholderData: (previousData, previousQuery) =>
-      previousQuery?.queryKey[1] === boxId ? previousData : undefined,
+      previousQuery?.queryKey[1] === ownerId && previousQuery?.queryKey[2] === boxId ? previousData : undefined,
     queryFn: async (): Promise<BoxStatsResponse> => {
       const params = new URLSearchParams()
       if (fromDate) params.set("fromDate", fromDate)

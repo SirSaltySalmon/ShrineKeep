@@ -246,16 +246,20 @@ export function useDashboardData({
   })
 
   const loading = boxesQuery.isLoading || itemsQuery.isLoading
-  // With the tree in hand this view's boxes are already here; a background refresh shows nothing.
+  // "No data for this view yet", not "a read is in flight": a background refetch (focus, an
+  // invalidation after an edit) keeps the cards, and an open item dialog, on screen. A search in
+  // the same box still covers the previous results, which are a placeholder.
+  // With the tree in hand this view's boxes are already here.
   const boxesPending = treeHasView
     ? false
     : treeWaiting
       ? boxesQuery.data === undefined
-      : boxesQuery.isFetching
+      : boxesQuery.isLoading
   const folderLoading =
     boxesPending ||
-    itemsQuery.isFetching ||
-    unacquiredQuery.isFetching ||
+    itemsQuery.isLoading ||
+    itemsQuery.isPlaceholderData ||
+    unacquiredQuery.isLoading ||
     ownerSharingQuery.isPending
 
   const setUserTags = (tags: Tag[]) => {
