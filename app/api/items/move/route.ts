@@ -5,6 +5,8 @@ import type { NextRequest } from "next/server"
 import { startRouteSpan } from "@/lib/monitoring/sentry"
 import { moveItemsForUser, type MoveItemsRequestBody } from "@/lib/services/items/move-items"
 import { isPrivacyConflictError, PRIVACY_CONFLICT_CODE, PRIVACY_CONFLICT_MESSAGE } from "@/lib/api/privacy-conflict"
+import { INVALID_BOX_ID } from "@/lib/data/boxes/types"
+import { INVALID_ITEM_ID } from "@/lib/data/item-move/types"
 
 /**
  * Move one or more items to a target box.
@@ -34,7 +36,9 @@ export async function POST(request: NextRequest) {
         }
         if (
           error instanceof Error &&
-          error.message === "itemId or itemIds array is required"
+          (error.message === "itemId or itemIds array is required" ||
+            error.message === INVALID_ITEM_ID ||
+            error.message === INVALID_BOX_ID)
         ) {
           return NextResponse.json({ error: error.message }, { status: 400 })
         }
