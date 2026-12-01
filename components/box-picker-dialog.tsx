@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { createSupabaseClient } from "@/lib/supabase/client"
+import { loadBoxPickerLevel } from "@/lib/data/boxes/client"
 import { Box } from "@/lib/types"
 import Breadcrumbs from "@/components/breadcrumbs"
 import {
@@ -45,34 +46,10 @@ export default function BoxPickerDialog({
     const loadChildren = async () => {
       setLoading(true)
       try {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser()
-        if (!user) return
-
-        let query = supabase
-          .from("boxes")
-          .select("*")
-          .eq("user_id", user.id)
-          .order("position", { ascending: true })
-
-        if (currentBoxId) {
-          query = query.eq("parent_box_id", currentBoxId)
-          const { data: current } = await supabase
-            .from("boxes")
-            .select("*")
-            .eq("id", currentBoxId)
-            .eq("user_id", user.id)
-            .single()
-          setCurrentBox(current ?? null)
-        } else {
-          query = query.is("parent_box_id", null)
-          setCurrentBox(null)
-        }
-
-        const { data, error } = await query
-        if (error) throw error
-        setChildBoxes(data ?? [])
+        const level = await loadBoxPickerLevel(supabase, currentBoxId)
+        if (!level) return
+        setCurrentBox(level.currentBox)
+        setChildBoxes(level.childBoxes)
       } catch (error) {
         console.error("Error loading boxes for picker:", error)
         setChildBoxes([])

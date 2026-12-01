@@ -1,4 +1,3 @@
-import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { requireMutableUser } from "@/lib/judge/require-mutable-user"
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
@@ -7,6 +6,7 @@ import {
   type BoxCreateRequest,
   type BoxesBatchCreateRequest,
 } from "@/lib/services/boxes/create-boxes"
+import { INVALID_BOX_ID } from "@/lib/data/boxes/types"
 
 /**
  * Create one or more boxes. Body: { name, description?, parent_box_id?, position? } or { boxes: [...] }.
@@ -29,7 +29,8 @@ export async function POST(request: NextRequest) {
       error instanceof Error &&
       (error.message === "boxes array must not be empty" ||
         error.message === "Name is required for all boxes" ||
-        error.message === "Name is required")
+        error.message === "Name is required" ||
+        error.message === INVALID_BOX_ID)
     ) {
       return NextResponse.json({ error: error.message }, { status: 400 })
     }

@@ -1,4 +1,6 @@
 import { createBoxes } from "@/lib/api/create-box"
+import { getDataBackend } from "@/lib/data/backend"
+import { INVALID_BOX_ID, isUuid } from "@/lib/data/boxes/types"
 import type { createSupabaseServerClient } from "@/lib/supabase/server"
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>
@@ -43,6 +45,10 @@ export async function createBoxesForUser(
   body: BoxCreateRequest | BoxesBatchCreateRequest
 ) {
   const input = parseCreateBoxesRequest(body)
+  // Neo4j has no uuid column type to reject a malformed id, so check it up front.
+  if (getDataBackend() === "neo4j" && input.some((box) => box.parent_box_id && !isUuid(box.parent_box_id))) {
+    throw new Error(INVALID_BOX_ID)
+  }
   const boxIds = await createBoxes(supabase, userId, input)
   return { boxIds, isBatch: "boxes" in body && Array.isArray(body.boxes) }
 }
