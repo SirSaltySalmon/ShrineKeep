@@ -51,6 +51,8 @@ import MarkAcquiredDialog from "@/components/mark-acquired-dialog"
 import { markItemAcquired } from "@/lib/items/mark-acquired"
 import { useLiveSubscription } from "@/lib/hooks/use-live-subscription"
 import { useDashboardData } from "@/lib/hooks/use-dashboard-data"
+import { useFolderPrefetch } from "@/lib/hooks/use-folder-prefetch"
+import { FolderPrefetchProvider } from "@/components/folder-prefetch"
 import { useDashboardDialogs } from "@/lib/hooks/use-dashboard-dialogs"
 import { useDashboardDnd } from "@/lib/hooks/use-dashboard-dnd"
 import { useMobileSafariDragGuard } from "@/lib/hooks/use-mobile-safari-drag-guard"
@@ -193,6 +195,8 @@ export default function DashboardClient({
   const [searchFilters, setSearchFilters] = useState<SearchFiltersState>(DEFAULT_SEARCH_FILTERS)
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false)
   const [selectionMode, setSelectionMode] = useState(false)
+  // Hovering or tabbing to a box card or crumb reads that folder ahead of the click.
+  const prefetchFolder = useFolderPrefetch({ userId: user?.id, supabase, searchQuery, currentBoxId })
   const {
     liveItemCount,
     liveIsPro,
@@ -724,6 +728,7 @@ export default function DashboardClient({
           }}
           onDragCancel={() => setDndActiveId(null)}
         >
+        <FolderPrefetchProvider prefetch={prefetchFolder} enabled={!selectionMode && !contentSkeletonLoading}>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4 min-w-0">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             <Breadcrumbs
@@ -1091,6 +1096,7 @@ export default function DashboardClient({
           onOpenChange={setShowItemCapUpsell}
           reason="cap_hit"
         />
+        </FolderPrefetchProvider>
         </DndContext>
       </main>
     </>

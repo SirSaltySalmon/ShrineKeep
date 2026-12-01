@@ -7,6 +7,7 @@ import { Box } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { BOX_DRAG_ID_PREFIX, BOX_DROP_ID_PREFIX, shouldCueBoxDrop } from "@/lib/dashboard-drop-targets"
 import { Selectable } from "@/components/selectable"
+import { useFolderIntent } from "@/components/folder-prefetch"
 import { OWNER_CAPABILITIES } from "@/lib/sharing/presentation/capabilities"
 import { presentOwnerBox } from "@/lib/sharing/presentation/adapters"
 import type { CardDensity } from "@/lib/card-density"
@@ -71,6 +72,9 @@ export default function DroppableBoxCard({
   const activeDragId = active ? String(active.id) : null
   const showDropCue = shouldCueBoxDrop(activeDragId, box.id, selected) && !isOver
 
+  // Resting the mouse on the card, or tabbing to it, reads its folder ahead of the click.
+  const intentHandlers = useFolderIntent<HTMLDivElement>(box.id, { dragActive: active != null })
+
   const style = {
     transform: CSS.Translate.toString(transform),
     opacity: isDragging ? 0.5 : 1,
@@ -102,6 +106,7 @@ export default function DroppableBoxCard({
       )}
       data-box-id={box.id}
       onClick={(e) => onBoxClick(box, e)}
+      {...intentHandlers}
       {...attributes}
       {...listeners}
     >

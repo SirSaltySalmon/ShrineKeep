@@ -11,6 +11,7 @@ import { ChevronRight, Home } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { BREADCRUMB_BOX_DROP_ID_PREFIX, isBoxDropBlocked } from "@/lib/dashboard-drop-targets"
 import { useFadeOnChange } from "@/lib/hooks/use-fade-on-change"
+import { useFolderIntent } from "@/components/folder-prefetch"
 
 export const BREADCRUMB_ROOT_DROP_ID = "breadcrumb-root"
 
@@ -36,6 +37,21 @@ interface BreadcrumbsProps {
    * Pass a stable function (a state setter, `useCallback`): a new one reloads the chain.
    */
   onPathChange?: (path: Box[]) => void
+}
+
+/**
+ * A droppable crumb's button. Resting the mouse on it, or tabbing to it, reads that folder ahead
+ * of the click (`null` for the top level); it does nothing outside the dashboard's prefetch
+ * provider. Only the dashboard's droppable crumbs use it: the plain ones (the box picker, and the
+ * dashboard while a folder loads) and the crumb of the folder already open never prefetch.
+ */
+function CrumbButton({
+  folderId,
+  dragActive = false,
+  ...props
+}: React.ComponentProps<typeof Button> & { folderId: string | null; dragActive?: boolean }) {
+  const intentHandlers = useFolderIntent<HTMLButtonElement>(folderId, { dragActive })
+  return <Button {...props} {...intentHandlers} />
 }
 
 function DroppableHomeCrumb({
@@ -64,7 +80,9 @@ function DroppableHomeCrumb({
         isOver && CRUMB_OVER_CLASS
       )}
     >
-      <Button
+      <CrumbButton
+        folderId={null}
+        dragActive={dragActive}
         variant="ghost"
         size="sm"
         type="button"
@@ -75,7 +93,7 @@ function DroppableHomeCrumb({
         className={cn("h-8 shrink-0", isOver && "text-primary")}
       >
         <Home className="h-4 w-4" />
-      </Button>
+      </CrumbButton>
     </div>
   )
 }
@@ -115,7 +133,9 @@ function DroppableBoxCrumb({
         )}
       >
         <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
-        <Button
+        <CrumbButton
+          folderId={box.id}
+          dragActive={dragActive}
           variant="ghost"
           size="sm"
           type="button"
@@ -129,7 +149,7 @@ function DroppableBoxCrumb({
           )}
         >
           <span className="block min-w-0 truncate-line text-left">{box.name}</span>
-        </Button>
+        </CrumbButton>
       </div>
     </div>
   )
