@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { createSupabaseClient } from "@/lib/supabase/client"
+import { updateBoxIdentity } from "@/lib/data/boxes/client"
 import { Box } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -118,17 +119,10 @@ export default function BoxDialog({
       }
 
       if (identityChanged) {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) throw new Error("Not signed in")
-        const { error } = await supabase
-          .from("boxes")
-          .update({
-            name: trimmedName,
-            description: trimmedDescription,
-          })
-          .eq("id", box.id)
-          .eq("user_id", user.id)
-        if (error) throw error
+        await updateBoxIdentity(supabase, box.id, {
+          name: trimmedName,
+          description: trimmedDescription,
+        })
         if (ownerSharing?.available) {
           writeRevision = revisionAfterDirectBoxWrite(writeRevision ?? ownerSharing.revision)
         }

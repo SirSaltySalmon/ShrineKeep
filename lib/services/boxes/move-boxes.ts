@@ -1,4 +1,6 @@
 import { moveBoxes } from "@/lib/api/move-box"
+import { getDataBackend } from "@/lib/data/backend"
+import { INVALID_BOX_ID, isUuid } from "@/lib/data/boxes/types"
 import type { createSupabaseServerClient } from "@/lib/supabase/server"
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>
@@ -29,5 +31,12 @@ export async function moveBoxesForUser(
   body: MoveBoxesRequestBody
 ) {
   const { boxIds, targetParentBoxId } = parseMoveBoxesRequest(body)
+  // Neo4j has no uuid column type to reject a malformed id, so check it up front.
+  if (
+    getDataBackend() === "neo4j" &&
+    (!boxIds.every((id) => isUuid(id)) || (targetParentBoxId && !isUuid(targetParentBoxId)))
+  ) {
+    throw new Error(INVALID_BOX_ID)
+  }
   return moveBoxes(supabase, userId, boxIds, targetParentBoxId)
 }

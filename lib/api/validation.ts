@@ -1,4 +1,7 @@
 import type { createSupabaseServerClient } from "@/lib/supabase/server"
+import { getDataBackend } from "@/lib/data/backend"
+import { graphOwnedBoxIds, graphOwnedItemIds, graphOwnedTagIds } from "@/lib/data/boxes/neo4j"
+import { ensureGraphUser } from "@/lib/graph/ensure-user"
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>
 
@@ -102,6 +105,11 @@ export async function validateTags(
 ): Promise<Set<string>> {
   if (tagIds.length === 0) return new Set()
 
+  if (getDataBackend() === "neo4j") {
+    await ensureGraphUser(userId)
+    return graphOwnedTagIds(userId, tagIds)
+  }
+
   const { data: userTags, error } = await supabase
     .from("tags")
     .select("id")
@@ -125,6 +133,11 @@ export async function validateItemsBelongToUser(
 ): Promise<Set<string>> {
   if (itemIds.length === 0) return new Set()
 
+  if (getDataBackend() === "neo4j") {
+    await ensureGraphUser(userId)
+    return graphOwnedItemIds(userId, itemIds)
+  }
+
   const { data: items, error } = await supabase
     .from("items")
     .select("id")
@@ -147,6 +160,11 @@ export async function validateBoxesBelongToUser(
   boxIds: string[]
 ): Promise<Set<string>> {
   if (boxIds.length === 0) return new Set()
+
+  if (getDataBackend() === "neo4j") {
+    await ensureGraphUser(userId)
+    return graphOwnedBoxIds(userId, boxIds)
+  }
 
   const { data: boxes, error } = await supabase
     .from("boxes")

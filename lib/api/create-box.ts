@@ -1,4 +1,7 @@
 import type { createSupabaseServerClient } from "@/lib/supabase/server"
+import { getDataBackend } from "@/lib/data/backend"
+import { createGraphBoxes } from "@/lib/data/boxes/neo4j"
+import { ensureGraphUser } from "@/lib/graph/ensure-user"
 import { validateBoxesBelongToUser } from "./validation"
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>
@@ -30,6 +33,26 @@ export async function createBoxes(
 ): Promise<string[]> {
   if (boxes.length === 0) {
     return []
+  }
+
+  if (getDataBackend() === "neo4j") {
+    // Postgres rejects a position its integer column cannot hold; Neo4j would store it.
+    for (const box of boxes) {
+      if (box.position != null && !Number.isInteger(box.position)) {
+        throw new Error(`invalid input syntax for type integer: "${String(box.position)}"`)
+      }
+    }
+    // One statement: parent ownership, audience inheritance, insert, revision bump.
+    await ensureGraphUser(userId)
+    return createGraphBoxes(
+      userId,
+      boxes.map((box) => ({
+        name: box.name.trim(),
+        description: box.description?.trim() || null,
+        parent_box_id: box.parent_box_id || null,
+        position: box.position ?? 0,
+      }))
+    )
   }
 
   // Validate all parent boxes belong to user if provided

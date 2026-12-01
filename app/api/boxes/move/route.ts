@@ -1,9 +1,9 @@
-import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { requireMutableUser } from "@/lib/judge/require-mutable-user"
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { startRouteSpan } from "@/lib/monitoring/sentry"
 import { moveBoxesForUser, type MoveBoxesRequestBody } from "@/lib/services/boxes/move-boxes"
+import { INVALID_BOX_ID } from "@/lib/data/boxes/types"
 
 /**
  * Move one or more boxes to a target parent box.
@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
       } catch (error: unknown) {
         if (
           error instanceof Error &&
-          error.message === "boxId or boxIds array is required"
+          (error.message === "boxId or boxIds array is required" || error.message === INVALID_BOX_ID)
         ) {
           return NextResponse.json({ error: error.message }, { status: 400 })
         }

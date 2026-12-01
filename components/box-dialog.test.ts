@@ -31,7 +31,8 @@ describe("box dialog layout", () => {
 
   it("reads the owner revision after any direct boxes write, not before it", () => {
     const sharingPut = src.indexOf("`/api/boxes/${box.id}/sharing`")
-    const boxesUpdate = src.indexOf('.from("boxes")')
+    // The direct name/description write (Supabase in supabase mode, /api/data/boxes in neo4j mode).
+    const boxesUpdate = src.indexOf("await updateBoxIdentity(")
     const profileGet = src.lastIndexOf('fetch("/api/settings/profile")')
     expect(sharingPut).toBeGreaterThan(-1)
     expect(boxesUpdate).toBeGreaterThan(sharingPut)
