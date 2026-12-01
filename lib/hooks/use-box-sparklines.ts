@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo } from "react"
-import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import {
   BOX_SPARKLINE_MAX_BOXES,
   isBoxSparklineId,
@@ -9,7 +9,8 @@ import {
   type BoxSparklinesResponse,
 } from "@/lib/stats/box-sparkline"
 import { snapshotSparklines } from "@/lib/stats/stats-snapshot"
-import { BOX_SPARKLINES_QUERY_KEY } from "@/lib/dashboard/query-keys"
+import { BOX_SPARKLINES_QUERY_KEY, boxSparklinesKey } from "@/lib/dashboard/query-keys"
+import { COLLECTION_GC_TIME, COLLECTION_STALE_TIME } from "@/lib/dashboard/query-defaults"
 import { useStatsSnapshot } from "@/lib/hooks/use-stats-snapshot"
 
 export { BOX_SPARKLINES_QUERY_KEY }
@@ -19,8 +20,8 @@ export type BoxSparklineMap = Record<string, BoxSparklineSeries>
 export interface UseBoxSparklinesOptions {
   /** When false, skip fetching (e.g. while the grid shows skeleton cards). */
   enabled?: boolean
-  /** Change to refetch, like `useBoxStats` (the dashboard's `statsRefreshKey`). */
-  refreshKey?: number
+  /** The signed-in owner, whose boxes these are. Nothing is read without one. */
+  ownerId?: string
 }
 
 export interface UseBoxSparklinesResult {
@@ -89,12 +90,12 @@ export function useBoxSparklines(
   boxIds: readonly string[],
   options: UseBoxSparklinesOptions = {}
 ): UseBoxSparklinesResult {
-  const { enabled = true, refreshKey = 0 } = options
+  const { enabled = true, ownerId } = options
   const idsKey = sparklineIdsKey(boxIds)
   const ids = useMemo(() => (idsKey ? idsKey.split(",") : []), [idsKey])
-  const queryEnabled = enabled && ids.length > 0
+  const queryEnabled = enabled && ids.length > 0 && Boolean(ownerId)
 
-  const snapshot = useStatsSnapshot({ enabled: queryEnabled, refreshKey, revalidateKey: idsKey })
+  const snapshot = useStatsSnapshot({ enabled: queryEnabled, ownerId, revalidateKey: idsKey })
   const fromSnapshot = useMemo(
     () =>
       queryEnabled && snapshot.status === "ready" && snapshot.index
@@ -105,14 +106,16 @@ export function useBoxSparklines(
 
   const perRequest = queryEnabled && snapshot.status === "fallback"
   const query = useQuery({
-    queryKey: [BOX_SPARKLINES_QUERY_KEY, idsKey, refreshKey],
+    queryKey: boxSparklinesKey(ownerId, idsKey),
     enabled: perRequest,
-    staleTime: 60_000,
-    gcTime: 5 * 60_000,
+    // Kept as long as the folders: every edit invalidates it (lib/dashboard/invalidate.ts).
+    staleTime: COLLECTION_STALE_TIME,
+    gcTime: COLLECTION_GC_TIME,
     // The read behind this is heavy and a card without its line is still a card: one retry, not three.
     retry: 1,
-    // Keep the lines on screen while a changed id list or refresh key refetches.
-    placeholderData: keepPreviousData,
+    // Keep the lines on screen while a changed id list refetches; never another owner's.
+    placeholderData: (previousData: BoxSparklineMap | undefined, previousQuery) =>
+      previousQuery?.queryKey[1] === ownerId ? previousData : undefined,
     queryFn: ({ signal }) => fetchBoxSparklines(ids, signal),
   })
 

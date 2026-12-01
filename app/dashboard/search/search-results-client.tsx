@@ -22,6 +22,7 @@ import AdvancedSearchFilters from "@/components/advanced-search-filters"
 import ItemCard from "@/components/item-card"
 import ItemDialog from "@/components/item-dialog"
 import { SelectionActionBar } from "@/components/selection-action-bar"
+import { useCollectionInvalidation } from "@/lib/dashboard/invalidate"
 import { useCopiedItem } from "@/lib/copied-item-context"
 import { OWNER_CAPABILITIES } from "@/lib/sharing/presentation/capabilities"
 import { presentOwnerItem } from "@/lib/sharing/presentation/adapters"
@@ -80,6 +81,7 @@ export default function SearchResultsClient({
   const supabase = createSupabaseClient()
   // Supabase mode: the same direct queries as before. Neo4j mode: /api/data/search and the dashboard tags route.
   const searchReads = useMemo(() => getSearchBrowserReads(supabase), [supabase])
+  const { invalidateAll: invalidateCollectionCaches } = useCollectionInvalidation()
 
   const q = searchParams.get("q") ?? initialQuery
   const [filters, setFilters] = useState<SearchFiltersState>(() => ({
@@ -242,6 +244,8 @@ export default function SearchResultsClient({
 
   const handleSave = () => {
     if (!user?.id) return
+    // The change can be in any box: the dashboard reads those folders again when next shown.
+    void invalidateCollectionCaches()
     setLoading(true)
     searchReads.searchItems(user.id, q).then(
       (data) => ({ data, error: null }),

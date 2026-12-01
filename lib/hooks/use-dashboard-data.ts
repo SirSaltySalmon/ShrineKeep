@@ -146,10 +146,14 @@ export function useDashboardData({
   })
 
   const loading = boxesQuery.isLoading || itemsQuery.isLoading
+  // "No data for this view yet", not "a read is in flight": a background refetch (focus, an
+  // invalidation after an edit) keeps the cards, and an open item dialog, on screen. A search in
+  // the same box still covers the previous results, which are a placeholder.
   const folderLoading =
     boxesQuery.isFetching ||
-    itemsQuery.isFetching ||
-    unacquiredQuery.isFetching ||
+    itemsQuery.isLoading ||
+    itemsQuery.isPlaceholderData ||
+    unacquiredQuery.isLoading ||
     ownerSharingQuery.isPending
 
   const setUserTags = (tags: Tag[]) => {

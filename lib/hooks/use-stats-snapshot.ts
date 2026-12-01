@@ -1,8 +1,9 @@
 "use client"
 
 import { useEffect, useMemo, useSyncExternalStore } from "react"
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query"
-import { STATS_SNAPSHOT_QUERY_KEY } from "@/lib/dashboard/query-keys"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { STATS_SNAPSHOT_QUERY_KEY, statsSnapshotKey } from "@/lib/dashboard/query-keys"
+import { COLLECTION_GC_TIME, COLLECTION_STALE_TIME } from "@/lib/dashboard/query-defaults"
 import {
   indexStatsSnapshot,
   type StatsSnapshot,
@@ -12,16 +13,22 @@ import {
 export { STATS_SNAPSHOT_QUERY_KEY }
 
 /**
- * Whether this collection was found too large for a snapshot. Kept for the
- * life of the page, so each refresh does not ask again only to be refused.
+ * The owners whose collection was found too large for a snapshot. Kept for
+ * the life of the page, so each refresh does not ask again only to be
+ * refused; per owner, so another account signed in later still gets one.
  */
-let tooLarge = false
+let tooLargeOwners: Record<string, true> = {}
 const listeners = new Set<() => void>()
 
-function markTooLarge(): void {
-  if (tooLarge) return
-  tooLarge = true
+function markTooLarge(ownerId: string): void {
+  if (tooLargeOwners[ownerId]) return
+  tooLargeOwners = { ...tooLargeOwners, [ownerId]: true }
   listeners.forEach((listener) => listener())
+}
+
+/** Whether `ownerId`'s collection was refused a snapshot during this page's life. */
+export function isStatsSnapshotTooLarge(ownerId: string | undefined): boolean {
+  return Boolean(ownerId && tooLargeOwners[ownerId])
 }
 
 function subscribe(listener: () => void): () => void {
@@ -33,7 +40,7 @@ function subscribe(listener: () => void): () => void {
 
 /** For tests. */
 export function resetStatsSnapshotMode(): void {
-  tooLarge = false
+  tooLargeOwners = {}
 }
 
 /**
@@ -71,8 +78,11 @@ export async function fetchStatsSnapshot(
 
 export interface UseStatsSnapshotOptions {
   enabled?: boolean
-  /** Change to read the snapshot again (the dashboard's `statsRefreshKey`). */
-  refreshKey?: number
+  /**
+   * The signed-in owner. The snapshot is cached under this id; nothing is read
+   * without one. Edits read it again through `invalidateCollectionStats`.
+   */
+  ownerId?: string
   /**
    * What the caller is showing (a box id, a list of card ids). When it changes
    * and the snapshot is older than its stale time, the snapshot is read again
@@ -96,41 +106,34 @@ export interface UseStatsSnapshotResult {
 
 /**
  * The one stats snapshot the dashboard's panel, dialog and box cards share.
- * Every caller with the same `refreshKey` uses the same request and the same
- * index, so a figure worked out for one is reused by the others.
+ * Every caller for the same owner uses the same request and the same index,
+ * so a figure worked out for one is reused by the others.
  */
 export function useStatsSnapshot(options: UseStatsSnapshotOptions = {}): UseStatsSnapshotResult {
-  const { enabled = true, refreshKey = 0, revalidateKey = "" } = options
+  const { enabled = true, ownerId, revalidateKey = "" } = options
   const refused = useSyncExternalStore(
     subscribe,
-    () => tooLarge,
+    () => isStatsSnapshotTooLarge(ownerId),
     () => false
   )
-  const active = enabled && !refused
+  const active = enabled && Boolean(ownerId) && !refused
   const queryClient = useQueryClient()
 
   const query = useQuery({
-    queryKey: [STATS_SNAPSHOT_QUERY_KEY, refreshKey],
+    queryKey: statsSnapshotKey(ownerId),
     enabled: active,
-    staleTime: 60_000,
-    gcTime: 5 * 60_000,
+    // Kept as long as the folders: every edit invalidates it (lib/dashboard/invalidate.ts).
+    staleTime: COLLECTION_STALE_TIME,
+    gcTime: COLLECTION_GC_TIME,
     // The per-box routes take over when this fails: one retry, not three, before they do.
     retry: 1,
-    // Keep the figures on screen while a new refresh key reads the snapshot again.
-    placeholderData: keepPreviousData,
     queryFn: async ({ signal, queryKey }) => {
-      // The newest snapshot held under any refresh key: after an edit that did not touch the
-      // stats, or a background revalidation, the server only has to say "unchanged".
-      let held = queryClient.getQueryData<StatsSnapshot | null>(queryKey) ?? null
-      if (!held) {
-        queryClient.getQueriesData<StatsSnapshot | null>({ queryKey: [STATS_SNAPSHOT_QUERY_KEY] }).forEach(([, data]) => {
-          if (data && data.revision && (!held || !held.revision || Number(data.revision) > Number(held.revision))) {
-            held = data
-          }
-        })
-      }
+      // The snapshot already held, if any: after an edit that did not touch the stats, or a
+      // background revalidation, the server only has to say "unchanged". The figures on
+      // screen stay until the answer arrives.
+      const held = queryClient.getQueryData<StatsSnapshot | null>(queryKey) ?? null
       const snapshot = await fetchStatsSnapshot(signal, held)
-      if (!snapshot) markTooLarge()
+      if (!snapshot && ownerId) markTooLarge(ownerId)
       return snapshot
     },
   })

@@ -17,6 +17,7 @@ import { useCopiedItem } from "@/lib/copied-item-context"
 import MarkAcquiredDialog from "@/components/mark-acquired-dialog"
 import UpsellModal from "@/components/upsell-modal"
 import { markItemAcquired } from "@/lib/items/mark-acquired"
+import { useCollectionInvalidation } from "@/lib/dashboard/invalidate"
 import { Sparkle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useAgentSuggestions } from "@/lib/hooks/use-agent-suggestions"
@@ -128,9 +129,22 @@ export default function WishlistClient({
       if (next.wishlistShareToken !== undefined) setWishlistShareToken(next.wishlistShareToken)
       if (typeof next.wishlistGuestVisibleCount === "number") setVisibleCount(next.wishlistGuestVisibleCount)
       if (typeof next.wishlistGuestTotalCount === "number") setTotalCount(next.wishlistGuestTotalCount)
+      // The root audience changed: the server clamps every box to it.
+      void invalidateCollectionCaches()
     } finally {
       setSavingSharing(false)
     }
+  }
+
+  const { invalidateAll: invalidateCollectionCaches } = useCollectionInvalidation()
+
+  /**
+   * After a change made on this page: its own list, and the dashboard's cache, which holds the
+   * wishlist items of each box and, once one is marked acquired, that box's items and stats.
+   */
+  const reloadAfterChange = () => {
+    void invalidateCollectionCaches()
+    return loadWishlistItems()
   }
 
   const loadWishlistItems = async () => {
@@ -154,7 +168,7 @@ export default function WishlistClient({
     userId,
     page: "wishlist",
     selectedItems,
-    onApplied: loadWishlistItems,
+    onApplied: reloadAfterChange,
   })
   const wishlistActionBarVisible =
     !previewing && (
@@ -181,7 +195,7 @@ export default function WishlistClient({
       })
       setItemToMark(null)
       if (result.ok) {
-        loadWishlistItems()
+        reloadAfterChange()
       } else {
         setShowItemCapUpsell(true)
       }
@@ -227,7 +241,7 @@ export default function WishlistClient({
               loading={loading}
               items={items}
               currentBoxId={null}
-              onItemUpdate={loadWishlistItems}
+              onItemUpdate={reloadAfterChange}
               sectionTitle="Wishlist"
               sectionIcon={Sparkle}
               addButtonLabel="Add to Wishlist"
@@ -246,8 +260,8 @@ export default function WishlistClient({
               <SelectionActionBar
                 selectedItems={selectedItems}
                 pasteTarget={{ boxId: null, isWishlist: true }}
-                onDeleteDone={loadWishlistItems}
-                onPasteDone={loadWishlistItems}
+                onDeleteDone={reloadAfterChange}
+                onPasteDone={reloadAfterChange}
                 onClearSelection={() => setSelectedItemIds(new Set())}
                 onExitSelectionMode={() => setSelectionMode(false)}
               />

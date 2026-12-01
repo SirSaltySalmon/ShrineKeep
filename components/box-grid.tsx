@@ -60,8 +60,8 @@ interface BoxGridProps {
   selectionMode?: boolean
   /** Register this card's root element for marquee intersection. */
   registerBoxCardRef?: (id: string, el: HTMLDivElement | null) => void
-  /** Bump to refetch the box-card sparklines, like the stats panel's `refreshKey`. */
-  statsRefreshKey?: number
+  /** The signed-in owner, for the box-card sparklines. Without one the cards draw none. */
+  ownerId?: string
 }
 
 export default function BoxGrid({
@@ -78,7 +78,7 @@ export default function BoxGrid({
   capabilities = OWNER_CAPABILITIES,
   selectionMode = false,
   registerBoxCardRef,
-  statsRefreshKey = 0,
+  ownerId,
 }: BoxGridProps) {
   // Per-device preference. Comfortable on the server and until hydration has finished.
   const density = useCardDensity()
@@ -94,7 +94,7 @@ export default function BoxGrid({
   )
   const { sparklines } = useBoxSparklines(boxIds, {
     enabled: ownerGrid && !loading,
-    refreshKey: statsRefreshKey,
+    ownerId,
   })
   // Owner cards always keep the sparkline row, drawn or empty, so a row of cards is one height.
   const cardMinHeightClass = getBoxCardMinHeightClass(density, ownerGrid)
