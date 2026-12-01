@@ -154,7 +154,7 @@ function markdown(results: ScenarioResult[]): string {
   const cellFor = (result: ScenarioResult, name: ContenderName) => {
     const timing = result.timings[name]
     if (timing) return `${timing.p50} / ${timing.p95}`
-    return result.failures[name] ? `FAILS: ${result.failures[name]!.replace(/|/g, "/").slice(0, 80)}` : "n/a"
+    return result.failures[name] ? `FAILS: ${result.failures[name]!.replace(/\|/g, "/").slice(0, 80)}` : "n/a"
   }
   for (const result of results) {
     if (result.status !== "ok") {
