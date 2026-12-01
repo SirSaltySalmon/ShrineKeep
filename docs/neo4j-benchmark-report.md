@@ -56,6 +56,14 @@ What this does and does not show:
 - From London, Aura answers the function in 18 ms and Supabase in 87 ms. That is proximity again (the Aura instance is close to London, the Supabase project is in Stockholm, and the Supabase read is four requests through an API gateway), not engine speed. Functions in Stockholm (`arn1`) would favour Supabase the same way.
 - The direct browser read moved from 127 ms to 160 ms between runs with nothing changed on that path, so differences of that size are noise.
 
+**Cloud run repeated after the caching work (2026-12-01), from the same laptop, now through the app's own loaders on both sides.** The table is in the Cloud section below; the `app-*` rows are new.
+
+- **Distance still decides everything at this data size.** One round trip costs about 15 ms to Aura and about 55 to 60 ms to the Supabase API from here. Every Neo4j path is one round trip (15 to 17 ms); the Supabase paths are that 55 to 60 ms times the number of waves they make.
+- **The Supabase dashboard root now makes two waves, not one** (132 ms; the earlier run measured 70 ms). The box tree is read after the owner's revision so that a concurrent write cannot hide behind an "unchanged" answer, and that costs a second round trip. One SQL function returning the revision and the tree together would bring it back to one.
+- **The Supabase snapshot figure (202 ms) is the paged path, not what users get.** This harness reads as the service role, which the `stats_snapshot` function refuses. Signed-in users call the function: one round trip, so about 60 ms from here. It was applied to production on 2026-12-01 and has not been timed there.
+- **"Nothing changed" costs one round trip on either store:** 60 ms against 15 ms.
+- As before, this is not production latency: the app's servers are not where this laptop is.
+
 **Final verdict: do not adopt Neo4j for ShrineKeep.** Engine for engine Postgres is faster on reads. In production the port is slower, not faster, because it replaces a direct browser read with a relay through a distant function. Neo4j wins only bulk tree writes and unindexed full-text search, neither of which is a problem at today's data size. The gains worth taking are in the existing stack: move the functions next to the database, add the missing index, and replace the per-level tree walks and the slow visibility function with single SQL statements.
 <!-- VERDICT:end -->
 
@@ -376,17 +384,22 @@ Times in milliseconds, p50 / p95. One table per scenario group across scales.
 
 ## Cloud: Supabase project vs Aura on the real data
 
-Run 2026-12-01 05:55 UTC, cloud mode, Node v24.14.1: 16 user(s) with at least one box or item, 20 interleaved calls per path per user after 3 warm-up round(s), 281 s in all.
+Run 2026-12-01 18:32 UTC, cloud mode, Node v24.14.1: 16 user(s) with at least one box or item, 20 interleaved calls per path per user after 3 warm-up round(s), 603 s in all.
 
 Where several users were timed on a path, each user's p50 is taken first and the row gives the p50 and p95 of those per-user medians, so one large collection does not dominate; a row marked _(1 user)_ gives that user's own p50 and p95. The Supabase side is supabase-js with the service-role key through PostgREST, calling the app's own loaders; the Neo4j side is one Cypher statement through `lib/graph` (auto-commit, READ). Both sides were checked to return the same answer for each user before timing.
 
 | Path | What is compared | Users timed | Supabase p50 / p95 (ms) | Neo4j p50 / p95 (ms) | Neo4j vs Supabase |
 |---|---|---|---|---|---|
-| connect | Fresh client, first query (box count) | 16 | 84.98 / 90.72 | 132.41 / 230.39 | 0.64x (slower) |
-| dashboard | Dashboard root load: loadDashboardRootData vs one Cypher statement | 16 | 70.14 / 71.94 | 15.28 / 19.76 | 4.6x faster |
-| breadcrumbs | Breadcrumbs of the deepest box: one request per level vs one traversal | 14 | 52.38 / 172.69 | 14.61 / 15.18 | 3.6x faster |
-| subtree | Item count under the largest top-level box: countCollectionItemsInBoxSubtrees vs one traversal | 14 | 138.58 / 266.31 | 14.03 / 14.63 | 9.9x faster |
-| stats | Whole-collection stats: loadBoxStatsSeries(..., "root") vs one statement | 16 | 109.35 / 133.08 | 14.67 / 17.91 | 7.5x faster |
+| connect | Fresh client, first query (box count) | 16 | 108.2 / 120.27 | 137.41 / 191.5 | 0.79x (slower) |
+| dashboard | Dashboard root load: loadDashboardRootData vs one Cypher statement | 16 | 140.75 / 165.63 | 15.43 / 19.42 | 9.1x faster |
+| breadcrumbs | Breadcrumbs of the deepest box: one request per level vs one traversal | 14 | 61.04 / 191.36 | 14.51 / 15.34 | 4.2x faster |
+| subtree | Item count under the largest top-level box: countCollectionItemsInBoxSubtrees vs one traversal | 14 | 167.45 / 349.4 | 14.2 / 15.68 | 12x faster |
+| stats | Whole-collection stats: loadBoxStatsSeries(..., "root") vs one statement | 16 | 127.85 / 148.89 | 14.75 / 24.32 | 8.7x faster |
+| app-root | App loader both sides: dashboard root (loadDashboardRootData in supabase mode vs neo4j mode) | 16 | 132.05 / 161.1 | 17.02 / 18.95 | 7.8x faster |
+| app-tree | App loader both sides: whole box tree (loadBoxTree) | 16 | 119.42 / 144.15 | 15.69 / 17.81 | 7.6x faster |
+| app-folder | App loader both sides: items of the largest top-level box (listFolderItems) | 14 | 62.07 / 71.47 | 15.11 / 17.15 | 4.1x faster |
+| app-snapshot | App loader both sides: stats snapshot (loadStatsSnapshot; Supabase side pages rows, see note) | 16 | 202.12 / 226.96 | 15.79 / 20.1 | 13x faster |
+| app-unchanged | App loader both sides: stats snapshot when the caller's revision is current | 16 | 59.96 / 65.1 | 14.92 / 15.47 | 4.0x faster |
 
 ## Notes
 

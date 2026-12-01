@@ -39,7 +39,8 @@ import { mapBox, mapItemWithEmbeds, mapTag, pgDate, pgTimestamp } from "../../li
 import { LOCAL_STACK, pointGraphAtLocalStack } from "../../lib/graph/testing/env"
 import { createLocalSupabase, signLocalJwt } from "../../lib/graph/testing/local-supabase"
 import { readRows } from "../../lib/graph/tx"
-import { loadBoxStatsSeries, ROOT_STATS_SCOPE } from "../../lib/services/boxes/load-box-stats"
+import { getDashboardData } from "../../lib/data/dashboard"
+import { loadBoxStatsSeries, loadStatsSnapshot, ROOT_STATS_SCOPE } from "../../lib/services/boxes/load-box-stats"
 import { loadDashboardRootData } from "../../lib/services/dashboard/load-dashboard-root"
 import { countChildBoxesByParent, countDescendantsById, normalizeBox } from "../../lib/sharing/box-editor"
 import { buildBoxStats, groupValueRecordsByItem, statsToday, type BoxStatsSeries } from "../../lib/stats/box-stats-series"
@@ -69,8 +70,29 @@ const MAX_USERS = argument("max-users") ? numberArgument("max-users", 1) : Infin
 
 type Side = "supabase" | "neo4j"
 const SIDES: Side[] = ["supabase", "neo4j"]
-type PathName = "connect" | "dashboard" | "breadcrumbs" | "subtree" | "stats"
-const PATHS: PathName[] = ["connect", "dashboard", "breadcrumbs", "subtree", "stats"]
+type PathName =
+  | "connect"
+  | "dashboard"
+  | "breadcrumbs"
+  | "subtree"
+  | "stats"
+  | "app-root"
+  | "app-tree"
+  | "app-folder"
+  | "app-snapshot"
+  | "app-unchanged"
+const PATHS: PathName[] = [
+  "connect",
+  "dashboard",
+  "breadcrumbs",
+  "subtree",
+  "stats",
+  "app-root",
+  "app-tree",
+  "app-folder",
+  "app-snapshot",
+  "app-unchanged",
+]
 
 const PATH_TITLES: Record<PathName, string> = {
   connect: "Fresh client, first query (box count)",
@@ -78,6 +100,11 @@ const PATH_TITLES: Record<PathName, string> = {
   breadcrumbs: "Breadcrumbs of the deepest box: one request per level vs one traversal",
   subtree: "Item count under the largest top-level box: countCollectionItemsInBoxSubtrees vs one traversal",
   stats: 'Whole-collection stats: loadBoxStatsSeries(..., "root") vs one statement',
+  "app-root": "App loader both sides: dashboard root (loadDashboardRootData in supabase mode vs neo4j mode)",
+  "app-tree": "App loader both sides: whole box tree (loadBoxTree)",
+  "app-folder": "App loader both sides: items of the largest top-level box (listFolderItems)",
+  "app-snapshot": "App loader both sides: stats snapshot (loadStatsSnapshot; Supabase side pages rows, see note)",
+  "app-unchanged": "App loader both sides: stats snapshot when the caller's revision is current",
 }
 
 interface Timing {
@@ -430,6 +457,53 @@ async function subtreeNeo4j(userId: string, boxId: string): Promise<number> {
   return rows[0].n as number
 }
 
+// ---------------------------------------------------------------------------
+// The app's own loaders on each side. The paths above compare the app's
+// Supabase loader with a hand-written Cypher statement; these run the same
+// loader in supabase mode and in neo4j mode, which is what the app would do.
+//
+// The Supabase side reads as service_role, so it cannot call the
+// `stats_snapshot` SQL function (the function serves only the signed-in user,
+// `auth.uid()`): "app-snapshot" pages the rows instead, which is the slower of
+// the app's two Supabase paths. "app-unchanged" on that side is one read of
+// the owner's revision.
+
+/** Run a loader against one store. Calls run one at a time, so the switch cannot leak. */
+async function onBackend<T>(backend: Side, work: () => Promise<T>): Promise<T> {
+  const before = process.env.DATA_BACKEND
+  process.env.DATA_BACKEND = backend
+  try {
+    return await work()
+  } finally {
+    if (before === undefined) delete process.env.DATA_BACKEND
+    else process.env.DATA_BACKEND = before
+  }
+}
+
+const sortedIds = (rows: readonly { id: string }[]) => rows.map((row) => row.id).sort()
+
+async function appTree(target: Target, side: Side, userId: string) {
+  const result = await onBackend(side, () => getDashboardData(target.supabase).loadBoxTree(userId))
+  if (result.status !== "ok") throw new Error(`box tree answered ${result.status}`)
+  return result.boxes
+    .map((box): [string, string | null] => [box.id, box.parent_box_id ?? null])
+    .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+}
+
+async function appFolder(target: Target, side: Side, userId: string, boxId: string) {
+  return sortedIds(await onBackend(side, () => getDashboardData(target.supabase).listFolderItems(userId, boxId, "")))
+}
+
+async function appSnapshot(target: Target, side: Side, userId: string, today: string, haveRevision: string | null = null) {
+  return onBackend(side, () => loadStatsSnapshot(target.supabase as never, userId, { today, rpc: false, haveRevision }))
+}
+
+function normalizeSnapshot(answer: Answer): unknown {
+  const result = answer as Awaited<ReturnType<typeof loadStatsSnapshot>>
+  // The two stores count revisions separately; everything else must match.
+  return result.status === "ok" ? { ...result.snapshot, revision: null } : result
+}
+
 async function statsSupabase(target: Target, userId: string, today: string): Promise<BoxStatsSeries | undefined> {
   const series = await loadBoxStatsSeries(target.supabase as never, userId, ROOT_STATS_SCOPE, { today })
   return series.get(ROOT_STATS_SCOPE)
@@ -560,6 +634,16 @@ async function main() {
   for (const userId of ids) {
     const inputs = await userInputs(target, userId)
     const result: UserResult = { user: short(userId), boxes: inputs.boxCount, deepestDepth: inputs.deepestDepth, paths: {} }
+    // Each store's current revision for this user, for the "nothing changed" path.
+    const revisions: Record<Side, string | null> = { supabase: null, neo4j: null }
+    for (const side of SIDES) {
+      try {
+        const first = await appSnapshot(target, side, userId, today)
+        revisions[side] = first.status === "ok" ? first.snapshot.revision : null
+      } catch {
+        revisions[side] = null
+      }
+    }
     const plans: Record<PathName, { calls: Record<Side, Call>; normalize: (answer: Answer) => unknown } | null> = {
       connect: {
         calls: { supabase: () => connectSupabase(target, userId), neo4j: () => connectNeo4j(target, userId) },
@@ -591,12 +675,49 @@ async function main() {
         calls: { supabase: () => statsSupabase(target, userId, today), neo4j: () => statsNeo4j(userId, today) },
         normalize: (answer) => normalizeStats(answer as BoxStatsSeries | undefined),
       },
+      "app-root": {
+        calls: {
+          supabase: () => onBackend("supabase", () => loadDashboardRootData(target.supabase as never, userId)),
+          neo4j: () => onBackend("neo4j", () => loadDashboardRootData(target.supabase as never, userId)),
+        },
+        normalize: (answer) => normalizeDashboard(answer as DashboardData),
+      },
+      "app-tree": {
+        calls: { supabase: () => appTree(target, "supabase", userId), neo4j: () => appTree(target, "neo4j", userId) },
+        normalize: (answer) => answer,
+      },
+      "app-folder": inputs.largestRootBoxId
+        ? {
+            calls: {
+              supabase: () => appFolder(target, "supabase", userId, inputs.largestRootBoxId!),
+              neo4j: () => appFolder(target, "neo4j", userId, inputs.largestRootBoxId!),
+            },
+            normalize: (answer) => answer,
+          }
+        : null,
+      "app-snapshot": {
+        calls: {
+          supabase: () => appSnapshot(target, "supabase", userId, today),
+          neo4j: () => appSnapshot(target, "neo4j", userId, today),
+        },
+        normalize: normalizeSnapshot,
+      },
+      "app-unchanged":
+        revisions.supabase && revisions.neo4j
+          ? {
+              calls: {
+                supabase: () => appSnapshot(target, "supabase", userId, today, revisions.supabase),
+                neo4j: () => appSnapshot(target, "neo4j", userId, today, revisions.neo4j),
+              },
+              normalize: (answer) => (answer as { status: string }).status,
+            }
+          : null,
     }
     const line: string[] = []
     for (const path of PATHS) {
       const plan = plans[path]
       if (!plan) {
-        result.paths[path] = { status: "skipped", detail: "user has no boxes", timings: {} }
+        result.paths[path] = { status: "skipped", detail: "nothing to read for this user", timings: {} }
         line.push(`${path} n/a`)
         continue
       }
