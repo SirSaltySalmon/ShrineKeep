@@ -5,7 +5,17 @@
 ## Verdict
 
 <!-- VERDICT:start -->
-<!-- VERDICT --> _To be written by hand once the full local and cloud runs are in._
+**Interim verdict after the local runs (2026-12-01): Neo4j is not worth adopting for ShrineKeep's reads. It is faster for three bulk tree writes. The larger and cheaper win is fixing how the app queries Postgres.**
+
+41 scenarios at three sizes, every contender returning the same answer before timing.
+
+- **Reads: one SQL statement wins.** Best SQL was fastest in 39 of 41 scenarios at the small size, 36 at medium and 35 at large. Cypher is typically 1.5 to 2 times slower on small reads (about 3 ms against 1.7 ms), because an empty Neo4j call costs about 2.5 ms against 0.8 ms for Postgres. It is 3 to 9 times slower where a read returns many rows or counts per node: dashboard root at the large size 787 ms against 264 ms, descendant counts 158 ms against 17.5 ms, whole-collection tag filter 906 ms against 414 ms.
+- **Writes: Cypher wins the bulk tree operations.** At the large size, deleting a 364-box subtree takes 83 ms against 4,076 ms, pasting one 180 ms against 1,209 ms, moving one 17 ms against 37 ms. Most of the Postgres time is triggers and foreign-key checks, and the delete is dominated by a missing index (see Notes), so part of this gap closes with SQL fixes.
+- **Full-text search: Cypher wins** (45 ms against 165 ms at the large size), against a Postgres query with no full-text index. A GIN index would be the fair comparison and has not been tested.
+- **The app's current path is the slow one, and it breaks at scale.** It is 5 to 20 times slower than best SQL on tree reads because it makes one round trip per tree level (breadcrumbs 32.5 ms against 1.7 ms). At the large size seven app paths fail outright (row cap of 1,000, request URL too long). The visible-tree walk behind public stats takes 9.3 s against 7.4 ms for hand-written SQL.
+- **Stats are not a database problem.** The chart calculation takes 16 to 48 s at the large size whichever store supplies the data.
+
+At today's real data size (tens of rows per user) none of these differences is visible to a user, and a second remote service adds a network hop and Aura Free's pause after 72 idle hours.
 <!-- VERDICT:end -->
 
 ## Method
@@ -20,14 +30,14 @@ Before anything is timed, the runner checks that every contender returns the sam
 
 Speed-ups are p50 ratios against the app path: `4x faster` means the contender's median was a quarter of the app's.
 
-Data: synthetic collections from `bench/seed/generate.ts`; scales s (60 boxes, 1,000 items), m (800 boxes, 20,000 items), l (6,000 boxes, 150,000 items) for the focus user, plus friends and strangers. Scales in this report: s.
+Data: synthetic collections from `bench/seed/generate.ts`; scales s (60 boxes, 1,000 items), m (800 boxes, 20,000 items), l (6,000 boxes, 150,000 items) for the focus user, plus friends and strangers. Scales in this report: s, m, l.
 
 Machine and versions (all on one machine, local Docker; no network between the client and the databases):
 
 - 12th Gen Intel(R) Core(TM) i7-12700H, 20 logical cores, 16 GB RAM, Windows_NT 10.0.26300 (the machine that generated this report)
 - Node v24.14.1
 - Postgres `postgres:17`, PostgREST `postgrest/postgrest:v13.0.7`, Neo4j `neo4j:2026.10.2` (bench/docker-compose.yml)
-- Results: s run at 2026-12-01 03:49 UTC
+- Results: s+m+l run at 2026-12-01 03:39 UTC; s run at 2026-12-01 04:52 UTC; m run at 2026-12-01 05:02 UTC; l run at 2026-12-01 05:49 UTC
 
 ## Local results
 
@@ -39,30 +49,241 @@ Times in milliseconds, p50 / p95. One table per scenario group across scales.
 
 | Scenario | Scale | App today p50 / p95 (ms) | Best SQL p50 / p95 | Cypher p50 / p95 | Cypher vs app | Best SQL vs app | Fastest |
 |---|---|---|---|---|---|---|---|
-| example-descendant-count | s | 14.47 / 17.06 | 1.63 / 2.79 | 3.46 / 4.92 | 4.2x faster | 8.9x faster | sql |
+| example-descendant-count | s | 13.34 / 17.12 | 1.5 / 5.6 | 2.6 / 5.35 | 5.1x faster | 8.9x faster | sql |
+| example-descendant-count | m | 28.99 / 48.23 | 1.77 / 4.6 | 3.41 / 11.84 | 8.5x faster | 16x faster | sql |
+| example-descendant-count | l | **FAILS** | 5.38 / 7.44 | 13.03 / 16.04 | n/a | n/a | sql |
+
+### items
+
+- `items-box-embeds`: Items of one box with photos and tags (the box with the most items) _App path: one PostgREST call, select `*, photos (*), item_tags ( tag:tags (*) )` filtered by box, as the dashboard grid's itemsQuery does. SQL builds the same embeds with correlated jsonb_agg; Cypher uses COLLECT {} subqueries (ITEM_WITH_EMBEDS_RETURN)._
+- `items-dashboard-root`: Dashboard root load: top-level boxes, loose items with embeds, tags, whole box tree _App path: loadDashboardRootData (lib/services/dashboard/load-dashboard-root.ts), four parallel PostgREST calls including `boxes(id, parent_box_id)` for the whole tree, then descendant and child counts in JS. SQL and Cypher fetch the same four sets in one statement and run the same JS counting. PostgREST silently stops at 1000 rows, so once the tree or the loose items pass 1000 the app's answer is…_
+- `items-search-fulltext`: Full-text search of collection items ("golden coin", both words) _No app path: the app only does ILIKE. Cypher: the item_text full-text index (Lucene, standard analyzer, no stemming) with `+golden +coin`, then filtered to the user's collection items. SQL: to_tsvector('simple') @@ websearch_to_tsquery('simple'), the closest Postgres analyzer (lower-case, no stemming), with no GIN index in the bench schema, so a scan of the user's items. Both require both words a…_
+- `items-search-text`: Search collection items by text ("golden coin", substring, case-insensitive) _App path: the search page's one PostgREST call, `.or(name.ilike.%q%,description.ilike.%q%)` with embeds. SQL: the same ILIKE (no trigram index, so a scan of the user's items). Cypher: toLower(...) CONTAINS toLower($q), exact parity with ILIKE for this ASCII query; also a scan of the user's items._
+- `items-tag-filter-box`: Items of one box carrying any of two tags (dashboard tag chips) _App path: loads every item of the box with embeds (itemsQuery) and filters in the browser with filterItemsByIncludeTags (lib/tag-quick-filter.ts). SQL and Cypher filter in the database with EXISTS on the tag link. The two tags are the box's most used ones, so the app filter always applies._
+- `items-tag-filter-collection`: Collection items carrying any of two tags (search page tag filter, no text) _App path: the search page loads every collection item with embeds in one PostgREST call, then keeps the items carrying any include-tag in the browser. Past 1000 collection items PostgREST returns only the first 1000 rows, so the app answer is wrong (reported as FAILS). SQL and Cypher filter in the database._
+
+| Scenario | Scale | App today p50 / p95 (ms) | Best SQL p50 / p95 | Cypher p50 / p95 | Cypher vs app | Best SQL vs app | Fastest |
+|---|---|---|---|---|---|---|---|
+| items-box-embeds | s | 7 / 11.6 | 3.17 / 4.6 | 5.9 / 7.75 | 1.2x faster | 2.2x faster | sql |
+| items-box-embeds | m | 9.21 / 11.57 | 4.26 / 8.43 | 8.37 / 10.23 | 1.1x faster | 2.2x faster | sql |
+| items-box-embeds | l | 18.91 / 20.57 | 4.07 / 6.08 | 8.23 / 10.56 | 2.3x faster | 4.6x faster | sql |
+| items-dashboard-root | s | 5.22 / 7.5 | 3.7 / 4.45 | 6.22 / 6.86 | 0.84x (slower) | 1.4x faster | sql |
+| items-dashboard-root | m | 27.81 / 38.25 | 33.17 / 45.39 | 78.92 / 94.1 | 0.35x (slower) | 0.84x (slower) | app |
+| items-dashboard-root | l | **FAILS** | 263.82 / 278.49 | 786.58 / 817.09 | n/a | n/a | sql |
+| items-search-fulltext | s | n/a | 5.24 / 5.98 | 5.47 / 5.89 | n/a | n/a | sql |
+| items-search-fulltext | m | n/a | 25.71 / 28.57 | 10.09 / 12 | n/a | n/a | cypher |
+| items-search-fulltext | l | n/a | 164.78 / 206.24 | 45.38 / 49 | n/a | n/a | cypher |
+| items-search-text | s | 6.21 / 7.87 | 3.51 / 4.93 | 5.72 / 6.99 | 1.1x faster | 1.8x faster | sql |
+| items-search-text | m | 25.11 / 29.11 | 20.55 / 23.6 | 39.12 / 49.32 | 0.64x (slower) | 1.2x faster | sql |
+| items-search-text | l | 153.9 / 162.54 | 69.96 / 79.59 | 264.21 / 280.61 | 0.58x (slower) | 2.2x faster | sql |
+| items-tag-filter-box | s | 5.88 / 8.41 | 2.81 / 4.69 | 4.19 / 7.28 | 1.4x faster | 2.1x faster | sql |
+| items-tag-filter-box | m | 6.99 / 9.79 | 2.84 / 5.88 | 4.03 / 5.78 | 1.7x faster | 2.5x faster | sql |
+| items-tag-filter-box | l | 11.02 / 19.93 | 2.65 / 4.46 | 3.84 / 9.19 | 2.9x faster | 4.2x faster | sql |
+| items-tag-filter-collection | s | 64.92 / 82.93 | 14.28 / 20.63 | 33.5 / 44.83 | 1.9x faster | 4.5x faster | sql |
+| items-tag-filter-collection | m | **FAILS** | 102.16 / 116.81 | 230.39 / 250.84 | n/a | n/a | sql |
+| items-tag-filter-collection | l | **FAILS** | 414.13 / 455.27 | 906.12 / 932.34 | n/a | n/a | sql |
+
+### social
+
+- `social-fof-focus`: NOT AN APP FEATURE: friends-of-friends who are not yet friends, top 20 by mutual friends (user: focus) _Forward-looking, not an existing app feature: friend suggestions. No app contender. Excludes the user, current friends, anyone blocked either way, and unpublishable users. Ranked by number of mutual friends, then id. For the focus user the answer is empty by construction (every friend-of-a-friend in the seed is already the focus user's friend), but both engines still expand every two-hop path._
+- `social-fof-friend`: NOT AN APP FEATURE: friends-of-friends who are not yet friends, top 20 by mutual friends (user: friend) _Forward-looking, not an existing app feature: friend suggestions. No app contender. Excludes the user, current friends, anyone blocked either way, and unpublishable users. Ranked by number of mutual friends, then id. From friend 0, whose ring neighbours have friends it does not._
+- `social-friends-first-page`: First page of the focus user's friends list (21-row keyset page, newest first) _App path: lib/social/server/read-core.ts calls social_read_page (surface friends) once through PostgREST as service_role; the function builds a JSON envelope with public_identity per friend. sql: the same keyset query written directly. Compared on friend ids in order and nicknames._
+- `social-friends-later-page`: A later page of the friends list (keyset cursor after the 20th friend, or mid-list when there are fewer) _App path: read-core.ts calls social_read_page twice for a cursor page: once without a cursor for the revision, then with p_after_key and p_expected_revision. Both calls are timed for app. At scale s there are only 20 friends, so the cursor sits after the 10th._
+- `social-incoming-requests`: Pending incoming friend requests for the focus user (first page, newest first) _App path: social_read_page surface requests, direction incoming, through PostgREST as service_role. Seed: three strangers have asked the focus user at every scale._
+- `social-mutual-friends`: NOT AN APP FEATURE: mutual friends of the focus user and friend 0 _Forward-looking, not an existing app feature. No app contender. Intersection of both users' accepted friends, sorted by id._
+- `social-pair-blocked`: Is the viewer a friend of / blocked with the focus user? (viewer: blocked) _No app contender: sharing_private.pair_is_friends / pair_is_blocked are not exposed through PostgREST; the app only reaches them inside sharing_read_context and the social functions (see visibility-viewer-*). sql calls the two helpers directly. Expected answer from the seed: friends=false, blocked=true._
+- `social-pair-blocker`: Is the viewer a friend of / blocked with the focus user? (viewer: blocker) _No app contender: sharing_private.pair_is_friends / pair_is_blocked are not exposed through PostgREST; the app only reaches them inside sharing_read_context and the social functions (see visibility-viewer-*). sql calls the two helpers directly. Expected answer from the seed: friends=false, blocked=true._
+- `social-pair-friend`: Is the viewer a friend of / blocked with the focus user? (viewer: friend) _No app contender: sharing_private.pair_is_friends / pair_is_blocked are not exposed through PostgREST; the app only reaches them inside sharing_read_context and the social functions (see visibility-viewer-*). sql calls the two helpers directly. Expected answer from the seed: friends=true, blocked=false._
+- `social-pair-stranger`: Is the viewer a friend of / blocked with the focus user? (viewer: stranger) _No app contender: sharing_private.pair_is_friends / pair_is_blocked are not exposed through PostgREST; the app only reaches them inside sharing_read_context and the social functions (see visibility-viewer-*). sql calls the two helpers directly. Expected answer from the seed: friends=false, blocked=false._
+
+| Scenario | Scale | App today p50 / p95 (ms) | Best SQL p50 / p95 | Cypher p50 / p95 | Cypher vs app | Best SQL vs app | Fastest |
+|---|---|---|---|---|---|---|---|
+| social-fof-focus | s | n/a | 2.04 / 2.3 | 2.22 / 3.27 | n/a | n/a | sql |
+| social-fof-focus | m | n/a | 2.69 / 3.37 | 2.93 / 3.84 | n/a | n/a | sql |
+| social-fof-focus | l | n/a | 4.25 / 5.75 | 4.64 / 5.38 | n/a | n/a | sql |
+| social-fof-friend | s | n/a | 2.06 / 2.48 | 2.52 / 3.05 | n/a | n/a | sql |
+| social-fof-friend | m | n/a | 2.3 / 2.6 | 3.06 / 3.68 | n/a | n/a | sql |
+| social-fof-friend | l | n/a | 2.61 / 2.8 | 4.3 / 5.58 | n/a | n/a | sql |
+| social-friends-first-page | s | 5.03 / 10.46 | 2.01 / 2.61 | 3.02 / 4.63 | 1.7x faster | 2.5x faster | sql |
+| social-friends-first-page | m | 6.35 / 7.9 | 2.06 / 3.57 | 3.92 / 5.22 | 1.6x faster | 3.1x faster | sql |
+| social-friends-first-page | l | 9.91 / 15.77 | 2.37 / 3.23 | 6.85 / 15.66 | 1.4x faster | 4.2x faster | sql |
+| social-friends-later-page | s | 9.33 / 11.56 | 1.99 / 2.83 | 2.91 / 4.03 | 3.2x faster | 4.7x faster | sql |
+| social-friends-later-page | m | 10.96 / 13.5 | 2.06 / 2.81 | 3.5 / 4.91 | 3.1x faster | 5.3x faster | sql |
+| social-friends-later-page | l | 16.68 / 19.69 | 2.41 / 5.24 | 6.42 / 8.56 | 2.6x faster | 6.9x faster | sql |
+| social-incoming-requests | s | 4.16 / 5.26 | 1.7 / 2.2 | 2.64 / 3.51 | 1.6x faster | 2.4x faster | sql |
+| social-incoming-requests | m | 3.59 / 7.08 | 1.59 / 3.85 | 2.41 / 7.56 | 1.5x faster | 2.3x faster | sql |
+| social-incoming-requests | l | 7.27 / 14.35 | 5.23 / 12.64 | 4.94 / 8.28 | 1.5x faster | 1.4x faster | cypher |
+| social-mutual-friends | s | n/a | 1.43 / 1.98 | 2.44 / 3.26 | n/a | n/a | sql |
+| social-mutual-friends | m | n/a | 1.43 / 2.12 | 2.21 / 2.85 | n/a | n/a | sql |
+| social-mutual-friends | l | n/a | 1.84 / 2.86 | 2.7 / 6.24 | n/a | n/a | sql |
+| social-pair-blocked | s | n/a | 1.47 / 1.85 | 2.25 / 3.1 | n/a | n/a | sql |
+| social-pair-blocked | m | n/a | 1.43 / 2.46 | 2.29 / 2.87 | n/a | n/a | sql |
+| social-pair-blocked | l | n/a | 5.23 / 12.12 | 5.6 / 9.35 | n/a | n/a | sql |
+| social-pair-blocker | s | n/a | 1.46 / 2.11 | 2.52 / 4.15 | n/a | n/a | sql |
+| social-pair-blocker | m | n/a | 1.36 / 3.14 | 2.12 / 5.99 | n/a | n/a | sql |
+| social-pair-blocker | l | n/a | 1.62 / 5.59 | 2.57 / 2.85 | n/a | n/a | sql |
+| social-pair-friend | s | n/a | 1.77 / 2.38 | 2.82 / 4.12 | n/a | n/a | sql |
+| social-pair-friend | m | n/a | 1.7 / 6.93 | 3.04 / 7.05 | n/a | n/a | sql |
+| social-pair-friend | l | n/a | 5.32 / 9.65 | 3.81 / 10.28 | n/a | n/a | cypher |
+| social-pair-stranger | s | n/a | 1.77 / 2.38 | 3.03 / 3.98 | n/a | n/a | sql |
+| social-pair-stranger | m | n/a | 1.24 / 2.31 | 1.95 / 4 | n/a | n/a | sql |
+| social-pair-stranger | l | n/a | 1.67 / 2.55 | 2.63 / 3.8 | n/a | n/a | sql |
+
+### stats
+
+- `stats-box-subtree`: Value-over-time stats of one top-level box and its whole subtree _App path: loadBoxStatsSeries (lib/services/boxes/load-box-stats.ts) pages through PostgREST 1000 rows at a time: the box tree, then the items of the boxes in scope (100 box ids per request), then their value history (100 item ids per request, 4 requests in flight). SQL and Cypher load the same items and value history in one statement. Every contender then runs buildBoxStats (lib/stats/box-stats-s…_
+- `stats-root`: Value-over-time stats of the whole collection (scope "root") _App path: loadBoxStatsSeries (lib/services/boxes/load-box-stats.ts) pages through PostgREST 1000 rows at a time: the box tree, then the items of the boxes in scope (100 box ids per request), then their value history (100 item ids per request, 4 requests in flight). SQL and Cypher load the same items and value history in one statement. Every contender then runs buildBoxStats (lib/stats/box-stats-s…_
+- `stats-sparklines`: Sparklines for every top-level box at once _App path: the dashboard (lib/hooks/use-box-sparklines.ts) posts the top-level box ids in batches of 100 to /api/boxes/sparklines, in parallel; each batch runs loadBoxSparklines, i.e. loadBoxStatsSeries (lib/services/boxes/load-box-stats.ts) pages through PostgREST 1000 rows at a time: the box tree, then the items of the boxes in scope (100 box ids per request), then their value history (100 item …_
+
+| Scenario | Scale | App today p50 / p95 (ms) | Best SQL p50 / p95 | Cypher p50 / p95 | Cypher vs app | Best SQL vs app | Fastest |
+|---|---|---|---|---|---|---|---|
+| stats-box-subtree | s | 88.66 / 186.69 | 66.73 / 78.31 | 86.68 / 95.77 | 1.0x faster | 1.3x faster | sql |
+| stats-box-subtree | m | 1616.87 / 1666.9 | 1419.03 / 1492.23 | 1689.32 / 1733.31 | 0.96x (slower) | 1.1x faster | sql |
+| stats-box-subtree | l | 17970.07 / 18172.84 | 16384.86 / 16510.49 | 18807.95 / 18881.49 | 0.96x (slower) | 1.1x faster | sql |
+| stats-root | s | 177.11 / 190.12 | 148.69 / 159.53 | 182.46 / 210.39 | 0.97x (slower) | 1.2x faster | sql |
+| stats-root | m | 5270.9 / 5568.52 | 4825.75 / 5135.24 | 5412.25 / 5541.45 | 0.97x (slower) | 1.1x faster | sql |
+| stats-root | l | 47663.35 / 47971.77 | 36413.51 / 36500.37 | 41858.99 / 42724.6 | 1.1x faster | 1.3x faster | sql |
+| stats-sparklines | s | 108.78 / 124.09 | 80.84 / 87.46 | 108.9 / 118.42 | 1.00x (slower) | 1.3x faster | sql |
+| stats-sparklines | m | 3603.82 / 3746.85 | 3408.64 / 3478.16 | 3957.68 / 4058.26 | 0.91x (slower) | 1.1x faster | sql |
+| stats-sparklines | l | 29251.83 / 29569.46 | 27398.56 / 27725.72 | 32462.63 / 32544.95 | 0.90x (slower) | 1.1x faster | sql |
+
+### tree
+
+- `tree-ancestors`: Breadcrumbs (every ancestor, root first) of the deepest box _App path: components/breadcrumbs.tsx fetches select * by id, then its parent, one PostgREST round trip per level (depth round trips)._
+- `tree-children`: Children of the box with the most children, ordered by position _App path: the dashboard folder query in lib/hooks/use-dashboard-data.ts (select * where parent_box_id = box order by position), one PostgREST round trip._
+- `tree-cycle-check-accept`: Cycle check: move a top-level box under the deepest box of another tree (accepted) _App path: validateBoxesMove in lib/api/move-box.ts walks the target's ancestor chain with one PostgREST .single() per level. The guard_box_tree trigger repeats the same check inside the UPDATE, so the walk is extra work._
+- `tree-cycle-check-reject`: Cycle check: move a top-level box under its own deepest descendant (rejected) _App path: validateBoxesMove in lib/api/move-box.ts walks the target's ancestor chain with one PostgREST .single() per level. The guard_box_tree trigger repeats the same check inside the UPDATE, so the walk is extra work._
+- `tree-delete-subtree`: Delete a whole subtree with its items (delete-all); wishlist items aimed at it are detached _Postgres cost today: the wishlist_target_box_id foreign key (ON DELETE SET NULL) has only a partial index (WHERE is_wishlist), so each deleted box's FK action seq-scans all of items (~190k rows locally). App path: deleteBoxes in lib/api/delete-box.ts: the sharing_delete_boxes RPC through PostgREST (service role), then removeUnreferencedUnregisteredStorage's .in(storage_path) select over the delet…_
+- `tree-descendant-counts`: Descendant count of every box the user owns (dashboard, each folder load) _App path: lib/hooks/use-dashboard-data.ts selects id, parent_box_id for the whole tree (one PostgREST request) and runs countDescendantsById from lib/sharing/box-editor.ts in the browser._
+- `tree-move`: Move a whole subtree under a narrower top-level box (clamps every descendant's audience) _App path: moveBoxes in lib/api/move-box.ts: ownership select, then validateBoxesMove walks the target's ancestors (one round trip per level), then one UPDATE whose triggers repeat the cycle check and clamp the subtree._
+- `tree-paste`: Paste (duplicate) a whole subtree with its items, photos, tags and value history under another box _App path: app/api/boxes/paste/route.ts: target ownership select, expandBoxRefsToTrees (the per-level subtree walk, then boxes, items, wishlist items and value history each with .in(ids)), subscription and cap selects, then the paste_box_trees_atomic RPC._
+- `tree-subtree-ids`: Every box id in the largest top-level box's subtree (itself included) _App path: fetchSubtreeBoxIds in lib/api/copy-expand.ts (copy/paste and subtree counts), one PostgREST .in(parent_box_id, level) round trip per level; the URL grows with the widest level._
+- `tree-subtree-item-count`: Collection items anywhere under the largest top-level box _App path: countCollectionItemsInBoxSubtrees in lib/api/copy-expand.ts (paste cap pre-check): the per-level subtree walk, then one count(exact) with .in(box_id, every subtree id)._
+
+| Scenario | Scale | App today p50 / p95 (ms) | Best SQL p50 / p95 | Cypher p50 / p95 | Cypher vs app | Best SQL vs app | Fastest |
+|---|---|---|---|---|---|---|---|
+| tree-ancestors | s | 11.31 / 13.67 | 1.62 / 2.02 | 2.76 / 3.37 | 4.1x faster | 7.0x faster | sql |
+| tree-ancestors | m | 20.23 / 50.53 | 1.8 / 7.23 | 3.13 / 9.34 | 6.5x faster | 11x faster | sql |
+| tree-ancestors | l | 32.47 / 95.54 | 1.65 / 4.49 | 3.21 / 5.46 | 10x faster | 20x faster | sql |
+| tree-children | s | 3.27 / 4.37 | 1.41 / 3.18 | 2.72 / 3.5 | 1.2x faster | 2.3x faster | sql |
+| tree-children | m | 3.31 / 5.41 | 1.7 / 4.57 | 3.32 / 6.41 | 1.00x (slower) | 1.9x faster | sql |
+| tree-children | l | 13.35 / 14.51 | 1.6 / 2.85 | 3.3 / 3.89 | 4.0x faster | 8.3x faster | sql |
+| tree-cycle-check-accept | s | 9.05 / 18.14 | 1.36 / 3.1 | 2.21 / 4.96 | 4.1x faster | 6.7x faster | sql |
+| tree-cycle-check-accept | m | 23.13 / 39.06 | 1.37 / 2.51 | 2.51 / 5.57 | 9.2x faster | 17x faster | sql |
+| tree-cycle-check-accept | l | 31.77 / 40.83 | 1.47 / 1.76 | 2.54 / 4.36 | 13x faster | 22x faster | sql |
+| tree-cycle-check-reject | s | 10.13 / 14.41 | 1.32 / 2.85 | 2.25 / 5.21 | 4.5x faster | 7.7x faster | sql |
+| tree-cycle-check-reject | m | 20.71 / 31.01 | 1.52 / 6.31 | 2.37 / 4.37 | 8.7x faster | 14x faster | sql |
+| tree-cycle-check-reject | l | 35.16 / 49.78 | 1.49 / 2.08 | 2.75 / 3.96 | 13x faster | 24x faster | sql |
+| tree-delete-subtree | s | 815.7 / 864.95 | 448.62 / 468.67 | 22.9 / 37.52 | 36x faster | 1.8x faster | cypher |
+| tree-delete-subtree | m | **FAILS** | 1377.91 / 1409.81 | 37.43 / 47.54 | n/a | n/a | cypher |
+| tree-delete-subtree | l | **FAILS** | 4076.11 / 4222.18 | 83.03 / 114.37 | n/a | n/a | cypher |
+| tree-descendant-counts | s | 3.38 / 6.02 | 1.7 / 5.54 | 2.91 / 8.43 | 1.2x faster | 2.0x faster | sql |
+| tree-descendant-counts | m | 5.14 / 6.98 | 3.43 / 6.75 | 16.01 / 20.31 | 0.32x (slower) | 1.5x faster | sql |
+| tree-descendant-counts | l | **FAILS** | 17.51 / 22.24 | 158.09 / 177.07 | n/a | n/a | sql |
+| tree-move | s | 22.41 / 26.59 | 9.74 / 14.79 | 10.64 / 16.78 | 2.1x faster | 2.3x faster | sql |
+| tree-move | m | 26.03 / 29.66 | 16.39 / 25.8 | 12.67 / 15.92 | 2.1x faster | 1.6x faster | cypher |
+| tree-move | l | 51.91 / 62.6 | 36.63 / 45.75 | 16.74 / 18.86 | 3.1x faster | 1.4x faster | cypher |
+| tree-paste | s | 229.03 / 272.99 | 103.29 / 114.36 | 81.29 / 96.16 | 2.8x faster | 2.2x faster | cypher |
+| tree-paste | m | 495.66 / 547.2 | 256.62 / 274.07 | 78.93 / 90.21 | 6.3x faster | 1.9x faster | cypher |
+| tree-paste | l | **FAILS** | 1208.97 / 1414.64 | 180.35 / 202.95 | n/a | n/a | cypher |
+| tree-subtree-ids | s | 12.22 / 17.45 | 1.52 / 3.25 | 2.56 / 4.36 | 4.8x faster | 8.0x faster | sql |
+| tree-subtree-ids | m | 28.93 / 42.17 | 2.03 / 3.95 | 4.21 / 6.68 | 6.9x faster | 14x faster | sql |
+| tree-subtree-ids | l | **FAILS** | 5.6 / 6.08 | 26.54 / 35.23 | n/a | n/a | sql |
+| tree-subtree-item-count | s | 16.16 / 23.8 | 1.6 / 4.29 | 2.51 / 3.99 | 6.4x faster | 10x faster | sql |
+| tree-subtree-item-count | m | 34.86 / 49.93 | 3.24 / 6.62 | 4.77 / 7.72 | 7.3x faster | 11x faster | sql |
+| tree-subtree-item-count | l | **FAILS** | 20.78 / 23.24 | 30.79 / 35.75 | n/a | n/a | sql |
+
+### visibility
+
+- `visibility-box-items-financials-masked`: Visible items in one box for a friend viewer, first page, share_financials = false _App path: read-core.ts page() calls sharing_read_context, then sharing_read_page (surface items, parent = the box) through PostgREST; both calls are timed (thumbnail URL signing afterwards is not). The function checks the box is visible, then returns up to 21 items by (position, id) with current value, acquisition price and date nulled when the box does not share financials. The box is the friend…_
+- `visibility-box-items-financials-shown`: Visible items in one box for a friend viewer, first page, share_financials = true _App path: read-core.ts page() calls sharing_read_context, then sharing_read_page (surface items, parent = the box) through PostgREST; both calls are timed (thumbnail URL signing afterwards is not). The function checks the box is visible, then returns up to 21 items by (position, id) with current value, acquisition price and date nulled when the box does not share financials. The box is the friend…_
+- `visibility-connected-boxes-friend`: Every box reachable from the root through visible boxes only, for a friend viewer _App path: sharing_private.visible_connected_box_ids, which sharing_read_stats runs internally (its 8000-box cap and item filter). sharing_private is not exposed through PostgREST, so `app` here is that same function called directly over SQL, not a PostgREST round trip. It checks collection_box_is_visible (publishable + block + friendship lookups) on every box it visits. sql: the same recursive wa…_
+- `visibility-connected-boxes-guest`: Every box reachable from the root through visible boxes only, for a guest viewer _App path: sharing_private.visible_connected_box_ids, which sharing_read_stats runs internally (its 8000-box cap and item filter). sharing_private is not exposed through PostgREST, so `app` here is that same function called directly over SQL, not a PostgREST round trip. It checks collection_box_is_visible (publishable + block + friendship lookups) on every box it visits. sql: the same recursive wa…_
+- `visibility-top-boxes-friend`: Visible top-level boxes of the focus user, first page, for a friend viewer _App path: read-core.ts page() calls sharing_read_context, then sharing_read_page (surface boxes, no parent) with the revision, both through PostgREST as service_role; both calls are timed. The function checks every box and every child with collection_box_is_visible, which re-runs the publishable and block checks per row. Compared on box ids in (position, id) order and the hasVisibleChildren flag._
+- `visibility-top-boxes-guest`: Visible top-level boxes of the focus user, first page, for a guest viewer _App path: read-core.ts page() calls sharing_read_context, then sharing_read_page (surface boxes, no parent) with the revision, both through PostgREST as service_role; both calls are timed. The function checks every box and every child with collection_box_is_visible, which re-runs the publishable and block checks per row. Compared on box ids in (position, id) order and the hasVisibleChildren flag._
+- `visibility-viewer-blocked`: Viewer category for a profile visit: blocked viewer (expect not_found) _App path: lib/sharing/server/read-core.ts context() calls sharing_read_context through PostgREST as service_role. It checks the owner is publishable and no block exists either way (else not_found), then classifies the viewer (guest/owner/friend/stranger) and the relationship (self/friends/outgoing_pending/incoming_pending/none), and returns the profile. Compared on category, relationship, nicknam…_
+- `visibility-viewer-friend`: Viewer category for a profile visit: friend viewer (expect friend) _App path: lib/sharing/server/read-core.ts context() calls sharing_read_context through PostgREST as service_role. It checks the owner is publishable and no block exists either way (else not_found), then classifies the viewer (guest/owner/friend/stranger) and the relationship (self/friends/outgoing_pending/incoming_pending/none), and returns the profile. Compared on category, relationship, nicknam…_
+- `visibility-viewer-guest`: Viewer category for a profile visit: guest viewer (expect guest) _App path: lib/sharing/server/read-core.ts context() calls sharing_read_context through PostgREST as service_role. It checks the owner is publishable and no block exists either way (else not_found), then classifies the viewer (guest/owner/friend/stranger) and the relationship (self/friends/outgoing_pending/incoming_pending/none), and returns the profile. Compared on category, relationship, nicknam…_
+- `visibility-viewer-owner`: Viewer category for a profile visit: owner viewer (expect owner) _App path: lib/sharing/server/read-core.ts context() calls sharing_read_context through PostgREST as service_role. It checks the owner is publishable and no block exists either way (else not_found), then classifies the viewer (guest/owner/friend/stranger) and the relationship (self/friends/outgoing_pending/incoming_pending/none), and returns the profile. Compared on category, relationship, nicknam…_
+- `visibility-viewer-pending`: Viewer category for a profile visit: pending viewer (expect stranger) _App path: lib/sharing/server/read-core.ts context() calls sharing_read_context through PostgREST as service_role. It checks the owner is publishable and no block exists either way (else not_found), then classifies the viewer (guest/owner/friend/stranger) and the relationship (self/friends/outgoing_pending/incoming_pending/none), and returns the profile. Compared on category, relationship, nicknam…_
+
+| Scenario | Scale | App today p50 / p95 (ms) | Best SQL p50 / p95 | Cypher p50 / p95 | Cypher vs app | Best SQL vs app | Fastest |
+|---|---|---|---|---|---|---|---|
+| visibility-box-items-financials-masked | s | 8 / 10.29 | 2.19 / 3.61 | 3.09 / 6.21 | 2.6x faster | 3.7x faster | sql |
+| visibility-box-items-financials-masked | m | 10.48 / 35.87 | 2.41 / 3.98 | 3.21 / 4.25 | 3.3x faster | 4.3x faster | sql |
+| visibility-box-items-financials-masked | l | 35.42 / 37.86 | 2.54 / 2.83 | 3.33 / 6.22 | 11x faster | 14x faster | sql |
+| visibility-box-items-financials-shown | s | 8.18 / 14.66 | 2.41 / 4.76 | 3.34 / 4.84 | 2.4x faster | 3.4x faster | sql |
+| visibility-box-items-financials-shown | m | 8.66 / 10.68 | 2.45 / 4.01 | 3.35 / 5.6 | 2.6x faster | 3.5x faster | sql |
+| visibility-box-items-financials-shown | l | 10.07 / 14.61 | 2.58 / 3.05 | 3.67 / 8.05 | 2.7x faster | 3.9x faster | sql |
+| visibility-connected-boxes-friend | s | 32.68 / 39.04 | 2.35 / 3.17 | 3.14 / 4.95 | 10x faster | 14x faster | sql |
+| visibility-connected-boxes-friend | m | 753.19 / 819.85 | 3.1 / 5.4 | 7.32 / 11.75 | 103x faster | 243x faster | sql |
+| visibility-connected-boxes-friend | l | 9327.15 / 9536.36 | 7.37 / 8.82 | 52.25 / 68.46 | 179x faster | 1266x faster | sql |
+| visibility-connected-boxes-guest | s | 28.6 / 33.7 | 2.29 / 2.9 | 3.08 / 4.3 | 9.3x faster | 12x faster | sql |
+| visibility-connected-boxes-guest | m | 667.92 / 750.62 | 2.76 / 4.8 | 5.73 / 10.24 | 117x faster | 242x faster | sql |
+| visibility-connected-boxes-guest | l | 6570.58 / 6681.2 | 5.37 / 6 | 24.18 / 27.43 | 272x faster | 1224x faster | sql |
+| visibility-top-boxes-friend | s | 9.6 / 11.2 | 1.99 / 2.97 | 2.59 / 3.58 | 3.7x faster | 4.8x faster | sql |
+| visibility-top-boxes-friend | m | 20.48 / 28.69 | 2.12 / 7.69 | 3.12 / 8.41 | 6.6x faster | 9.7x faster | sql |
+| visibility-top-boxes-friend | l | 70.24 / 81.33 | 2.66 / 5.04 | 4.4 / 8.5 | 16x faster | 26x faster | sql |
+| visibility-top-boxes-guest | s | 8.73 / 14.55 | 1.73 / 4.52 | 2.7 / 5.84 | 3.2x faster | 5.0x faster | sql |
+| visibility-top-boxes-guest | m | 18.42 / 22.44 | 1.88 / 3.57 | 2.92 / 6.87 | 6.3x faster | 9.8x faster | sql |
+| visibility-top-boxes-guest | l | 60.37 / 67 | 3.69 / 7.38 | 5.33 / 10.49 | 11x faster | 16x faster | sql |
+| visibility-viewer-blocked | s | 2.85 / 6.01 | 1.51 / 4.52 | 2.26 / 4.9 | 1.3x faster | 1.9x faster | sql |
+| visibility-viewer-blocked | m | 3.63 / 8.86 | 1.99 / 5.65 | 2.95 / 6.7 | 1.2x faster | 1.8x faster | sql |
+| visibility-viewer-blocked | l | 3.15 / 4.37 | 1.78 / 2.11 | 2.54 / 4.3 | 1.2x faster | 1.8x faster | sql |
+| visibility-viewer-friend | s | 3.19 / 6.1 | 1.61 / 5.04 | 2.38 / 10.03 | 1.3x faster | 2.0x faster | sql |
+| visibility-viewer-friend | m | 3.06 / 4.44 | 1.6 / 2.79 | 2.57 / 11.03 | 1.2x faster | 1.9x faster | sql |
+| visibility-viewer-friend | l | 4.15 / 5.93 | 1.9 / 3.45 | 3.11 / 5.16 | 1.3x faster | 2.2x faster | sql |
+| visibility-viewer-guest | s | 3.77 / 7.22 | 1.64 / 2.59 | 2.48 / 3.76 | 1.5x faster | 2.3x faster | sql |
+| visibility-viewer-guest | m | 3.7 / 8.62 | 1.79 / 5.53 | 3.07 / 7.72 | 1.2x faster | 2.1x faster | sql |
+| visibility-viewer-guest | l | 4.31 / 5.17 | 1.9 / 2.12 | 3.25 / 4.42 | 1.3x faster | 2.3x faster | sql |
+| visibility-viewer-owner | s | 3.17 / 6.77 | 1.75 / 6.05 | 2.32 / 4.8 | 1.4x faster | 1.8x faster | sql |
+| visibility-viewer-owner | m | 3.06 / 6.07 | 1.59 / 3.82 | 2.47 / 4.68 | 1.2x faster | 1.9x faster | sql |
+| visibility-viewer-owner | l | 4.18 / 4.62 | 1.86 / 3.41 | 2.92 / 3.64 | 1.4x faster | 2.2x faster | sql |
+| visibility-viewer-pending | s | 3.19 / 5.67 | 1.63 / 2.02 | 2.31 / 3.9 | 1.4x faster | 2.0x faster | sql |
+| visibility-viewer-pending | m | 3.08 / 6.96 | 1.65 / 4.35 | 2.45 / 4.62 | 1.3x faster | 1.9x faster | sql |
+| visibility-viewer-pending | l | 3.69 / 5.21 | 1.84 / 3.2 | 2.85 / 5.18 | 1.3x faster | 2.0x faster | sql |
 
 ### Contenders that fail
 
-None: every contender answered, and agreed, at every scale it ran.
+| Scenario | Scale | Contender | Reason |
+|---|---|---|---|
+| example-descendant-count | l | app | TypeError: fetch failed |
+| items-dashboard-root | l | app | box tree: PostgREST returned 1000 of 6000 rows (row cap 1000) |
+| items-tag-filter-collection | m | app | collection items: PostgREST returned 1000 of 20000 rows (row cap 1000) |
+| items-tag-filter-collection | l | app | collection items: PostgREST returned 1000 of 150000 rows (row cap 1000) |
+| tree-delete-subtree | m | app | TypeError: fetch failed |
+| tree-delete-subtree | l | app | Bad Request |
+| tree-descendant-counts | l | app | Error: PostgREST max-rows cut a response at 1000 rows; the app would use the partial answer as complete |
+| tree-paste | l | app | TypeError: fetch failed |
+| tree-subtree-ids | l | app | TypeError: fetch failed |
+| tree-subtree-item-count | l | app | TypeError: fetch failed |
 
 ## Cloud: Supabase project vs Aura on the real data
 
-> **These are not cloud numbers.** `cloud-latest.json` comes from `bench/cloud/run.ts --local`: both sides were the local Docker stack with the synthetic scale-s focus user. It proves the harness works; rerun it against the hosted services for the real comparison.
+Not run yet. From the main checkout, after importing the real data into Aura:
 
-Run 2026-12-01 03:59 UTC, local mode, Node v24.14.1: 1 user(s) with at least one box or item, 20 interleaved calls per path per user after 3 warm-up round(s), 24 s in all.
-
-Where several users were timed on a path, each user's p50 is taken first and the row gives the p50 and p95 of those per-user medians, so one large collection does not dominate; a row marked _(1 user)_ gives that user's own p50 and p95. The Supabase side is supabase-js with the service-role key through PostgREST, calling the app's own loaders; the Neo4j side is one Cypher statement through `lib/graph` (auto-commit, READ). Both sides were checked to return the same answer for each user before timing.
-
-| Path | What is compared | Users timed | Supabase p50 / p95 (ms) | Neo4j p50 / p95 (ms) | Neo4j vs Supabase |
-|---|---|---|---|---|---|
-| connect | Fresh client, first query (box count) | 1 _(1 user)_ | 24.08 / 120.89 | 44.4 / 146.58 | 0.54x (slower) |
-| dashboard | Dashboard root load: loadDashboardRootData vs one Cypher statement | 1 _(1 user)_ | 35.24 / 69.34 | 16.55 / 34.66 | 2.1x faster |
-| breadcrumbs | Breadcrumbs of the deepest box: one request per level vs one traversal | 1 _(1 user)_ | 39.43 / 74.63 | 8.02 / 30.95 | 4.9x faster |
-| subtree | Item count under the largest top-level box: countCollectionItemsInBoxSubtrees vs one traversal | 1 _(1 user)_ | 32.38 / 43.88 | 5.42 / 7.53 | 6.0x faster |
-| stats | Whole-collection stats: loadBoxStatsSeries(..., "root") vs one statement | 1 _(1 user)_ | 311.39 / 617.87 | 380.35 / 558.82 | 0.82x (slower) |
+```
+node --env-file=.env.local --import tsx bench/cloud/run.ts
+npx tsx bench/report.ts
+```
 
 ## Notes
 
 <!-- NOTES:start -->
-<!-- NOTES --> _Caveats, surprises and follow-ups, written by hand._
+**Caveats**
+
+- Local numbers: Postgres 17, PostgREST and Neo4j 2026.10 Community in Docker on one Windows machine, 2 GB each. Both stores are on the same host, so network distance is excluded on purpose. The cloud section covers that.
+- Stats scenarios ran with 5 iterations at the medium size and 3 at the large size because one call takes seconds; their p95 is not meaningful.
+- "Best SQL" runs as a superuser straight to Postgres, without the PostgREST hop the app pays. "App today" includes that hop.
+- The Neo4j queries are first versions written for parity, not tuned. The dashboard and descendant-count queries count per box and could be rewritten.
+- Synthetic data: one large collection per size (1,000 / 20,000 / 150,000 items; box depth 4 / 8 / 12). Real collections are far smaller.
+
+**Problems found in the existing app (independent of Neo4j)**
+
+- `items.wishlist_target_box_id` has only partial indexes, so deleting a box scans the whole items table for the foreign-key check: about 20 ms per box at the large size. A plain index should remove most of the 4 s delete.
+- `sharing_private.visible_connected_box_ids` re-runs its visibility helper for every box at every level because the helpers cannot be inlined. Public stats call it two or three times per request. Hand-written SQL does the same walk over 1,000 times faster at the large size.
+- Reads that do not page are cut at 1,000 rows and treated as complete: dashboard descendant counts, the search page's tag filter.
+- `.in()` lists with thousands of ids make the request URL too long: subtree walk, subtree item count, paste.
+- After a large box delete the storage cleanup check fails, is logged and skipped, so the photo files stay.
+- `buildBoxStats` grows with items times distinct days and dominates every stats request.
 <!-- NOTES:end -->
