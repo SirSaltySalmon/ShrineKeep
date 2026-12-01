@@ -1,3 +1,4 @@
+import { ensureGraphUser } from "@/lib/graph/ensure-user"
 import { getDataBackend } from "../backend"
 import { NEO4J_RPC_HANDLERS } from "./neo4j/registry"
 
@@ -33,8 +34,30 @@ export async function callGraphRpc(name: string, args: Record<string, unknown>):
   }
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const USER_ARGUMENT = /(^|_)(actor|owner|target|viewer|user)_id$/
+
+/**
+ * The SQL functions find every account in `public.users`. A graph handler only finds users that have a
+ * `User` node, which is created on first use, so make sure the accounts named in the arguments have one
+ * before the handler runs. An id with no profile is left for the handler to answer as the SQL would.
+ */
+async function ensureGraphUsersNamedIn(args: Record<string, unknown>): Promise<void> {
+  const keys = Object.keys(args)
+  for (let index = 0; index < keys.length; index++) {
+    const value = args[keys[index]]
+    if (!USER_ARGUMENT.test(keys[index]) || typeof value !== "string" || !UUID.test(value)) continue
+    try {
+      await ensureGraphUser(value.toLowerCase())
+    } catch {
+      // No such account, or the profile could not be read: the handler decides what that means.
+    }
+  }
+}
+
 export function getBackendRpc(service: RpcSource): BackendRpc {
   const passThrough: BackendRpc = (name, args) => service.rpc(name, args)
   if (getDataBackend() !== "neo4j") return passThrough
-  return (name, args) => (hasGraphHandler(name) ? callGraphRpc(name, args) : passThrough(name, args))
+  return (name, args) =>
+    hasGraphHandler(name) ? ensureGraphUsersNamedIn(args).then(() => callGraphRpc(name, args)) : passThrough(name, args)
 }

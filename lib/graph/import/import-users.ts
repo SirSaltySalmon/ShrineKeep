@@ -106,6 +106,8 @@ export async function wipeGraphUsers(
   )
   await run(`MATCH (n:Notification)-[:TO|FROM]->(u:User) WHERE u.id IN $ids DETACH DELETE n`)
   await run(`MATCH (u:User)-[r:FRIENDS_WITH|REQUESTED|BLOCKS]-(:User) WHERE u.id IN $ids DELETE r`)
+  // Rate-limit windows and idempotency receipts the social handlers hang off the acting user.
+  await run(`MATCH (u:User)-[:HAS_RATE_LIMIT|HAS_SOCIAL_RECEIPT]->(n) WHERE u.id IN $ids DETACH DELETE n`)
   if (options.removeUserNodes) {
     await run(`MATCH (u:User) WHERE u.id IN $ids DETACH DELETE u`)
   }
