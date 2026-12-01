@@ -81,6 +81,7 @@ export async function createParityWorld(options: { users?: number } = {}): Promi
         "DELETE FROM public.photos p USING public.items i WHERE i.id = p.item_id AND i.user_id = ANY($1::uuid[]) AND p.asset_id IS NOT NULL",
         [ids]
       )
+      await db.query("UPDATE public.public_profiles SET avatar_asset_id = NULL WHERE user_id = ANY($1::uuid[])", [ids])
       // media_assets has no FK to users by design; clear it before the cascade.
       await db.query("DELETE FROM public.media_assets WHERE owner_id = ANY($1::uuid[])", [ids])
       await db.query("DELETE FROM auth.users WHERE id = ANY($1::uuid[])", [ids])

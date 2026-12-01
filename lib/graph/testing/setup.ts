@@ -12,7 +12,17 @@ import { closeLocalPg } from "./world"
 pointGraphAtLocalStack()
 
 beforeAll(async () => {
-  await applyGraphSchema(getGraphDriver(), getGraphDatabase())
+  // Test files start in parallel. When the schema gained an index, several of them create it at
+  // once and all but one fail; by the retry it exists and every statement is a no-op.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await applyGraphSchema(getGraphDriver(), getGraphDatabase())
+      return
+    } catch (error) {
+      if (attempt >= 4) throw error
+      await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)))
+    }
+  }
 })
 
 afterAll(async () => {

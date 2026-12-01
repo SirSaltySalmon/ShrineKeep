@@ -1,5 +1,5 @@
 import { getGraphDatabase, getGraphDriver } from "@/lib/graph/driver"
-import { resetEnsuredGraphUsers } from "@/lib/graph/ensure-user"
+import { forgetEnsuredGraphUser } from "@/lib/graph/ensure-user"
 import { wipeGraphUsers } from "@/lib/graph/import/import-users"
 import { LOCK_AND_BUMP_OWNER, LOCK_OWNER, writeRows } from "@/lib/graph/tx"
 import { normalizeAccountId } from "./types"
@@ -32,9 +32,10 @@ export async function deleteGraphAccount(userId: string): Promise<void> {
     { userId: id }
   )
   // ensureGraphUser caches ids it has seen; a cached id would never get its node back if the
-  // account lives on (an Auth delete that failed after this). The cache has no per-id eviction,
-  // so clear it: each user then costs one indexed lookup again in this process.
-  resetEnsuredGraphUsers()
+  // account lives on (an Auth delete that failed after this), so forget this one. Callers may
+  // pass the id in either case.
+  forgetEnsuredGraphUser(id)
+  forgetEnsuredGraphUser(userId)
 }
 
 /**
@@ -53,4 +54,39 @@ export async function clearGraphAvatar(userId: string): Promise<void> {
      SET owner.updated_at = datetime()`,
     { userId: id }
   )
+}
+
+/** Profile fields an older route still writes to Postgres only. `undefined` leaves one alone, `null` removes it. */
+export interface GraphProfileFields {
+  name?: string
+  avatar_url?: string | null
+  avatar_asset_id?: string | null
+  wishlist_link_enabled?: boolean
+  wishlist_share_token?: string | null
+}
+
+const MIRRORED_PROFILE_FIELDS = ["name", "avatar_url", "avatar_asset_id", "wishlist_link_enabled", "wishlist_share_token"] as const
+
+/**
+ * Copy profile fields onto the user's `User` node after a route changed them
+ * in Postgres, so graph reads (public profile, share link, settings summary)
+ * do not show the old values. Bumps the revision, as the Postgres triggers on
+ * `users.name` and `user_settings` do. Property names come from the fixed
+ * list above, never from a request.
+ */
+export async function mirrorGraphProfile(userId: string, fields: GraphProfileFields): Promise<void> {
+  const set: Record<string, unknown> = {}
+  const remove: string[] = []
+  MIRRORED_PROFILE_FIELDS.forEach((key) => {
+    const value = fields[key]
+    if (value === undefined) return
+    if (value === null) remove.push(key)
+    else set[key] = value
+  })
+  if (Object.keys(set).length === 0 && remove.length === 0) return
+  const removeClause = remove.length ? " REMOVE " + remove.map((key) => `owner.${key}`).join(", ") : ""
+  await writeRows(`${LOCK_AND_BUMP_OWNER} SET owner += $set, owner.updated_at = datetime()${removeClause}`, {
+    userId: normalizeAccountId(userId),
+    set,
+  })
 }

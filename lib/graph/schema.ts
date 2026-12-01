@@ -28,6 +28,11 @@ export const GRAPH_SCHEMA_STATEMENTS: readonly string[] = [
   "CREATE INDEX value_point_recorded IF NOT EXISTS FOR (n:ValuePoint) ON (n.recorded_at)",
   "CREATE INDEX notification_recipient IF NOT EXISTS FOR (n:Notification) ON (n.recipient_id, n.created_at)",
   "CREATE FULLTEXT INDEX item_text IF NOT EXISTS FOR (n:Item) ON EACH [n.name, n.description]",
+  // "Is this stored file still referenced?" checks before any file is collected.
+  "CREATE INDEX photo_asset IF NOT EXISTS FOR (n:Photo) ON (n.asset_id)",
+  "CREATE INDEX user_avatar_asset IF NOT EXISTS FOR (n:User) ON (n.avatar_asset_id)",
+  // The social retention job prunes by age.
+  "CREATE INDEX social_rate_limit_expiry IF NOT EXISTS FOR (n:SocialRateLimit) ON (n.expires_at)",
 ]
 
 /** Apply the schema and wait until every index is usable. */

@@ -23,3 +23,15 @@ export async function mirrorAvatarCleared(userId: string): Promise<void> {
   const { clearGraphAvatar } = await import("./neo4j")
   await clearGraphAvatar(userId)
 }
+
+/** Copy profile fields a route just changed in Postgres onto the user's graph node. Does nothing in supabase mode. */
+export async function mirrorProfileFields(
+  userId: string,
+  fields: import("./neo4j").GraphProfileFields
+): Promise<void> {
+  if (getDataBackend() !== "neo4j") return
+  const { ensureGraphUser } = await import("@/lib/graph/ensure-user")
+  await ensureGraphUser(userId)
+  const { mirrorGraphProfile } = await import("./neo4j")
+  await mirrorGraphProfile(userId, fields)
+}

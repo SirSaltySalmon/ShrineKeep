@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 import { getBackendRpc } from "@/lib/data/rpc"
+import { mirrorProfileFields } from "@/lib/data/account"
 import { generateShareToken } from "@/lib/settings"
 import { Theme } from "@/lib/types"
 import { isThemeRadius, normalizeStoredTheme, sanitizeTheme } from "@/lib/theme-colors"
@@ -226,6 +227,14 @@ export async function PUT(request: NextRequest) {
       const { error: userError } = await supabase.from("users").update(userUpdates).eq("id", user.id)
       if (userError) throw userError
     }
+
+    // neo4j mode reads these from the user's graph node; keep it in step with what was just saved.
+    await mirrorProfileFields(user.id, {
+      name: userUpdates.name,
+      avatar_url: userUpdates.avatar_url,
+      wishlist_link_enabled: updateData.wishlist_link_enabled,
+      wishlist_share_token: updateData.wishlist_share_token,
+    })
 
     return NextResponse.json(await attachOwnerSharing(user.id, updated))
   } catch (error) {

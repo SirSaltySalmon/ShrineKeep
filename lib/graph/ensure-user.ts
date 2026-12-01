@@ -30,6 +30,11 @@ export async function ensureGraphUser(userId: string): Promise<void> {
   known.add(userId)
 }
 
+/** Forget one user, after their node was deleted. */
+export function forgetEnsuredGraphUser(userId: string): void {
+  known.delete(userId)
+}
+
 /** Forget cached lookups. For tests that delete users. */
 export function resetEnsuredGraphUsers(): void {
   known.clear()
