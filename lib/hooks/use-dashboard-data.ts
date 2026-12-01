@@ -4,10 +4,9 @@ import { useMemo, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type { Box, Item, Tag } from "@/lib/types"
 import { normalizeItem, sortTagsByColorThenName } from "@/lib/utils"
+import { getDashboardBrowserReads } from "@/lib/data/dashboard/client"
 import {
   ROOT_BOX_SCOPE,
-  countChildBoxesByParent,
-  countDescendantsById,
   normalizeBox,
   parseOwnerSharingSummary,
   type DashboardOwnerSharing,
@@ -65,6 +64,8 @@ export function useDashboardData({
   const unacquiredKey = ["dashboard", "unacquired", userId, currentBoxId ?? "root"] as const
   const tagsKey = ["dashboard", "tags", userId] as const
   const ownerSharingKey = ["dashboard", "owner-sharing", userId] as const
+  // Supabase mode: the direct browser queries. Neo4j mode: `/api/data/dashboard/*` routes.
+  const reads = useMemo(() => getDashboardBrowserReads(supabase), [supabase])
   const toScopeId = (boxId: string | null) => boxId ?? ROOT_BOX_SCOPE
   const scopeId = toScopeId(currentBoxId)
 
@@ -91,23 +92,13 @@ export function useDashboardData({
         }
       : undefined,
     queryFn: async (): Promise<BoxesQueryData> => {
-      let query = supabase.from("boxes").select("*").eq("user_id", userId)
-      if (currentBoxId) {
-        query = query.eq("parent_box_id", currentBoxId)
-      } else {
-        query = query.is("parent_box_id", null)
-      }
-      const [folder, tree] = await Promise.all([
-        query.order("position", { ascending: true }),
-        supabase.from("boxes").select("id, parent_box_id").eq("user_id", userId),
-      ])
-      if (folder.error) throw folder.error
-      if (tree.error) throw tree.error
-      const descendantCounts = countDescendantsById(tree.data ?? [])
+      // One folder read brings the whole tree's counts (Supabase: the folder plus one
+      // `select("id, parent_box_id")` tree read; Neo4j: one route call, counted in Cypher).
+      const folder = await reads.listFolderBoxes(userId as string, currentBoxId)
       return {
-        boxes: (folder.data ?? []).map((row: Box) => normalizeBox(row, descendantCounts)),
-        descendantCounts,
-        childBoxCounts: countChildBoxesByParent(tree.data ?? []),
+        boxes: folder.boxes.map((row: Box) => normalizeBox(row, folder.descendantCounts)),
+        descendantCounts: folder.descendantCounts,
+        childBoxCounts: folder.childBoxCounts,
       }
     },
   })
@@ -121,28 +112,8 @@ export function useDashboardData({
     placeholderData: (previousData, previousQuery) =>
       previousQuery?.queryKey[3] === scopeId ? previousData : undefined,
     queryFn: async (): Promise<Item[]> => {
-      let query = supabase
-        .from("items")
-        .select(`
-          *,
-          photos (*),
-          item_tags (
-            tag:tags (*)
-          )
-        `)
-        .eq("user_id", userId)
-        .eq("is_wishlist", false)
-      if (currentBoxId) {
-        query = query.eq("box_id", currentBoxId)
-      } else {
-        query = query.is("box_id", null)
-      }
-      if (trimmedSearch) {
-        query = query.or(`name.ilike.%${trimmedSearch}%,description.ilike.%${trimmedSearch}%`)
-      }
-      const { data, error } = await query.order("position", { ascending: true })
-      if (error) throw error
-      return (data ?? []).map(normalizeItem)
+      const rows = await reads.listFolderItems(userId as string, currentBoxId, trimmedSearch)
+      return rows.map(normalizeItem) as unknown as Item[]
     },
   })
 
@@ -151,21 +122,8 @@ export function useDashboardData({
     enabled: queryEnabled && Boolean(currentBoxId),
     queryFn: async (): Promise<Item[]> => {
       if (!currentBoxId) return []
-      const { data, error } = await supabase
-        .from("items")
-        .select(`
-          *,
-          photos (*),
-          item_tags (
-            tag:tags (*)
-          )
-        `)
-        .eq("user_id", userId)
-        .eq("is_wishlist", true)
-        .eq("wishlist_target_box_id", currentBoxId)
-        .order("created_at", { ascending: false })
-      if (error) throw error
-      return (data ?? []).map(normalizeItem)
+      const rows = await reads.listWishlistForBox(userId as string, currentBoxId)
+      return rows.map(normalizeItem) as unknown as Item[]
     },
   })
 
@@ -174,9 +132,7 @@ export function useDashboardData({
     enabled: queryEnabled,
     initialData: initialUserTags,
     queryFn: async (): Promise<Tag[]> => {
-      const { data, error } = await supabase.from("tags").select("*").eq("user_id", userId)
-      if (error) throw error
-      return sortTagsByColorThenName(data ?? [])
+      return sortTagsByColorThenName(await reads.listTags(userId as string))
     },
   })
 
