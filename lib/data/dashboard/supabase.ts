@@ -184,8 +184,75 @@ async function readSharingRevision(supabase: SupabaseClient, userId: string): Pr
   }
 }
 
+/** Options of `loadSupabaseBoxTree`. */
+export interface LoadSupabaseBoxTreeOptions {
+  /** False skips the `dashboard_box_tree` SQL function and reads in two steps, as a project without it does. */
+  rpc?: boolean
+}
+
+/** What the `dashboard_box_tree` SQL function answers. */
+interface BoxTreeRpcAnswer {
+  unchanged?: boolean
+  too_large?: boolean
+  revision?: string | null
+  boxes?: BoxRow[]
+}
+
 /**
- * Every box the user owns (`select *`), by `position`, `created_at`, `id`.
+ * The codes that mean "read in two steps instead": PostgREST's and Postgres's
+ * for a function that does not exist (the migration has not been applied), and
+ * the function's own for a caller with no user (a service-role client, which
+ * the two-step read serves by filtering on `userId`).
+ */
+function shouldReadInTwoSteps(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code
+  return code === "PGRST202" || code === "42883" || code === "28000"
+}
+
+/**
+ * Every box the user owns (`select *`), by `position`, `created_at`, `id`,
+ * with the owner's revision.
+ *
+ * One round trip through the `dashboard_box_tree` SQL function, which reads
+ * the revision and the boxes from a single snapshot. When `haveRevision` is
+ * still current it answers "unchanged" and the boxes are not read; past
+ * `maxBoxes` it answers "too large" after counting.
+ *
+ * Without that function (or for a caller it refuses) the same is read in two
+ * steps, `loadSupabaseBoxTreeInTwoSteps`. Throws when a read fails.
+ */
+export async function loadSupabaseBoxTree(
+  supabase: SupabaseClient,
+  userId: string,
+  haveRevision: string | null = null,
+  maxBoxes: number = BOX_TREE_MAX_BOXES,
+  options: LoadSupabaseBoxTreeOptions = {}
+): Promise<BoxTreeResult<BoxRow>> {
+  const rpc = (supabase as unknown as { rpc?: unknown }).rpc
+  if (options.rpc !== false && typeof rpc === "function") {
+    const { data, error } = await (
+      supabase as unknown as {
+        rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }>
+      }
+    ).rpc("dashboard_box_tree", {
+      // The parameter is a Postgres integer.
+      p_max_boxes: Math.min(maxBoxes, 2_000_000_000),
+      p_have_revision: haveRevision,
+    })
+    if (!error) {
+      const answer = (data ?? {}) as BoxTreeRpcAnswer
+      if (answer.unchanged) return { status: "unchanged" }
+      if (answer.too_large) return { status: "too-large" }
+      return { status: "ok", revision: answer.revision ?? null, boxes: answer.boxes ?? [] }
+    }
+    if (!shouldReadInTwoSteps(error)) throw error
+  }
+  return loadSupabaseBoxTreeInTwoSteps(supabase, userId, haveRevision, maxBoxes)
+}
+
+/**
+ * `loadSupabaseBoxTree` through PostgREST's table reads: the revision, then
+ * the boxes.
  *
  * The owner's revision is read first, so a write that lands during the read
  * can only make the tree look older than it is (the next read then fetches it
@@ -196,11 +263,11 @@ async function readSharingRevision(supabase: SupabaseClient, userId: string): Pr
  * what the server actually returned per page. The order ends with `id`, so the
  * pages do not overlap. Throws when a box read fails.
  */
-export async function loadSupabaseBoxTree(
+async function loadSupabaseBoxTreeInTwoSteps(
   supabase: SupabaseClient,
   userId: string,
-  haveRevision: string | null = null,
-  maxBoxes: number = BOX_TREE_MAX_BOXES
+  haveRevision: string | null,
+  maxBoxes: number
 ): Promise<BoxTreeResult<BoxRow>> {
   const revision = await readSharingRevision(supabase, userId)
   if (haveRevision && revision === haveRevision) return { status: "unchanged" }
@@ -221,7 +288,7 @@ interface BoxTreePages {
   pages: number
 }
 
-/** The box rows of `loadSupabaseBoxTree`, and how many requests they took. */
+/** The box rows of `loadSupabaseBoxTreeInTwoSteps`, and how many requests they took. */
 async function readBoxTreePages(
   supabase: SupabaseClient,
   userId: string,
