@@ -1,5 +1,6 @@
-import neo4j, { type ManagedTransaction } from "neo4j-driver"
+import neo4j, { Neo4jError, type ManagedTransaction } from "neo4j-driver"
 import { getGraphDatabase, getGraphDriver } from "./driver"
+import { reportGraphError } from "./observe"
 
 export type GraphTx = ManagedTransaction
 export type GraphRow = Record<string, unknown>
@@ -10,22 +11,60 @@ export type GraphParams = Record<string, unknown>
  * transient failure, so it must not have side effects outside the database.
  */
 export async function graphRead<T>(work: (tx: GraphTx) => Promise<T>): Promise<T> {
-  const session = getGraphDriver().session({
-    database: getGraphDatabase(),
-    defaultAccessMode: neo4j.session.READ,
-  })
   try {
-    return await session.executeRead(work)
-  } finally {
-    await session.close()
+    const session = getGraphDriver().session({
+      database: getGraphDatabase(),
+      defaultAccessMode: neo4j.session.READ,
+    })
+    try {
+      return await session.executeRead(work)
+    } finally {
+      await session.close()
+    }
+  } catch (error) {
+    reportGraphError(error, { operation: "graphRead" })
+    throw error
   }
 }
 
-/** Run `work` in one write transaction: all of it commits or none of it. Retried on deadlock. */
+/**
+ * Run `work` in one write transaction: all of it commits or none of it.
+ *
+ * Retried by hand rather than by the driver's `executeWrite`, which also
+ * retries when the connection drops during the commit, after the server may
+ * already have applied it. A failure before the commit (the transaction is
+ * rolled back) is retried like a read; a failure of the commit itself only
+ * when the server says it rolled back (`isRetryableWriteError`). `work` may
+ * run more than once, so it must not have side effects outside the database.
+ */
 export async function graphWrite<T>(work: (tx: GraphTx) => Promise<T>): Promise<T> {
+  try {
+    return await runWriteTransaction(work)
+  } catch (error) {
+    reportGraphError(error, { operation: "graphWrite" })
+    throw error
+  }
+}
+
+async function runWriteTransaction<T>(work: (tx: GraphTx) => Promise<T>): Promise<T> {
   const session = getGraphDriver().session({ database: getGraphDatabase() })
   try {
-    return await session.executeWrite(work)
+    for (let attempt = 0; ; attempt++) {
+      const tx = session.beginTransaction()
+      let committing = false
+      try {
+        // The callbacks only call `run`, which both transaction types share.
+        const result = await work(tx as unknown as GraphTx)
+        committing = true
+        await tx.commit()
+        return result
+      } catch (error) {
+        if (!committing && tx.isOpen()) await tx.rollback().catch(() => undefined)
+        const retryable = committing ? isRetryableWriteError(error) : isRetryableReadError(error)
+        if (attempt >= MAX_RETRIES || !retryable) throw error
+        await new Promise((resolve) => setTimeout(resolve, retryDelayMs("WRITE", attempt)))
+      }
+    }
   } finally {
     await session.close()
   }
@@ -40,6 +79,44 @@ export async function rows(tx: GraphTx, cypher: string, params: GraphParams = {}
 export interface ReadOptions {
   /** Abort the statement on the server after this many milliseconds. */
   timeoutMs?: number
+  /**
+   * `false` keeps a failure out of the error reporter. For probes such as
+   * `/api/health` that answer with the failure themselves and run every few
+   * seconds: reporting each one would flood the error service during an outage.
+   */
+  report?: boolean
+}
+
+/** Attempts after the first, for both reads and writes. */
+const MAX_RETRIES = 2
+
+/**
+ * Whether an auto-commit WRITE may run again. Only when the server says it
+ * rejected the statement and rolled it back: a `Neo.TransientError.*` code
+ * (deadlock, lock timeout, leader switch, database briefly unavailable) or
+ * expired credentials, which the server checks before running anything.
+ *
+ * Never on connection loss (`ServiceUnavailable`, `SessionExpired`): the
+ * connection can drop after the server committed, and a second run would
+ * apply the write twice. The driver remaps the transient codes that do not
+ * mean "rolled back, safe to retry" (`Terminated`, `LockClientStopped`) to
+ * client errors before they get here.
+ */
+export function isRetryableWriteError(error: unknown): boolean {
+  if (!(error instanceof Neo4jError)) return false
+  const code = error.code ?? ""
+  return code.indexOf("Neo.TransientError.") === 0 || code === "Neo.ClientError.Security.AuthorizationExpired"
+}
+
+/** Reads retry on anything the driver calls retryable: running a read twice is harmless. */
+export function isRetryableReadError(error: unknown): boolean {
+  return neo4j.isRetryableError(error)
+}
+
+/** Delay before retry `attempt` (0-based): grows per attempt, with jitter so concurrent writers spread out. */
+export function retryDelayMs(mode: "READ" | "WRITE", attempt: number, random: () => number = Math.random): number {
+  if (mode === "READ") return 50 * (attempt + 1)
+  return 50 * Math.pow(2, attempt) + Math.floor(random() * 50)
 }
 
 async function autoCommit(
@@ -47,6 +124,20 @@ async function autoCommit(
   cypher: string,
   params: GraphParams,
   options: ReadOptions = {}
+): Promise<GraphRow[]> {
+  try {
+    return await runAutoCommit(mode, cypher, params, options)
+  } catch (error) {
+    if (options.report !== false) reportGraphError(error, { operation: mode === "READ" ? "readRows" : "writeRows" })
+    throw error
+  }
+}
+
+async function runAutoCommit(
+  mode: "READ" | "WRITE",
+  cypher: string,
+  params: GraphParams,
+  options: ReadOptions
 ): Promise<GraphRow[]> {
   const driver = getGraphDriver()
   for (let attempt = 0; ; attempt++) {
@@ -62,9 +153,10 @@ async function autoCommit(
       )
       return result.records.map((record) => record.toObject() as GraphRow)
     } catch (error) {
-      // Reads only: a write may have committed just before the connection dropped, and running it again would apply it twice.
-      if (attempt >= 2 || mode === "WRITE" || !neo4j.isRetryableError(error)) throw error
-      await new Promise((resolve) => setTimeout(resolve, 50 * (attempt + 1)))
+      // The driver's own retry does not cover auto-commit `Session#run`.
+      const retryable = mode === "READ" ? isRetryableReadError(error) : isRetryableWriteError(error)
+      if (attempt >= MAX_RETRIES || !retryable) throw error
+      await new Promise((resolve) => setTimeout(resolve, retryDelayMs(mode, attempt)))
     } finally {
       await session.close()
     }
