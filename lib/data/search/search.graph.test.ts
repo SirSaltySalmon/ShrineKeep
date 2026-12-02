@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { createParityWorld, seedCollection, type ParityWorld, type SeededCollection } from "@/lib/graph/testing/world"
-import { createGraphSearch } from "./neo4j"
+import { createGraphSearch, SEARCH_RESULT_LIMIT } from "./neo4j"
 import { SearchTermRejectedError } from "./postgrest-ilike"
 import { createSupabaseSearch } from "./supabase"
 import type { ItemRow } from "./types"
@@ -181,6 +181,18 @@ describe("search slice: neo4j matches supabase", () => {
     expect(await names("a)b")).toEqual(["Tiara"])
     expect(await names("x,name.ilike.y")).toEqual(["Onyx", "Yoyo"])
     await expect(graph.searchItems(world.owner.id, "a,b")).rejects.toBeInstanceOf(SearchTermRejectedError)
+  })
+
+  it("caps the result at the limit, keeping the first items in search order", async () => {
+    expect(SEARCH_RESULT_LIMIT).toBe(1000)
+    const all = await graph.searchItems(world.owner.id, "")
+    const capped = await createGraphSearch({ limit: 4 }).searchItems(world.owner.id, "")
+    expect(capped).toHaveLength(4)
+    expect(capped.map((item) => item.id)).toEqual(all.slice(0, 4).map((item) => item.id))
+    const filtered = await graph.searchItems(world.owner.id, "pikachu")
+    const filteredCapped = await createGraphSearch({ limit: 1 }).searchItems(world.owner.id, "pikachu")
+    expect(filtered.length).toBeGreaterThan(1)
+    expect(filteredCapped.map((item) => item.id)).toEqual([filtered[0].id])
   })
 
   it("never returns another user's items, in either direction", async () => {
