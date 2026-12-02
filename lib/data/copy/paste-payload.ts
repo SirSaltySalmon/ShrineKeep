@@ -28,6 +28,12 @@ export interface PastePhotoSpec {
   url: string
   is_thumbnail: boolean
   storage_path?: string
+  /**
+   * Never read from the payload. Set on the server by `resolvePasteAssets`
+   * (`paste_box_trees_atomic` handler) from the owner's ready item-photo asset
+   * at `storage_path`, so a pasted photo is still collected and signed.
+   */
+  asset_id?: string
 }
 
 export interface PasteValueSpec {
@@ -240,7 +246,8 @@ function itemChildren(item: ParsedItem): Pick<PasteItemSpec, "photos" | "tag_ids
       const isThumbnail = castBoolean(field(element, "is_thumbnail").value)
       if (url === null) throw notNullViolation("url", "photos")
       if (isThumbnail === null) throw notNullViolation("is_thumbnail", "photos")
-      // asset_id is not copied: the SQL inserts url, storage_path and is_thumbnail only.
+      // asset_id is never taken from the payload (the SQL inserts url, storage_path and is_thumbnail
+      // only); the graph handler resolves it on the server from the owner's registered assets.
       const photo: PastePhotoSpec = { url, is_thumbnail: isThumbnail }
       if (storagePath !== null) photo.storage_path = storagePath
       photos.push(photo)

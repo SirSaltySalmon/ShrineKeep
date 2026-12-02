@@ -131,6 +131,8 @@ export interface GraphItemPatchOutcome {
   operations: string[]
   /** Photos the patch removed, for the caller's storage clean-up. */
   deletedPhotos: DeletedGraphPhoto[]
+  /** Asset ids a photo update replaced or cleared (only ids that changed), for the GC queue. */
+  releasedAssetIds: string[]
 }
 
 /**
@@ -358,11 +360,14 @@ async function runGraphItemPatch(
      CALL (i, status) {
        UNWIND CASE WHEN status = 'ok' THEN $updates ELSE [] END AS u
        MATCH (i)-[:HAS_PHOTO]->(p:Photo {id: u.id})
+       // The asset this update replaces or clears, read before the SET (collect drops the nulls).
+       WITH u, p, CASE WHEN u.has_asset AND p.asset_id IS NOT NULL AND p.asset_id <> coalesce(u.asset_id, '')
+         THEN p.asset_id END AS replacedAsset
        SET p.is_thumbnail = CASE WHEN u.has_thumb THEN u.is_thumbnail ELSE p.is_thumbnail END,
            p.url = CASE WHEN u.has_url THEN u.url ELSE p.url END,
            p.asset_id = CASE WHEN u.has_asset THEN u.asset_id ELSE p.asset_id END,
            p.storage_path = CASE WHEN u.has_path THEN u.storage_path ELSE p.storage_path END
-       RETURN count(p) AS photosUpdated
+       RETURN count(p) AS photosUpdated, collect(DISTINCT replacedAsset) AS replacedAssets
      }
      CALL (i, status) {
        UNWIND CASE WHEN status = 'ok' THEN $creates ELSE [] END AS c
@@ -409,12 +414,12 @@ async function runGraphItemPatch(
        CREATE (i)-[:HAS_VALUE]->(v)
        RETURN count(*) AS valuesInserted
      }
-     WITH owner, i, status, deleted, photosUpdated, created, tagsRemoved, tagsAdded, valuesInserted,
+     WITH owner, i, status, deleted, photosUpdated, replacedAssets, created, tagsRemoved, tagsAdded, valuesInserted,
        status = 'ok' AND ($hasScalars OR $hasPhotoWork) AS touched
      FOREACH (_ IN CASE WHEN touched THEN [1] ELSE [] END | SET i.updated_at = datetime())
      FOREACH (_ IN CASE WHEN touched OR tagsRemoved > 0 OR tagsAdded > 0 OR valuesInserted > 0 THEN [1] ELSE [] END |
        SET owner.sharing_revision = coalesce(owner.sharing_revision, 0) + 1)
-     RETURN status, deleted, photosUpdated, size(created) AS photosCreated, tagsRemoved, tagsAdded, valuesInserted,
+     RETURN status, deleted, photosUpdated, replacedAssets, size(created) AS photosCreated, tagsRemoved, tagsAdded, valuesInserted,
        COLLECT {
          MATCH (owner)-[:OWNS]->(:Item)-[:HAS_PHOTO]->(q:Photo)
          WHERE q.storage_path IN [d IN deleted WHERE d.storage_path IS NOT NULL | d.storage_path]
@@ -486,7 +491,11 @@ async function runGraphItemPatch(
   if (count(row.valuesInserted) > 0) operations.push("inserted 1 value_history record(s)")
   if (operations.length === 0) operations.push("no changes")
 
-  return { itemId, operations, deletedPhotos }
+  const releasedAssetIds = ((row.replacedAssets as unknown[] | null) ?? []).filter(
+    (id): id is string => typeof id === "string" && id !== ""
+  )
+
+  return { itemId, operations, deletedPhotos, releasedAssetIds }
 }
 
 /**
