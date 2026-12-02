@@ -5,7 +5,7 @@ import { ensureGraphUser } from "@/lib/graph/ensure-user"
 import { applySupabaseItemPatch } from "@/lib/data/item-edit/supabase"
 import { applyGraphItemPatch, type GraphItemEditDeps } from "@/lib/data/item-edit/neo4j"
 import type { ItemPatchResult } from "@/lib/data/item-edit/types"
-import { removeGraphUnreferencedStorage } from "./photo-storage"
+import { releaseGraphPhotos, type ReleasedGraphPhoto } from "@/lib/data/media-release"
 
 export { ItemNotFoundError } from "@/lib/data/item-edit/types"
 
@@ -26,8 +26,9 @@ async function defaultGraphDeps(): Promise<GraphItemEditDeps> {
  * Apply a sparse item PATCH (scalars, photos, tags, value history) for the
  * signed-in user. Supabase mode runs the table calls it always has; neo4j
  * mode applies the whole patch in one graph statement (see
- * `lib/data/item-edit/neo4j.ts`) and then removes files only the deleted
- * photos used, when the graph is allowed to delete storage.
+ * `lib/data/item-edit/neo4j.ts`); the assets of removed photos and the
+ * assets a photo update replaced go on the GC queue after the response
+ * (`lib/data/media-release`). Neo4j mode never removes a file here.
  *
  * `graphDeps` is for tests; routes leave it out.
  */
@@ -48,9 +49,8 @@ export async function applyItemPatch({
 
   await ensureGraphUser(userId)
   const outcome = await applyGraphItemPatch(userId, patch, graphDeps ?? (await defaultGraphDeps()))
-  if (outcome.deletedPhotos.length > 0) {
-    await removeGraphUnreferencedStorage(supabase, userId, outcome.deletedPhotos)
-  }
+  const released = outcome.releasedAssetIds.map((assetId) => ({ asset_id: assetId }))
+  releaseGraphPhotos(userId, (outcome.deletedPhotos as ReleasedGraphPhoto[]).concat(released))
   // The id as the caller sent it, as the Supabase path returns it.
   return { itemId: patch.id, operations: outcome.operations }
 }

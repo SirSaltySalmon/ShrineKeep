@@ -5,6 +5,7 @@ const { mockRunMediaGc } = vi.hoisted(() => ({ mockRunMediaGc: vi.fn() }))
 
 vi.mock("@/lib/media/server/gc-worker", () => ({ runMediaGc: mockRunMediaGc }))
 vi.mock("@/lib/media/server/gc-deps", () => ({ createMediaGcDependencies: vi.fn(() => ({})) }))
+vi.mock("@/lib/graph/tx", () => ({ LOCK_AND_BUMP_OWNER: "", writeRows: vi.fn() }))
 
 function client() {
   const rpc = vi.fn().mockResolvedValue({
@@ -37,6 +38,8 @@ describe("deleteUserStorage", () => {
     const { supabase, rpc } = client()
     await expect(deleteUserStorage(supabase, "u1")).resolves.toEqual({ itemPhotosDeleted: 2, avatarsDeleted: 1 })
     expect(rpc).toHaveBeenCalledWith("media_queue_owner_purge", { p_owner_id: "u1" })
+    // Unchanged in supabase mode: the existing claim, no owner scope.
+    expect(mockRunMediaGc).toHaveBeenCalledWith(expect.anything(), undefined, {})
   })
 
   it("queues nothing in neo4j mode while the graph may not delete storage", async () => {
@@ -56,7 +59,22 @@ describe("deleteUserStorage", () => {
     process.env.DATA_BACKEND = "neo4j"
     process.env.GRAPH_OWNS_STORAGE = "true"
     const { supabase, rpc } = client()
-    await deleteUserStorage(supabase, "u1")
-    expect(rpc).toHaveBeenCalledWith("media_queue_owner_purge", { p_owner_id: "u1" })
+    await deleteUserStorage(supabase, "U1")
+    expect(rpc).toHaveBeenCalledWith("media_queue_owner_purge", { p_owner_id: "U1" })
+    // Drained through the routed claim, scoped to this owner.
+    expect(mockRunMediaGc).toHaveBeenCalledWith(expect.anything(), undefined, { limit: 10, onlyOwner: "u1" })
+  })
+
+  it("keeps draining while the graph holds claims back, and stops when nothing was examined", async () => {
+    process.env.DATA_BACKEND = "neo4j"
+    process.env.GRAPH_OWNS_STORAGE = "true"
+    mockRunMediaGc.mockReset()
+    mockRunMediaGc
+      .mockResolvedValueOnce({ claimed: 0, examined: 4, deleted: 0 })
+      .mockResolvedValueOnce({ claimed: 2, examined: 2, deleted: 2 })
+      .mockResolvedValue({ claimed: 0, examined: 0, deleted: 0 })
+    const { supabase } = client()
+    await expect(deleteUserStorage(supabase, "u1")).resolves.toEqual({ itemPhotosDeleted: 2, avatarsDeleted: 1 })
+    expect(mockRunMediaGc).toHaveBeenCalledTimes(3)
   })
 })

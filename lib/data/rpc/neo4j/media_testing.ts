@@ -53,3 +53,29 @@ export async function cleanupMediaWorld(world: ParityWorld | undefined): Promise
   ])
   await world.cleanup()
 }
+
+/**
+ * A graph-only `Photo` on `itemId` (no Postgres row), as a neo4j-mode write
+ * would leave it. Call after any `world.syncGraph()`: a sync replaces the
+ * users' subgraphs with their Postgres state and would drop it.
+ */
+export async function insertGraphPhoto(
+  itemId: string,
+  photo: { assetId: string | null; storagePath: string | null }
+): Promise<string> {
+  const { writeRows } = await import("@/lib/graph/tx")
+  const rows = await writeRows(
+    `MATCH (i:Item {id: $itemId})
+     CREATE (i)-[:HAS_PHOTO]->(p:Photo {id: randomUUID(), url: "https://example.invalid/g.jpg",
+       storage_path: $storagePath, asset_id: $assetId, is_thumbnail: false, uploaded_at: datetime()})
+     RETURN p.id AS id`,
+    { itemId, assetId: photo.assetId, storagePath: photo.storagePath }
+  )
+  if (rows.length === 0) throw new Error("insertGraphPhoto: item not in graph")
+  return String(rows[0].id)
+}
+
+/** Move an asset's `created_at` back by `interval` (a Postgres interval, e.g. `'2 hours'`). */
+export async function backdateAsset(world: ParityWorld, assetId: string, interval: string): Promise<void> {
+  await world.pg.query("UPDATE public.media_assets SET created_at = now() - $2::interval WHERE id = $1", [assetId, interval])
+}

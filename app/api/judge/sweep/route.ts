@@ -1,13 +1,29 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
-import { deleteUserStorage } from "@/lib/moderation/delete-user-storage"
-import { purgeAccountGraph } from "@/lib/data/account"
+import { getDataBackend, graphMayDeleteStorage } from "@/lib/data/backend"
+import { getBackendRpc } from "@/lib/data/rpc"
+import { purgeQueuedAccount, readPurgeQueuePage, type PurgeQueueRow } from "@/lib/judge/purge-account"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 
 export const runtime = "nodejs"
 
 const TIME_BUDGET_MS = 20_000
+const PAGE_SIZE = 50
+const MAX_FAILURES_IN_A_ROW = 3
 
+/**
+ * GET /api/judge/sweep (cron, bearer `CRON_SECRET`)
+ *
+ * Purges every account in `sandbox_purge_queue`, oldest first: graph, then
+ * storage, then the row (see `purgeQueuedAccount`). The queue is filled by a
+ * trigger on every `public.users` delete, so this covers sandboxes, bans and
+ * accounts deleted anywhere else. Rows whose storage purge was skipped stay
+ * queued (`kept`, marked `graph_purged_at`) and are passed by until the graph
+ * owns storage; the walk pages with a keyset cursor, so neither kept nor
+ * failing rows hold up the rows behind them.
+ *
+ * Neo4j mode also runs the social history retention once per run.
+ */
 export async function GET(request: NextRequest) {
   const expected = process.env.CRON_SECRET
   const header = request.headers.get("authorization")
@@ -17,34 +33,75 @@ export async function GET(request: NextRequest) {
 
   const service = createSupabaseServiceClient()
   const started = Date.now()
+  // Before the graph owns storage, a row whose graph is already purged has nothing left to run.
+  const graphPendingOnly = getDataBackend() === "neo4j" && !graphMayDeleteStorage()
   let purged = 0
   let failed = 0
+  let kept = 0
+  let failedInARow = 0
+  let readError: string | null = null
+  let cursor: PurgeQueueRow | null = null
 
-  for (;;) {
+  outer: for (;;) {
     if (Date.now() - started > TIME_BUDGET_MS) break
-    const { data, error } = await service
-      .from("sandbox_purge_queue")
-      .select("user_id")
-      .order("enqueued_at", { ascending: true })
-      .limit(1)
-      .maybeSingle()
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 })
-    }
-    if (!data?.user_id) break
+    let rows: PurgeQueueRow[]
     try {
-      await deleteUserStorage(service, data.user_id)
-      // Neo4j mode: the graph has no cascade from auth.users. The queue row stays until this
-      // succeeds, so a failed graph delete is retried on the next run (it is idempotent).
-      await purgeAccountGraph(data.user_id)
-      await service.from("sandbox_purge_queue").delete().eq("user_id", data.user_id)
-      purged += 1
+      rows = await readPurgeQueuePage(service, cursor, PAGE_SIZE, { graphPendingOnly })
     } catch (cause) {
-      console.error("judge sweep:", cause)
-      failed += 1
+      readError = cause instanceof Error ? cause.message : String(cause)
       break
     }
+    for (let index = 0; index < rows.length; index++) {
+      if (Date.now() - started > TIME_BUDGET_MS) break outer
+      cursor = rows[index]
+      try {
+        const outcome = await purgeQueuedAccount(cursor.user_id, { service })
+        if (outcome.queueRowDeleted) purged += 1
+        else kept += 1
+        failedInARow = 0
+      } catch (cause) {
+        // The row stays for the next run. One bad account must not hold up the rest, but several
+        // failures in a row mean the graph or storage is down: stop.
+        console.error("judge sweep:", cause)
+        failed += 1
+        failedInARow += 1
+        if (failedInARow >= MAX_FAILURES_IN_A_ROW) break outer
+      }
+    }
+    if (rows.length < PAGE_SIZE) break
   }
 
-  return NextResponse.json({ ok: true, purged, failed })
+  const retentionFailed = getDataBackend() === "neo4j" ? !(await retainSocialHistory(service)) : false
+
+  if (readError !== null) {
+    return NextResponse.json(
+      { error: readError, purged, failed, ...(retentionFailed ? { retention_failed: true } : {}) },
+      { status: 500 }
+    )
+  }
+  return NextResponse.json({
+    ok: true,
+    purged,
+    failed,
+    ...(kept > 0 ? { kept } : {}),
+    ...(retentionFailed ? { retention_failed: true } : {}),
+  })
+}
+
+/**
+ * The graph port of `social_retain_history` has no scheduler of its own (the SQL one was meant
+ * for pg_cron); this daily cron runs it once with the SQL default retention. Never fails the sweep.
+ */
+async function retainSocialHistory(service: ReturnType<typeof createSupabaseServiceClient>): Promise<boolean> {
+  try {
+    const { error } = await getBackendRpc(service)("social_retain_history", {})
+    if (error) {
+      console.error("judge sweep: social_retain_history:", error)
+      return false
+    }
+    return true
+  } catch (cause) {
+    console.error("judge sweep: social_retain_history:", cause)
+    return false
+  }
 }
