@@ -1,3 +1,4 @@
+import { writesFrozen, writesFrozenResponse } from "@/lib/judge/require-mutable-user"
 import type { NextRequest } from "next/server"
 import { purgeAccountGraph } from "@/lib/data/account"
 import { getDataBackend } from "@/lib/data/backend"
@@ -35,6 +36,7 @@ export async function POST(request: NextRequest) {
   if (!mod.ok) {
     return mod.response
   }
+  if (writesFrozen()) return writesFrozenResponse()
 
   let body: unknown
   try {

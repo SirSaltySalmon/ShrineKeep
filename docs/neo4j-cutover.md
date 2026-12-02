@@ -14,7 +14,7 @@ Conventions used below:
 
 - [ ] **Aura tier and backups confirmed.** The instance is on a paid tier with scheduled snapshots, its size fits the data (`graph:verify` counts from the local copy are a good estimate), and you know how to take an on-demand snapshot and restore one.
 - [ ] **All seven cutover PRs are merged** into the deployed branch: one GC path (U1), releasing references queues assets (U2), every account deletion reaches the purge (U3), one record for the profile (U4), this kit (U5), graph runtime resilience (U6), hygiene and CI (U7).
-- [ ] **The storage gate checks the marker.** Every path that deletes stored files on the graph's word (the media GC claim handler, reconcile, the moderator purge) requires `graphMayDeleteStorage()` **and** `hasCutoverMarker()` (`lib/graph/cutover-marker.ts`). Confirm this in the merged code: `graphMayDeleteStorage()` alone reads only `GRAPH_OWNS_STORAGE`, and without the marker check a wrong or empty graph makes every image look unreferenced.
+- [ ] **The storage gate checks the marker.** Every path that queues or deletes stored files on the graph's word goes through `graphOwnsStorage()` (`lib/data/rpc/neo4j/media_gc_graph.ts`): `GRAPH_OWNS_STORAGE=true` **and** the cutover marker. That covers the claim handler, reconcile, releases, upload discard, the owner purge and the moderator purge. Without the marker a wrong or empty graph would make every image look unreferenced.
 - [ ] **The additive migrations are applied to London** (`supabase db push` showed exactly the new migrations, nothing else). They change no behaviour in supabase mode.
 - [ ] `npm run graph:verify` passed against a local copy of production (`scripts/graph/snapshot-real.ts`, then `npm run graph:import -- --pg <local real url>`). This is the rehearsal: the real run below must look the same.
 - [ ] `/api/health` on production answers `ok`.
@@ -24,9 +24,9 @@ Conventions used below:
 
 Two locks, because in supabase mode the browser writes to Postgres directly and the server routes are only half of the writers.
 
-**a. Server routes.** Set `WRITES_FROZEN=true` in the production environment and redeploy. Every route that goes through `requireMutableUser()` then answers `503` with "ShrineKeep is read-only for a few minutes while we move your data…" and `Retry-After: 300`.
+**a. Server routes.** Set `WRITES_FROZEN=true` in the production environment and redeploy. Every route that writes domain data then answers `503` with "ShrineKeep is read-only for a few minutes while we move your data…" and `Retry-After: 300`. Session routes get this from `requireMutableUser()`; the ones that authenticate another way (social mutations, box sharing, profile settings, sandbox entry and restart, moderator ban and storage purge) check `writesFrozen()` themselves. `lib/judge/writes-frozen.test.ts` fails the build when a write route has neither, and lists the routes that need no guard (reads sent as POST, Supabase Auth, billing) with the reason.
 
-Not every write route goes through it. These authenticate another way and write domain data through the service client or `SECURITY DEFINER` functions, so neither this flag nor the grant revoke below stops them unless they check `writesFrozen()` (from `lib/judge/require-mutable-user.ts`) themselves: `app/api/social/**` (requests, accept, decline, friends, blocks, notifications/read, through `lib/social/server/http.ts`), `app/api/boxes/[boxId]/sharing`, `app/api/settings/profile`, `app/api/boxes/stats-snapshot`, `app/api/judge/enter`, `app/api/judge/restart`. **Before the window, confirm each one returns 503 with the flag set** (a request with a test account is enough). A write that slips through after step 4 reaches Postgres but never the graph, and is lost at the switch.
+Sign-up, sign-in and billing keep working during the window: they write only tables that stay in Supabase. Spot-check one frozen route with a test account before going on.
 
 **b. Direct browser writes.** First record the grants you are about to remove, so the rollback restores exactly them:
 
@@ -164,7 +164,11 @@ Only now, with verify passed (step 7) and the marker written (step 8): set `GRAP
 
 From here the daily `/api/media/gc` cron reconciles (queues `ready` item-photo assets the graph does not reference) and drains the queue. Until step 15, Postgres rows still count as references in the collector's re-check, so nothing is deleted on Postgres's word in the meantime, only delayed.
 
-Watch the first runs of `/api/media/gc`: if reconcile reports its circuit breaker (it would queue more than about 2% of what it scanned), stop and investigate before anything else.
+Watch the first runs of `/api/media/gc`: if reconcile reports its circuit breaker (it would queue more than 2% of what it scanned, and more than 50), stop and investigate before anything else. The breaker does not clear by itself: while the backlog is that large every run trips it again and queues nothing, so a real backlog (for example images released long before the cutover) has to be reviewed and queued by hand, or the limit raised for one run.
+
+Files that were never registered in `media_assets` are invisible to the collector: nothing queues or deletes them. Step 3 registers them, which is why it comes before this step; whatever step 3 reported as failed stays in the bucket until it is dealt with by hand.
+
+A moderator storage purge of a live account now reports 0 photos deleted: the files are quarantined and go on the next daily run.
 
 ## 14. Smoke test
 
@@ -185,6 +189,17 @@ TRUNCATE public.photos, public.value_history, public.item_tags, public.items, pu
 
 No `CASCADE`: if the statement fails naming another table (for example the legacy `wish_list_items`, which references `items`), check that table's row count; the legacy `friendships`, `wish_lists` and `wish_list_items` tables are not read by the app and were not imported. Add a table to the list only if it is empty or you have exported it.
 
+Then reset the sharing columns the graph now owns, so that a profile node re-created from Postgres (`lib/graph/ensure-user.ts` copies them when a node is missing) starts private instead of with whatever the account had at the freeze:
+
+```sql
+UPDATE public.user_settings
+SET wishlist_link_enabled = false, wishlist_share_token = NULL,
+    root_collection_visibility = 'private', root_share_financials = false,
+    root_wishlist_visibility = 'private', profile_share_style = false;
+```
+
+(Check the column defaults in the migrations first and use those values if they differ.)
+
 Dead columns left behind (harmless; drop them in a later, separate migration once nothing reads them): the sharing columns of `user_settings` (`wishlist_link_enabled`, `wishlist_share_token`, `root_collection_visibility`, `root_share_financials`, `root_wishlist_visibility`, `profile_share_style`), `public_profiles.bio`, `users.sharing_revision`.
 
 ## What stays in Supabase, and why
@@ -198,7 +213,7 @@ Dead columns left behind (harmless; drop them in a later, separate migration onc
 | `media_assets`, `media_gc_queue`, `media_asset_leases`, `copy_jobs` | The media registry and deletion queue. They need transactions with storage bookkeeping; an asset node in the graph would be a second copy with no transaction across the two stores. The graph decides only *whether an asset is referenced*. |
 | `public_profiles` | Avatar registry link (`avatar_asset_id`); avatars are decided by Postgres alone. |
 | `user_settings` (theme columns) | Colours, fonts, radius, UI flags. |
-| `sandbox_purge_queue` | Every account deletion (sandbox expiry, ban, deletion from the dashboard or a cascade from auth) queues the account here; the daily sweep purges the graph, then storage. |
+| `sandbox_purge_queue` | Every account deletion (sandbox expiry, ban, deletion from the dashboard or a cascade from auth) queues the account here; the daily sweep purges the graph, then storage. A row with `graph_purged_at` set has had its graph purged and waits only for storage, because the graph did not own storage yet; it is finished after step 13. |
 
 ## Known consequences
 

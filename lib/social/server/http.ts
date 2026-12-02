@@ -4,6 +4,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 import { getBackendRpc } from "@/lib/data/rpc"
 import { resolvePublishedViewer, type ViewerVerification } from "@/lib/sharing/server/viewer"
+import { writesFrozen, writesFrozenResponse } from "@/lib/judge/require-mutable-user"
 import type { OperationResult } from "@/lib/sharing/contracts"
 import type { SocialMutation, SocialMutationResult } from "../contracts"
 import { createSocialMarkRead, createSocialMutationCore, parseMarkRead, parseSocialMutation } from "./mutation-core"
@@ -46,6 +47,7 @@ async function verifiedActor(request: NextRequest, verify: ViewerVerification = 
 
 export async function handleSocialMutation(request: NextRequest, operation: SocialMutation["operation"], pathId?: Promise<string>) {
   if (process.env.SOCIAL_MUTATIONS_ENABLED !== "true") return json(gated)
+  if (writesFrozen()) return writesFrozenResponse()
   try {
     const origin = request.headers.get("origin")
     if ((origin !== null && origin !== request.nextUrl.origin) || request.headers.get("sec-fetch-site") === "cross-site") {
@@ -69,6 +71,7 @@ export async function handleSocialMutation(request: NextRequest, operation: Soci
 
 export async function handleSocialMarkRead(request: NextRequest) {
   if (process.env.SOCIAL_MUTATIONS_ENABLED !== "true") return json(gated)
+  if (writesFrozen()) return writesFrozenResponse()
   try {
     const origin = request.headers.get("origin")
     if ((origin !== null && origin !== request.nextUrl.origin) || request.headers.get("sec-fetch-site") === "cross-site") {

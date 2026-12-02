@@ -1,3 +1,4 @@
+import { writesFrozen, writesFrozenResponse } from "@/lib/judge/require-mutable-user"
 import type { NextRequest } from "next/server"
 import { getDataBackend } from "@/lib/data/backend"
 import { graphOwnsStorage } from "@/lib/data/rpc/neo4j/media_gc_graph"
@@ -28,6 +29,7 @@ export async function POST(request: NextRequest) {
   if (!mod.ok) {
     return mod.response
   }
+  if (writesFrozen()) return writesFrozenResponse()
 
   let body: unknown
   try {
