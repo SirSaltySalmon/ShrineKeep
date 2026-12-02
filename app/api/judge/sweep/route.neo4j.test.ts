@@ -7,6 +7,12 @@ const { mockCreateSupabaseServiceClient, mockDeleteUserStorage, mockPurgeAccount
   mockPurgeAccountGraph: vi.fn(),
   mockBackendRpc: vi.fn(),
 }))
+const { mockGraphConfigured, mockHeartbeat } = vi.hoisted(() => ({
+  mockGraphConfigured: vi.fn(() => false),
+  mockHeartbeat: vi.fn(),
+}))
+vi.mock("@/lib/graph/driver", () => ({ isGraphConfigured: mockGraphConfigured }))
+vi.mock("@/lib/graph/heartbeat", () => ({ writeGraphHeartbeat: mockHeartbeat }))
 
 vi.mock("@/lib/supabase/service", () => ({ createSupabaseServiceClient: mockCreateSupabaseServiceClient }))
 vi.mock("@/lib/moderation/delete-user-storage", () => ({ deleteUserStorage: mockDeleteUserStorage }))
@@ -209,5 +215,52 @@ describe("GET /api/judge/sweep (supabase mode)", () => {
     const response = await sweep()
     await expect(response.json()).resolves.toEqual({ ok: true, purged: 1, failed: 0 })
     expect(calls).toEqual([`graph:${FIRST}`, `storage:${FIRST}`, `queue:${FIRST}`])
+  })
+})
+
+describe("GET /api/judge/sweep (graph heartbeat)", () => {
+  const env = { secret: process.env.CRON_SECRET, backend: process.env.DATA_BACKEND }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    process.env.CRON_SECRET = "secret"
+    delete process.env.DATA_BACKEND
+    mockGraphConfigured.mockReturnValue(true)
+    mockHeartbeat.mockResolvedValue({ at: "2026-12-02T04:00:00Z", beats: 1 })
+  })
+  afterEach(() => {
+    restoreEnv("CRON_SECRET", env.secret)
+    restoreEnv("DATA_BACKEND", env.backend)
+    mockGraphConfigured.mockReturnValue(false)
+    vi.restoreAllMocks()
+  })
+
+  it("beats once per run whenever a graph is configured, in supabase mode too", async () => {
+    queue([[]])
+    const response = await sweep()
+    await expect(response.json()).resolves.toEqual({ ok: true, purged: 0, failed: 0 })
+    expect(mockHeartbeat).toHaveBeenCalledTimes(1)
+  })
+
+  it("does not beat when no graph is configured", async () => {
+    mockGraphConfigured.mockReturnValue(false)
+    queue([[]])
+    await sweep()
+    expect(mockHeartbeat).not.toHaveBeenCalled()
+  })
+
+  it("reports a failed beat without failing the sweep", async () => {
+    mockHeartbeat.mockRejectedValue(new Error("paused"))
+    queue([[{ user_id: FIRST, enqueued_at: "2026-12-01T00:00:00+00:00" }]])
+    const response = await sweep()
+    expect(response.status).toBe(200)
+    await expect(response.json()).resolves.toEqual({ ok: true, purged: 1, failed: 0, heartbeat_failed: true })
+  })
+
+  it("does not beat without the cron secret", async () => {
+    const response = await GET(new Request("http://localhost/api/judge/sweep") as never)
+    expect(response.status).toBe(401)
+    expect(mockHeartbeat).not.toHaveBeenCalled()
   })
 })

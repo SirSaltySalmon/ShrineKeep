@@ -12,7 +12,11 @@ Conventions used below:
 
 ## 1. Prerequisites
 
-- [ ] **Aura tier and backups confirmed.** The instance is on a paid tier with scheduled snapshots, its size fits the data (`graph:verify` counts from the local copy are a good estimate), and you know how to take an on-demand snapshot and restore one.
+- [ ] **Aura Free, accepted as it is (owner's decision, 2026-12-02).** The data is far below the tier's size limit. What the tier costs:
+  - It pauses after 72 hours without a write, and a paused instance does not resolve: every read in neo4j mode fails until someone presses Resume in the Aura console. The daily sweep cron writes a heartbeat (`lib/graph/heartbeat.ts`) so this should not happen; **check that `/api/judge/sweep` is scheduled in the deployed `vercel.json` and that its response has no `heartbeat_failed`.** Three missed runs in a row pause the instance.
+  - A paused instance is deleted after 30 days, and a deleted instance cannot be recovered.
+  - No scheduled backups: one on-demand snapshot at a time, taken by hand in the console. **Take one right after step 8.** No scheduled export is set up; after the switch that snapshot and the dump from step 4 are the only copies, and both go stale. Revisit when the app grows.
+  - Point an uptime monitor at `/api/health`: it answers `degraded` (503) when the graph is paused.
 - [ ] **All seven cutover PRs are merged** into the deployed branch: one GC path (U1), releasing references queues assets (U2), every account deletion reaches the purge (U3), one record for the profile (U4), this kit (U5), graph runtime resilience (U6), hygiene and CI (U7).
 - [ ] **The storage gate checks the marker.** Every path that queues or deletes stored files on the graph's word goes through `graphOwnsStorage()` (`lib/data/rpc/neo4j/media_gc_graph.ts`): `GRAPH_OWNS_STORAGE=true` **and** the cutover marker. That covers the claim handler, reconcile, releases, upload discard, the owner purge and the moderator purge. Without the marker a wrong or empty graph would make every image look unreferenced.
 - [ ] **The additive migrations are applied to London** (`supabase db push` showed exactly the new migrations, nothing else). They change no behaviour in supabase mode.
@@ -219,4 +223,5 @@ Dead columns left behind (harmless; drop them in a later, separate migration onc
 
 - **A deleted account stays publicly readable until the daily sweep** (`/api/judge/sweep`) purges its graph, unless it went through ban or sandbox deletion, which purge at once. Deleting a user in the Supabase dashboard only queues the purge.
 - **No way back except the dump.** Switching `DATA_BACKEND` back to `supabase` after step 13 serves Postgres as it was at the freeze (and, after step 15, nothing). To roll back: restore the dump from step 4 into a fresh project or the same one, accept that every write since step 13 is lost, set both backend variables to `supabase`, and redeploy.
+- **A paused Aura instance takes the app's data offline.** If `/api/health` is `degraded` and the Aura console shows the instance paused, resume it there; no data is lost by a pause. Then find out why the sweep cron stopped beating.
 - **The importer can never run against the production graph again.** Fixing data afterwards is a targeted Cypher change or a restore from an Aura snapshot.
