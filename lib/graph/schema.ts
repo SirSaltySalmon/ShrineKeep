@@ -30,6 +30,8 @@ export const GRAPH_SCHEMA_STATEMENTS: readonly string[] = [
   "CREATE FULLTEXT INDEX item_text IF NOT EXISTS FOR (n:Item) ON EACH [n.name, n.description]",
   // "Is this stored file still referenced?" checks before any file is collected.
   "CREATE INDEX photo_asset IF NOT EXISTS FOR (n:Photo) ON (n.asset_id)",
+  // Photos that name a stored file by path only (legacy rows without an asset id).
+  "CREATE INDEX photo_storage_path IF NOT EXISTS FOR (n:Photo) ON (n.storage_path)",
   "CREATE INDEX user_avatar_asset IF NOT EXISTS FOR (n:User) ON (n.avatar_asset_id)",
   // The social retention job prunes by age.
   "CREATE INDEX social_rate_limit_expiry IF NOT EXISTS FOR (n:SocialRateLimit) ON (n.expires_at)",
