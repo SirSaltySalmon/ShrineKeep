@@ -1,6 +1,4 @@
 import type { createSupabaseServerClient } from "@/lib/supabase/server"
-import { graphMayDeleteStorage } from "@/lib/data/backend"
-import type { DeletedGraphPhoto } from "@/lib/data/item-edit/types"
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>
 
@@ -100,37 +98,6 @@ export async function deletePhotoRowsAndUnreferencedStorage(
 
   const deletedFromStorage = await removeUnregisteredBlobs(supabase, userId, photos)
   return { deletedCount: photos.length, deletedFromStorage }
-}
-
-/**
- * Neo4j mode's storage clean-up after photos were deleted from the graph: the
- * same rule as above (unregistered, user-owned path, no remaining photo of the
- * user uses it), with the references read from the graph by the delete
- * statement itself.
- *
- * The graph is a copy of Postgres, which may still reference these files, so
- * nothing is removed unless `graphMayDeleteStorage()` is true. Registered
- * assets are never queued for GC from here.
- */
-export async function removeGraphUnreferencedStorage(
-  supabase: Supabase,
-  userId: string,
-  photos: DeletedGraphPhoto[]
-): Promise<number> {
-  if (!graphMayDeleteStorage()) return 0
-  const toRemove = Array.from(
-    new Set(
-      photos
-        .filter((photo) => !photo.asset_id && !photo.path_still_referenced)
-        .map((photo) => photo.storage_path)
-        .filter((path): path is string => !!path && isUserOwnedStoragePath(path, userId))
-    )
-  )
-  if (toRemove.length === 0) return 0
-  const { error: storageError } = await supabase.storage.from("item-photos").remove(toRemove)
-  if (!storageError) return toRemove.length
-  console.error("Error deleting photos from storage:", storageError)
-  return 0
 }
 
 /** After item/box rows are already gone, remove leftover unregistered blobs. */

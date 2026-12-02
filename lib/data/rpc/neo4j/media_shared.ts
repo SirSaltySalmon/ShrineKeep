@@ -133,13 +133,16 @@ export interface GraphPhotoRef {
 
 /**
  * The tail both authorize functions share once the viewer may see the photo:
- * a registered asset must be `ready`; an unregistered upload of the owner is
+ * a registered asset must be `ready` and belong to `ownerId` (the photo's
+ * owner); an unregistered upload of the owner is
  * not signed (not_found); anything else is served only as a safe external URL.
  */
 export async function photoEnvelope(photo: GraphPhotoRef, ownerId: string): Promise<unknown> {
   if (typeof photo.asset_id === "string" && photo.asset_id !== "") {
     const asset = isUuid(photo.asset_id) ? await readMediaAsset(await mediaServiceClient(), photo.asset_id.toLowerCase()) : null
-    if (!asset || asset.state !== "ready") return notFound()
+    // Another owner's asset is not found: a graph photo may carry any id (a paste, a stale import),
+    // and signing it would serve that owner's file to whoever may see this photo.
+    if (!asset || asset.state !== "ready" || asset.owner_id.toLowerCase() !== ownerId.toLowerCase()) return notFound()
     return uploadedEnvelope(photo.id, asset)
   }
   if (parseLegacyStoragePath(ownerId, photo.storage_path, photo.url) !== null) return notFound()

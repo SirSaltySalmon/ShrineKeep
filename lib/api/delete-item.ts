@@ -2,7 +2,7 @@ import type { createSupabaseServerClient } from "@/lib/supabase/server"
 import { getDataBackend } from "@/lib/data/backend"
 import { deleteGraphItems } from "@/lib/data/item-move/neo4j"
 import { assertItemIds } from "@/lib/data/item-move/types"
-import { removeUnreferencedGraphStorage } from "@/lib/data/item-move/storage"
+import { releaseGraphPhotos } from "@/lib/data/media-release"
 import { deleteSupabaseItems } from "@/lib/data/item-move/supabase"
 import { ensureGraphUser } from "@/lib/graph/ensure-user"
 import { removeUnreferencedUnregisteredStorage } from "./photo-storage"
@@ -13,7 +13,9 @@ type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>
  * Delete items (unified function for single or batch).
  * Deletes rows first. Unregistered blobs are removed only when no remaining
  * photo row references that storage_path. Registered assets are left for GC.
- * In neo4j mode no file is removed unless `graphMayDeleteStorage()`.
+ * In neo4j mode no file is removed here: the released assets go on the GC
+ * queue after the response (when `graphMayDeleteStorage()`), and the claim
+ * decides against the graph. `deletedPhotos` is then always 0.
  */
 export async function deleteItems(
   supabase: Supabase,
@@ -29,8 +31,8 @@ export async function deleteItems(
     await ensureGraphUser(userId)
     // Ownership check, photo read and the delete (photos, history, tag links) in one statement.
     const { deletedCount, photos } = await deleteGraphItems(userId, itemIds)
-    const deletedPhotos = await removeUnreferencedGraphStorage(supabase, userId, photos)
-    return { deletedPhotos, deletedCount }
+    releaseGraphPhotos(userId, photos)
+    return { deletedPhotos: 0, deletedCount }
   }
 
   const { deletedCount, photos } = await deleteSupabaseItems(supabase, userId, itemIds)
