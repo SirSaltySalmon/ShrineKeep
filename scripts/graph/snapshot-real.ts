@@ -284,7 +284,9 @@ Next: copy "${TARGET_DATABASE}" into Neo4j with the existing importer.
   Aura (from the main checkout, credentials from .env.local):
     node --env-file=.env.local --import tsx scripts/graph/import.ts --target env --pg ${TARGET_URL}
 
-Importing a user replaces that user's graph; add --users <id>,<id> to limit it.`)
+A full import needs an empty graph (add --wipe-all to delete every node first) and is
+refused on a graph that carries the cutover marker. Importing a user replaces that user's
+graph; add --users <id>,<id> to limit it. Then check it: npm run graph:verify -- --pg ${TARGET_URL}`)
   } finally {
     if (standIn && existsSync(dumpPath)) {
       rmSync(dumpPath)
