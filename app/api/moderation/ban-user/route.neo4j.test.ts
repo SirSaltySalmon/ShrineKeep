@@ -26,6 +26,8 @@ vi.mock("@/lib/monitoring/sentry", () => ({ captureRouteException: vi.fn() }))
 vi.mock("@/lib/data/account", () => ({ purgeAccountGraph: mockPurgeAccountGraph }))
 vi.mock("@/lib/media/server/gc-worker", () => ({ runMediaGc: mockRunMediaGc }))
 vi.mock("@/lib/media/server/gc-deps", () => ({ createMediaGcDependencies: vi.fn(() => ({})) }))
+// The graph carries the cutover marker (the second half of "the graph owns storage").
+vi.mock("@/lib/graph/cutover-marker", () => ({ hasCutoverMarker: async () => true }))
 
 const TARGET = "6f1c1d1e-8a3b-4c2d-9e0f-1a2b3c4d5e6f"
 

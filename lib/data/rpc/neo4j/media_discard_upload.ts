@@ -1,4 +1,4 @@
-import { graphMayDeleteStorage } from "@/lib/data/backend"
+import { graphOwnsStorage } from "./media_gc_graph"
 import { readRows } from "@/lib/graph/tx"
 import { fail, ok, type GraphRpcHandler } from "./shared"
 import { mediaServiceClient, notFound, readMediaAsset, uuidArg } from "./media_shared"
@@ -10,7 +10,7 @@ import { mediaServiceClient, notFound, readMediaAsset, uuidArg } from "./media_s
  *
  * The SQL function asks only Postgres (`media_has_live_refs`), and in neo4j
  * mode the photos that reference an asset live in the graph. So:
- * - without `graphMayDeleteStorage()` nothing is queued (`discarded: false`):
+ * - without `graphOwnsStorage()` (the flag and the cutover marker) nothing is queued (`discarded: false`):
  *   Postgres may still use the file, and the daily reconcile catches up later;
  * - an item photo the graph still references (any `Photo` with this
  *   `asset_id`, or one of the owner's photos at its object path) is not
@@ -42,7 +42,7 @@ const handler: GraphRpcHandler = async (args) => {
   const asset = await readMediaAsset(service, assetId)
   if (!asset || asset.owner_id.toLowerCase() !== ownerId) return notFound()
   const kept = ok({ assetId, discarded: false })
-  if (!graphMayDeleteStorage()) return kept
+  if (!(await graphOwnsStorage())) return kept
   if (asset.bucket === "item-photos" && (await graphReferences(ownerId, assetId, asset.object_path))) return kept
 
   const { data, error } = await service.rpc("media_discard_upload", { p_owner_id: ownerId, p_asset_id: assetId })

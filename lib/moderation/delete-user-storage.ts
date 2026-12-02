@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { runMediaGc } from "@/lib/media/server/gc-worker"
 import { createMediaGcDependencies } from "@/lib/media/server/gc-deps"
-import { getDataBackend, graphMayDeleteStorage } from "@/lib/data/backend"
+import { getDataBackend } from "@/lib/data/backend"
+import { graphOwnsStorage } from "@/lib/data/rpc/neo4j/media_gc_graph"
 import { LOCK_AND_BUMP_OWNER, writeRows } from "@/lib/graph/tx"
 
 function envelope(value: unknown): Record<string, unknown> | null {
@@ -43,7 +44,7 @@ const BATCH_LIMIT = 10
  * the existing `media_claim_gc`, unchanged. Call after the account's graph
  * data is gone (or its photos detached), or the graph keeps the files alive.
  *
- * In neo4j mode nothing is queued or deleted unless `graphMayDeleteStorage()`
+ * In neo4j mode nothing is queued or deleted unless `graphOwnsStorage()` (the flag and the cutover marker)
  * allows it; the result then says `skipped: true`. (The claim handler also
  * requires the cutover marker before it hands out anything.)
  */
@@ -52,7 +53,7 @@ export async function deleteUserStorage(
   userId: string,
 ): Promise<{ itemPhotosDeleted: number; avatarsDeleted: number; skipped?: true }> {
   const neo4j = getDataBackend() === "neo4j"
-  if (neo4j && !graphMayDeleteStorage()) {
+  if (neo4j && !(await graphOwnsStorage())) {
     return { itemPhotosDeleted: 0, avatarsDeleted: 0, skipped: true }
   }
   const queued = await supabase.rpc("media_queue_owner_purge", { p_owner_id: userId })

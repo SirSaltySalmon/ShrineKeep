@@ -8,6 +8,7 @@ import { deleteBoxes } from "@/lib/api/delete-box"
 import { applyItemPatch } from "@/lib/api/patch-item"
 import { POST as deletePhotoRoute } from "@/app/api/photos/delete/route"
 import { cleanupMediaWorld, insertAsset } from "@/lib/data/rpc/neo4j/media_testing"
+import { setCutoverMarkerCheckForTesting } from "@/lib/data/rpc/neo4j/media_gc_graph"
 import { setMediaReleaseScheduler } from "./index"
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 120_000 })
@@ -95,10 +96,13 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
+  setCutoverMarkerCheckForTesting(null)
   await cleanupMediaWorld(world)
 })
 
 beforeEach(() => {
+  // The local graph is shared and carries no cutover marker; stand in for it.
+  setCutoverMarkerCheckForTesting(async () => true)
   vi.stubEnv("DATA_BACKEND", "neo4j")
   vi.stubEnv("GRAPH_OWNS_STORAGE", "true")
   session.userId = owner
