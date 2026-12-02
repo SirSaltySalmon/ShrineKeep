@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { POST } from "./route"
 import { ItemCapExceededError } from "@/lib/api/item-cap-error"
 
@@ -34,6 +34,12 @@ vi.mock("@/lib/api/validate-box-ownership", () => ({
 
 vi.mock("@/lib/monitoring/sentry", () => ({
   startRouteSpan: mockStartRouteSpan,
+}))
+
+const { mockEnsureGraphUser } = vi.hoisted(() => ({ mockEnsureGraphUser: vi.fn() }))
+
+vi.mock("@/lib/graph/ensure-user", () => ({
+  ensureGraphUser: mockEnsureGraphUser,
 }))
 
 function makeRequest(body: unknown): Request {
@@ -204,5 +210,76 @@ describe("POST /api/items/paste", () => {
       })
     )
     expect(mockExpandItemRefsToCreateInputs).not.toHaveBeenCalled()
+  })
+})
+
+describe("POST /api/items/paste in neo4j mode", () => {
+  const liveClient = () => ({
+    auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: "user-1" } } }) },
+    from: vi.fn().mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          maybeSingle: vi.fn().mockResolvedValue({ data: { is_sandbox: false, sandbox_expires_at: null }, error: null }),
+        }),
+      }),
+    }),
+  })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.stubEnv("DATA_BACKEND", "neo4j")
+    mockStartRouteSpan.mockImplementation(async (_name, _op, _attrs, callback) => callback())
+    mockGetOwnedBoxIdSet.mockResolvedValue(new Set())
+    mockCreateItems.mockResolvedValue({ itemIds: ["item-1"], operations: [] })
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it("returns 401 without a session", async () => {
+    mockCreateSupabaseServerClient.mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null } }) },
+    })
+
+    const response = await POST(makeRequest({ items: [] }) as any)
+
+    expect(response.status).toBe(401)
+    expect(mockEnsureGraphUser).not.toHaveBeenCalled()
+  })
+
+  it("returns 400 for a tag id that is not a UUID", async () => {
+    mockCreateSupabaseServerClient.mockResolvedValue(liveClient())
+
+    const response = await POST(
+      makeRequest({ items: [{ name: "Card", is_wishlist: false, photos: [], tag_ids: ["bad"] }] }) as any
+    )
+
+    expect(response.status).toBe(400)
+    await expect(response.json()).resolves.toEqual({ error: "Invalid tag id" })
+    expect(mockCreateItems).not.toHaveBeenCalled()
+  })
+
+  it("returns 400 for a box id the user does not own", async () => {
+    mockCreateSupabaseServerClient.mockResolvedValue(liveClient())
+
+    const response = await POST(
+      makeRequest({ items: [{ name: "Card", is_wishlist: false, photos: [], box_id: "not-a-uuid" }] }) as any
+    )
+
+    expect(response.status).toBe(400)
+    expect(mockCreateItems).not.toHaveBeenCalled()
+  })
+
+  it("pastes as the session user", async () => {
+    mockCreateSupabaseServerClient.mockResolvedValue(liveClient())
+
+    const response = await POST(makeRequest({ items: [{ name: "Card", is_wishlist: false, photos: [] }] }) as any)
+
+    expect(response.status).toBe(200)
+    expect(mockEnsureGraphUser).toHaveBeenCalledWith("user-1")
+    const call = mockCreateItems.mock.calls[0][0]
+    expect(call.userId).toBe("user-1")
+    expect(call.items[0].itemData.user_id).toBe("user-1")
   })
 })

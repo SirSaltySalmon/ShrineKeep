@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation"
-import { createSupabaseServerClient } from "@/lib/supabase/server"
+import { getRequestSession } from "@/lib/supabase/session"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
+import { getBackendRpc } from "@/lib/data/rpc"
 import { createSharingMutationCore } from "@/lib/sharing/server/mutation-core"
 import type { DashboardOwnerSharing } from "@/lib/sharing/box-editor"
 import DashboardClient from "./dashboard-client"
@@ -11,7 +12,7 @@ async function loadOwnerSharing(userId: string): Promise<DashboardOwnerSharing |
   if (process.env.SOCIAL_SHARING_EDITS_ENABLED !== "true") return { available: false }
   try {
     const service = createSupabaseServiceClient()
-    const core = createSharingMutationCore((name, args) => service.rpc(name, args))
+    const core = createSharingMutationCore(getBackendRpc(service))
     const sharing = await core.readOwnerSettings(userId)
     if (!sharing.ok) return undefined
     return {
@@ -24,10 +25,7 @@ async function loadOwnerSharing(userId: string): Promise<DashboardOwnerSharing |
 }
 
 export default async function DashboardPage() {
-  const supabase = await createSupabaseServerClient()
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
+  const { supabase, user: authUser } = await getRequestSession()
 
   if (!authUser) {
     redirect("/auth/login")
@@ -70,6 +68,9 @@ export default async function DashboardPage() {
       initialDescendantCounts={rootData.descendantCounts}
       initialChildBoxCounts={rootData.childBoxCounts}
       initialOwnerSharing={initialOwnerSharing}
+      initialBoxTree={rootData.boxTree}
+      serverRenderedAt={rootData.serverRenderedAt}
+      loadFailed={rootData.loadFailed}
     />
   )
 }

@@ -1,8 +1,14 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server"
+import { readSessionUser } from "@/lib/supabase/session"
 import { NextResponse } from "next/server"
+import { getDataBackend } from "@/lib/data/backend"
+import { ensureGraphUser } from "@/lib/graph/ensure-user"
 import type { NextRequest } from "next/server"
 import { loadBoxSparklines } from "@/lib/services/boxes/load-box-sparklines"
 import { parseSparklineRequest, type BoxSparklinesResponse } from "@/lib/stats/box-sparkline"
+
+/** A hard stop: a stats read that runs this long is not going to be charted. */
+export const maxDuration = 30
 
 /**
  * Value and acquisition sparklines for many of the caller's boxes at once, so a
@@ -18,9 +24,7 @@ import { parseSparklineRequest, type BoxSparklinesResponse } from "@/lib/stats/b
 export async function POST(request: NextRequest) {
   try {
     const supabase = await createSupabaseServerClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await readSessionUser(supabase.auth)
 
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
@@ -38,6 +42,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: parsed.error }, { status: 400 })
     }
 
+    if (getDataBackend() === "neo4j") await ensureGraphUser(user.id)
     const sparklines = await loadBoxSparklines(supabase, user.id, parsed.boxIds)
     const payload: BoxSparklinesResponse = { sparklines }
     return NextResponse.json(payload)

@@ -1,15 +1,15 @@
 import { redirect } from "next/navigation"
-import { createSupabaseServerClient } from "@/lib/supabase/server"
+import { getRequestSession } from "@/lib/supabase/session"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
+import { getBackendRpc } from "@/lib/data/rpc"
+import { getDataBackend } from "@/lib/data/backend"
+import { ownerSharingReadsFromRecord } from "@/lib/data/account"
 import { createSharingMutationCore } from "@/lib/sharing/server/mutation-core"
 import { PRIVATE_SHARING_DEFAULTS } from "@/lib/sharing/contracts"
 import WishlistClient from "./wishlist-client"
 
 export default async function WishlistPage() {
-  const supabase = await createSupabaseServerClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const { supabase, user } = await getRequestSession()
 
   if (!user) {
     redirect("/auth/login")
@@ -21,26 +21,29 @@ export default async function WishlistPage() {
     .eq("user_id", user.id)
     .maybeSingle()
 
+  // In neo4j mode the User node is the record for these fields and the settings row's copies are
+  // left behind, so they are never used as a fallback there.
+  const legacy = getDataBackend() === "neo4j" ? null : settings
   let sharing = {
-    wishlistLinkEnabled: Boolean(settings?.wishlist_link_enabled),
-    wishlistShareToken: settings?.wishlist_share_token ?? null,
+    wishlistLinkEnabled: Boolean(legacy?.wishlist_link_enabled),
+    wishlistShareToken: (legacy?.wishlist_share_token ?? null) as string | null,
     revision: "0",
     nickname: null as string | null,
     bio: "",
-    profileShareStyle: Boolean(settings?.profile_share_style),
+    profileShareStyle: Boolean(legacy?.profile_share_style),
     root: {
-      collectionVisibility: settings?.root_collection_visibility ?? PRIVATE_SHARING_DEFAULTS.collectionVisibility,
-      shareFinancials: Boolean(settings?.root_share_financials),
-      wishlistVisibility: settings?.root_wishlist_visibility ?? PRIVATE_SHARING_DEFAULTS.wishlistVisibility,
+      collectionVisibility: legacy?.root_collection_visibility ?? PRIVATE_SHARING_DEFAULTS.collectionVisibility,
+      shareFinancials: Boolean(legacy?.root_share_financials),
+      wishlistVisibility: legacy?.root_wishlist_visibility ?? PRIVATE_SHARING_DEFAULTS.wishlistVisibility,
     },
     visibleCount: 0,
     totalCount: 0,
   }
 
-  if (process.env.SOCIAL_SHARING_EDITS_ENABLED === "true") {
+  if (ownerSharingReadsFromRecord()) {
     try {
       const service = createSupabaseServiceClient()
-      const core = createSharingMutationCore((name, args) => service.rpc(name, args))
+      const core = createSharingMutationCore(getBackendRpc(service))
       const result = await core.readOwnerSettings(user.id)
       if (result.ok) {
         sharing = {
@@ -56,7 +59,7 @@ export default async function WishlistPage() {
         }
       }
     } catch {
-      // Fall back to the settings row.
+      // Fall back to the settings row (supabase mode) or private defaults (neo4j mode).
     }
   }
 

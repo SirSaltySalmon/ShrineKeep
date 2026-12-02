@@ -10,8 +10,11 @@ vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: mockCreateSupabaseServerClient,
 }))
 
-vi.mock("@/lib/api/copy-expand", () => ({
-  countCollectionItemsInBoxSubtrees: mockCountCollectionItemsInBoxSubtrees,
+vi.mock("@/lib/data/copy/supabase", () => ({
+  supabaseCopySource: (supabase: unknown) => ({
+    countCollectionItems: (userId: string, rootIds: string[]) =>
+      mockCountCollectionItemsInBoxSubtrees(supabase, userId, rootIds),
+  }),
 }))
 
 function makeRequest(body: unknown): Request {

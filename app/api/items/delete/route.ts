@@ -3,6 +3,7 @@ import { requireMutableUser } from "@/lib/judge/require-mutable-user"
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { deleteItemsForUser, type DeleteItemsRequestBody } from "@/lib/services/items/delete-items"
+import { INVALID_ITEM_ID } from "@/lib/data/item-move/types"
 
 /**
  * Delete one or more items. Only deletes a photo file from storage when
@@ -26,7 +27,7 @@ export async function POST(request: NextRequest) {
   } catch (error: unknown) {
     if (
       error instanceof Error &&
-      error.message === "itemId or itemIds array is required"
+      (error.message === "itemId or itemIds array is required" || error.message === INVALID_ITEM_ID)
     ) {
       return NextResponse.json({ error: error.message }, { status: 400 })
     }

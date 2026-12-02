@@ -7,6 +7,9 @@ import { createItems } from "@/lib/api/create-item"
 import { itemCapResponse } from "@/lib/api/item-cap-error"
 import { getOwnedBoxIdSet } from "@/lib/api/validate-box-ownership"
 import { creationDescription } from "@/lib/webmcp/description-context"
+import { getDataBackend } from "@/lib/data/backend"
+import { ensureGraphUser } from "@/lib/graph/ensure-user"
+import { listItemsForSuggestionPreview, rollbackCreatedBox } from "@/lib/data/item-create"
 
 const MAX_CREATE_SIZE = 500
 const MAX_PRICE = 99_999_999.99
@@ -126,6 +129,7 @@ export async function POST(request: NextRequest) {
     if (!session.ok) return session.response
     const { supabase, user } = session
     authenticatedUserId = user.id
+    if (getDataBackend() === "neo4j") await ensureGraphUser(user.id)
 
     const body = (await request.json()) as SuggestedCreateRequest
     if (body.attach_price_evidence !== undefined && typeof body.attach_price_evidence !== "boolean") {
@@ -160,11 +164,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (body.mode === "preview") {
-      const { data, error } = await supabase
-        .from("items")
-        .select("name, is_wishlist, box_id, wishlist_target_box_id")
-        .eq("user_id", user.id)
-      if (error) throw error
+      const data = await listItemsForSuggestionPreview(supabase, user.id)
       const matches = new Map<string, "collection" | "wishlist">()
       for (const row of data ?? []) {
         if (!createNewBox) {
@@ -229,11 +229,7 @@ export async function POST(request: NextRequest) {
     const supabase = await createSupabaseServerClient().catch(() => null)
     if (createdBoxId && authenticatedUserId && supabase) {
       try {
-        await supabase
-          .from("boxes")
-          .delete()
-          .eq("id", createdBoxId)
-          .eq("user_id", authenticatedUserId)
+        await rollbackCreatedBox(supabase, authenticatedUserId, createdBoxId)
       } catch {
         // Best-effort rollback; retain the original creation error below.
       }

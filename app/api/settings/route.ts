@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
+import { readSessionUser } from "@/lib/supabase/session"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
+import { getBackendRpc } from "@/lib/data/rpc"
+import { getDataBackend } from "@/lib/data/backend"
+import { ownerSharingReadsFromRecord, saveProfileSettingsToGraph } from "@/lib/data/account"
+import type { GraphProfileSettingsChange } from "@/lib/data/account/neo4j"
+import { copyDisplayNameToPostgres } from "@/lib/data/account/postgres-name"
 import { generateShareToken } from "@/lib/settings"
 import { Theme } from "@/lib/types"
 import { isThemeRadius, normalizeStoredTheme, sanitizeTheme } from "@/lib/theme-colors"
@@ -14,9 +20,7 @@ import { createSharingMutationCore } from "@/lib/sharing/server/mutation-core"
 export async function GET(request: NextRequest) {
   try {
     const supabase = await createSupabaseServerClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await readSessionUser(supabase.auth)
 
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
@@ -34,7 +38,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (!settings) {
-      return NextResponse.json({
+      return NextResponse.json(await attachOwnerSharing(user.id, {
         user_id: user.id,
         color_scheme: null,
         header_font_family: "Inter",
@@ -49,13 +53,13 @@ export async function GET(request: NextRequest) {
         ai_tutorial_reset_at: null,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-      })
+      }, { strict: true }))
     }
 
     // Merge stored display prefs into color_scheme for clients (graph_overlay is separate).
     settings.color_scheme = normalizeStoredTheme(settings.color_scheme, settings.border_radius)
 
-    return NextResponse.json(await attachOwnerSharing(user.id, settings))
+    return NextResponse.json(await attachOwnerSharing(user.id, withoutRecordColumns(settings), { strict: true }))
   } catch (error) {
     console.error("Error fetching settings:", error)
     return NextResponse.json(
@@ -153,16 +157,15 @@ export async function PUT(request: NextRequest) {
       updateData.graph_overlay = Boolean(graph_overlay)
     }
 
-    // Check if settings exist
-    const { data: existing } = await supabase
-      .from("user_settings")
-      .select("wishlist_share_token")
-      .eq("user_id", user.id)
-      .single()
+    // In neo4j mode the User node is the record for the name and the wishlist link and token:
+    // they go to one locked graph statement below, never to user_settings.
+    const graphOwnsProfile = getDataBackend() === "neo4j"
+    const graphChange: GraphProfileSettingsChange = {}
 
     // Wishlist share token is server-only: never accept from client; generate or clear on server.
     if (regenerate_wishlist_token) {
-      updateData.wishlist_share_token = generateShareToken()
+      if (graphOwnsProfile) graphChange.regenerate_wishlist_token = true
+      else updateData.wishlist_share_token = generateShareToken()
     } else if (wishlist_link_enabled !== undefined) {
       if (wishlist_link_enabled) {
         const sandbox = await assertNotSandbox(supabase, user.id)
@@ -170,9 +173,18 @@ export async function PUT(request: NextRequest) {
           return NextResponse.json({ error: sandbox.error }, { status: sandbox.status })
         }
       }
-      updateData.wishlist_link_enabled = wishlist_link_enabled
-      if (wishlist_link_enabled && !existing?.wishlist_share_token) {
-        updateData.wishlist_share_token = generateShareToken()
+      if (graphOwnsProfile) {
+        graphChange.wishlist_link_enabled = Boolean(wishlist_link_enabled)
+      } else {
+        const { data: existing } = await supabase
+          .from("user_settings")
+          .select("wishlist_share_token")
+          .eq("user_id", user.id)
+          .single()
+        updateData.wishlist_link_enabled = wishlist_link_enabled
+        if (wishlist_link_enabled && !existing?.wishlist_share_token) {
+          updateData.wishlist_share_token = generateShareToken()
+        }
       }
     }
 
@@ -221,12 +233,34 @@ export async function PUT(request: NextRequest) {
           ))
       userUpdates.avatar_url = allowed ? (avatarUrl || null) : null
     }
-    if (userUpdates.name !== undefined || userUpdates.avatar_url !== undefined) {
-      const { error: userError } = await supabase.from("users").update(userUpdates).eq("id", user.id)
-      if (userError) throw userError
+    if (!graphOwnsProfile) {
+      if (userUpdates.name !== undefined || userUpdates.avatar_url !== undefined) {
+        const { error: userError } = await supabase.from("users").update(userUpdates).eq("id", user.id)
+        if (userError) throw userError
+      }
+      return NextResponse.json(await attachOwnerSharing(user.id, updated))
     }
 
-    return NextResponse.json(await attachOwnerSharing(user.id, updated))
+    // neo4j mode. Postgres owns the avatar, so it is saved there first; the node keeps a copy.
+    if (userUpdates.avatar_url !== undefined) {
+      const { error: userError } = await supabase
+        .from("users")
+        .update({ avatar_url: userUpdates.avatar_url, updated_at: userUpdates.updated_at })
+        .eq("id", user.id)
+      if (userError) throw userError
+      graphChange.avatar_url = userUpdates.avatar_url
+    }
+    if (userUpdates.name !== undefined) graphChange.name = userUpdates.name
+
+    const response = withoutRecordColumns(updated)
+    if (Object.keys(graphChange).length > 0) {
+      const saved = await saveProfileSettingsToGraph(user.id, graphChange, generateShareToken)
+      response.wishlist_link_enabled = saved.wishlist_link_enabled
+      response.wishlist_share_token = saved.wishlist_share_token
+      // Layouts and emails read users.name; the graph has committed, so this copy is best effort.
+      if (graphChange.name !== undefined) await copyDisplayNameToPostgres(user.id, graphChange.name)
+    }
+    return NextResponse.json(await attachOwnerSharing(user.id, response))
   } catch (error) {
     console.error("Error updating settings:", error)
     return NextResponse.json(
@@ -236,13 +270,40 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-async function attachOwnerSharing(userId: string, settings: Record<string, unknown>) {
-  if (process.env.SOCIAL_SHARING_EDITS_ENABLED !== "true") return settings
+/**
+ * The wishlist link and token columns of `user_settings` are left behind in neo4j mode (the
+ * `User` node is their record); drop them from a row so a stale copy never reaches a client.
+ */
+function withoutRecordColumns(settings: Record<string, unknown>): Record<string, unknown> {
+  const copy: Record<string, unknown> = {}
+  Object.keys(settings).forEach((key) => {
+    if (getDataBackend() === "neo4j" && (key === "wishlist_link_enabled" || key === "wishlist_share_token")) return
+    copy[key] = settings[key]
+  })
+  return copy
+}
+
+/**
+ * Overlay the owner's sharing record (the graph in neo4j mode). With `strict` in neo4j mode a
+ * failed read is an error: the settings row no longer carries these fields, so returning the row
+ * alone would show the link as off. In neo4j mode callers pass a row without the stale link and
+ * token columns (`withoutRecordColumns`); a PUT puts back what the graph statement saved.
+ */
+async function attachOwnerSharing(
+  userId: string,
+  settings: Record<string, unknown>,
+  options: { strict?: boolean } = {}
+) {
+  if (!ownerSharingReadsFromRecord()) return settings
+  const strict = options.strict === true && getDataBackend() === "neo4j"
   try {
     const service = createSupabaseServiceClient()
-    const core = createSharingMutationCore((name, args) => service.rpc(name, args))
+    const core = createSharingMutationCore(getBackendRpc(service))
     const result = await core.readOwnerSettings(userId)
-    if (!result.ok) return settings
+    if (!result.ok) {
+      if (strict) throw new Error("owner sharing record could not be read")
+      return settings
+    }
     return {
       ...settings,
       wishlist_link_enabled: result.data.wishlistLinkEnabled,
@@ -256,7 +317,8 @@ async function attachOwnerSharing(userId: string, settings: Record<string, unkno
       wishlist_guest_visible_count: result.data.wishlistGuestVisibleCount,
       wishlist_guest_total_count: result.data.wishlistGuestTotalCount,
     }
-  } catch {
+  } catch (error) {
+    if (strict) throw error
     return settings
   }
 }

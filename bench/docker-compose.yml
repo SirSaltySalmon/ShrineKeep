@@ -1,0 +1,59 @@
+# Local stack for the Neo4j experiment: parity tests and benchmarks.
+# Throwaway local credentials only. Nothing here is a real secret and nothing
+# here talks to the hosted Supabase project or to Aura.
+name: shrinekeep-graph
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: shrinekeep-local
+      POSTGRES_DB: shrinekeep
+    command: ["postgres", "-c", "shared_buffers=512MB", "-c", "max_connections=200"]
+    ports: ["127.0.0.1:15432:5432"]
+    shm_size: 512m
+    mem_limit: 2g
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d shrinekeep"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  # Same REST layer Supabase puts in front of Postgres, so the app's existing
+  # supabase-js code path can run unchanged against the local database.
+  postgrest:
+    image: postgrest/postgrest:v13.0.7
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: postgres://authenticator:shrinekeep-local@postgres:5432/shrinekeep
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_DB_EXTRA_SEARCH_PATH: public, extensions
+      PGRST_DB_MAX_ROWS: "1000"
+      PGRST_JWT_SECRET: shrinekeep-local-jwt-secret-not-a-real-secret-0123456789
+      PGRST_DB_POOL: "20"
+    ports: ["127.0.0.1:15433:3000"]
+    mem_limit: 512m
+    restart: unless-stopped
+
+  neo4j:
+    image: neo4j:2026.10.2
+    environment:
+      NEO4J_AUTH: neo4j/shrinekeep-local
+      NEO4J_server_memory_heap_initial__size: 1g
+      NEO4J_server_memory_heap_max__size: 1g
+      NEO4J_server_memory_pagecache_size: 512m
+    ports: ["127.0.0.1:17474:7474", "127.0.0.1:17687:7687"]
+    mem_limit: 2g
+    volumes: ["neo4jdata:/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p shrinekeep-local 'RETURN 1' || exit 1"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+volumes:
+  pgdata:
+  neo4jdata:

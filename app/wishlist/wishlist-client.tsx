@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { createSupabaseClient } from "@/lib/supabase/client"
+import { loadWishlistItemRows } from "@/lib/data/wishlist/client"
 import { Item } from "@/lib/types"
 import { normalizeItem } from "@/lib/utils"
 import { useMarqueeSelection } from "@/lib/hooks/use-marquee-selection"
@@ -16,6 +17,7 @@ import { useCopiedItem } from "@/lib/copied-item-context"
 import MarkAcquiredDialog from "@/components/mark-acquired-dialog"
 import UpsellModal from "@/components/upsell-modal"
 import { markItemAcquired } from "@/lib/items/mark-acquired"
+import { useCollectionInvalidation } from "@/lib/dashboard/invalidate"
 import { Sparkle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useAgentSuggestions } from "@/lib/hooks/use-agent-suggestions"
@@ -127,31 +129,29 @@ export default function WishlistClient({
       if (next.wishlistShareToken !== undefined) setWishlistShareToken(next.wishlistShareToken)
       if (typeof next.wishlistGuestVisibleCount === "number") setVisibleCount(next.wishlistGuestVisibleCount)
       if (typeof next.wishlistGuestTotalCount === "number") setTotalCount(next.wishlistGuestTotalCount)
+      // The root audience changed: the server clamps every box to it.
+      void invalidateCollectionCaches()
     } finally {
       setSavingSharing(false)
     }
   }
 
+  const { invalidateAll: invalidateCollectionCaches } = useCollectionInvalidation()
+
+  /**
+   * After a change made on this page: its own list, and the dashboard's cache, which holds the
+   * wishlist items of each box and, once one is marked acquired, that box's items and stats.
+   */
+  const reloadAfterChange = () => {
+    void invalidateCollectionCaches()
+    return loadWishlistItems()
+  }
+
   const loadWishlistItems = async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
-
-      const { data, error } = await supabase
-        .from("items")
-        .select(`
-          *,
-          photos (*),
-          item_tags (
-            tag:tags (*)
-          )
-        `)
-        .eq("user_id", user.id)
-        .eq("is_wishlist", true)
-        .order("created_at", { ascending: false })
-
-      if (error) throw error
-      setItems((data || []).map(normalizeItem))
+      const rows = await loadWishlistItemRows(supabase)
+      if (!rows) return
+      setItems(rows.map((row) => normalizeItem(row) as unknown as Item))
     } catch (error) {
       console.error("Error loading wishlist:", error)
     } finally {
@@ -168,7 +168,7 @@ export default function WishlistClient({
     userId,
     page: "wishlist",
     selectedItems,
-    onApplied: loadWishlistItems,
+    onApplied: reloadAfterChange,
   })
   const wishlistActionBarVisible =
     !previewing && (
@@ -195,7 +195,7 @@ export default function WishlistClient({
       })
       setItemToMark(null)
       if (result.ok) {
-        loadWishlistItems()
+        reloadAfterChange()
       } else {
         setShowItemCapUpsell(true)
       }
@@ -241,7 +241,7 @@ export default function WishlistClient({
               loading={loading}
               items={items}
               currentBoxId={null}
-              onItemUpdate={loadWishlistItems}
+              onItemUpdate={reloadAfterChange}
               sectionTitle="Wishlist"
               sectionIcon={Sparkle}
               addButtonLabel="Add to Wishlist"
@@ -260,8 +260,8 @@ export default function WishlistClient({
               <SelectionActionBar
                 selectedItems={selectedItems}
                 pasteTarget={{ boxId: null, isWishlist: true }}
-                onDeleteDone={loadWishlistItems}
-                onPasteDone={loadWishlistItems}
+                onDeleteDone={reloadAfterChange}
+                onPasteDone={reloadAfterChange}
                 onClearSelection={() => setSelectedItemIds(new Set())}
                 onExitSelectionMode={() => setSelectionMode(false)}
               />

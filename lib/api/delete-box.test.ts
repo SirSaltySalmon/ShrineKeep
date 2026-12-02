@@ -1,9 +1,31 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { BoxMutationError, deleteBoxes } from "./delete-box"
 
-const { mockRpc, mockRemoveUnreferenced } = vi.hoisted(() => ({
+const { mockRpc, mockRemoveUnreferenced, backend, mockEnsureGraphUser, mockRelease } = vi.hoisted(() => ({
   mockRpc: vi.fn(),
   mockRemoveUnreferenced: vi.fn(),
+  backend: { value: "supabase" as "supabase" | "neo4j", ownsStorage: true },
+  mockEnsureGraphUser: vi.fn(),
+  mockRelease: vi.fn(),
+}))
+
+vi.mock("@/lib/data/backend", () => ({
+  getDataBackend: () => backend.value,
+  graphMayDeleteStorage: () => backend.ownsStorage,
+}))
+
+// The transport itself is covered by its own tests; here it always reaches the mocked rpc.
+vi.mock("@/lib/data/rpc", () => ({
+  getBackendRpc: (service: { rpc: (name: string, args: unknown) => unknown }) => (name: string, args: unknown) =>
+    service.rpc(name, args),
+}))
+
+vi.mock("@/lib/graph/ensure-user", () => ({
+  ensureGraphUser: mockEnsureGraphUser,
+}))
+
+vi.mock("@/lib/data/media-release", () => ({
+  releaseGraphPhotos: mockRelease,
 }))
 
 vi.mock("@/lib/supabase/service", () => ({
@@ -19,6 +41,7 @@ describe("deleteBoxes", () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    backend.value = "supabase"
     mockRemoveUnreferenced.mockResolvedValue(1)
   })
 
@@ -77,6 +100,43 @@ describe("deleteBoxes", () => {
       status: 404,
     })
     expect(mockRemoveUnreferenced).not.toHaveBeenCalled()
+  })
+})
+
+describe("deleteBoxes in neo4j mode", () => {
+  const mockRemove = vi.fn()
+  const userClient = { storage: { from: vi.fn(() => ({ remove: mockRemove })) } }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    backend.value = "neo4j"
+    backend.ownsStorage = true
+    mockRemove.mockResolvedValue({ error: null })
+  })
+
+  it("ensures the graph user, hands delete-all photos to the GC release and never removes a file", async () => {
+    const photos = [
+      { id: "p1", storage_path: "user-1/items/gone.jpg", asset_id: null },
+      { id: "p2", storage_path: "user-1/items/registered.jpg", asset_id: "asset-1" },
+    ]
+    mockRpc.mockResolvedValue({
+      data: { ok: true, data: { deletedCount: 1, revision: "9", photos } },
+      error: null,
+    })
+
+    await expect(deleteBoxes(userClient as never, "user-1", ["box-1"], "delete-all")).resolves.toEqual({ deletedCount: 1 })
+    expect(mockEnsureGraphUser).toHaveBeenCalledWith("user-1")
+    expect(mockRelease).toHaveBeenCalledWith("user-1", photos)
+    expect(userClient.storage.from).not.toHaveBeenCalled()
+    expect(mockRemove).not.toHaveBeenCalled()
+    expect(mockRemoveUnreferenced).not.toHaveBeenCalled()
+  })
+
+  it("releases nothing when moving contents up", async () => {
+    mockRpc.mockResolvedValue({ data: { ok: true, data: { deletedCount: 1, revision: "9", photos: [] } }, error: null })
+    await deleteBoxes(userClient as never, "user-1", ["box-1"], "move-up")
+    expect(mockRelease).not.toHaveBeenCalled()
+    expect(mockRemove).not.toHaveBeenCalled()
   })
 })
 

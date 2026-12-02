@@ -2,6 +2,7 @@ import { cookies, headers as requestHeaders } from "next/headers"
 import { NextRequest, NextResponse } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
+import { getBackendRpc } from "@/lib/data/rpc"
 import { createPublicReadCore } from "./read-core"
 import { createMediaAuthorizeCore } from "@/lib/media/server/authorize-core"
 import { publicNickname } from "../identity"
@@ -42,7 +43,7 @@ async function wirePublishedReadCore(): Promise<WiredCore> {
   const secret = process.env.SHARING_CURSOR_SECRET
   if (!secret || Buffer.byteLength(secret) < 32) throw new Error("Missing cursor configuration")
   const service = createSupabaseServiceClient()
-  const rpc = (name: string, args: Record<string, unknown>) => service.rpc(name, args)
+  const rpc = getBackendRpc(service)
   const authorize = createMediaAuthorizeCore(rpc, async (bucket, path, lifetime) => {
     const signed = await service.storage.from(bucket).createSignedUrl(path, lifetime)
     return signed.error || !signed.data?.signedUrl ? null : { url: signed.data.signedUrl }
@@ -70,7 +71,7 @@ async function resolveViewer(authorization: string | null): Promise<OperationRes
   const cookieStore = await cookies()
   const hasAuthCookie = cookieStore.getAll().some(cookie => /^sb-.+-auth-token(?:\.\d+)?$/.test(cookie.name))
   const supabase = await createSupabaseServerClient()
-  return resolvePublishedViewer(supabase.auth, authorization, hasAuthCookie)
+  return resolvePublishedViewer(supabase.auth, authorization, hasAuthCookie, { verify: "local" })
 }
 
 export type TokenWishlistPage =

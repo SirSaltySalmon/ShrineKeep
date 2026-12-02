@@ -1,4 +1,7 @@
 import type { createSupabaseServerClient } from "@/lib/supabase/server"
+import { getDataBackend } from "@/lib/data/backend"
+import { moveGraphBoxes } from "@/lib/data/boxes/neo4j"
+import { ensureGraphUser } from "@/lib/graph/ensure-user"
 import { validateBoxesBelongToUser } from "./validation"
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>
@@ -61,6 +64,12 @@ export async function moveBoxes(
 ): Promise<{ movedCount: number }> {
   if (boxIds.length === 0) {
     return { movedCount: 0 }
+  }
+
+  if (getDataBackend() === "neo4j") {
+    // Ownership, cycle check and reparent (with audience clamping) in one statement.
+    await ensureGraphUser(userId)
+    return moveGraphBoxes(userId, boxIds, targetParentBoxId || null)
   }
 
   // Validate all boxes belong to user (for better error messages)

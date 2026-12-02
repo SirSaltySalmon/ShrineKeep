@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { requireMutableUser } from "@/lib/judge/require-mutable-user"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
+import { getBackendRpc } from "@/lib/data/rpc"
+import { mirrorProfileFields } from "@/lib/data/account"
 import {
   completeOwnedUpload,
   discardOwnedUpload,
@@ -50,7 +52,7 @@ export async function POST(request: NextRequest) {
   if (!isKind(kind)) return json({ error: { code: "invalid_input" } }, 400)
 
   const service = createSupabaseServiceClient()
-  const rpc = (name: string, args: Record<string, unknown>) => service.rpc(name, args)
+  const rpc = getBackendRpc(service)
   const storage = uploadStorage(service)
 
   try {
@@ -82,6 +84,8 @@ export async function POST(request: NextRequest) {
             console.error("Error saving avatar url:", error)
             return json({ error: { code: "temporarily_unavailable" } }, 503)
           }
+          // neo4j mode shows the avatar from the user's graph node.
+          await mirrorProfileFields(session.user.id, { avatar_url: avatarUrl, avatar_asset_id: assetId })
         }
         return json({ ...result.data, publicUrl: avatarUrl }, 200)
       }

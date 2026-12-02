@@ -1,4 +1,5 @@
 import type { createSupabaseServerClient } from "@/lib/supabase/server"
+import { getDataBackend } from "@/lib/data/backend"
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>
 
@@ -153,9 +154,20 @@ export async function getSubscriptionStatus(
 }
 
 /**
- * Count non-wishlist items for a user.
+ * Count non-wishlist items for a user. Items live in the graph in neo4j mode;
+ * subscriptions and the cap inputs above stay on Postgres in both modes.
  */
 export async function getItemCount(supabase: Supabase, userId: string): Promise<number> {
+  if (getDataBackend() === "neo4j") {
+    // Loaded on demand: client components import this module for the price helpers.
+    const [{ ensureGraphUser }, { countGraphCollectionItems }] = await Promise.all([
+      import("@/lib/graph/ensure-user"),
+      import("@/lib/data/item-create/neo4j"),
+    ])
+    await ensureGraphUser(userId)
+    return countGraphCollectionItems(userId)
+  }
+
   const { count, error } = await supabase
     .from("items")
     .select("*", { count: "exact", head: true })

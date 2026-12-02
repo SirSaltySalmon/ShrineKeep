@@ -1,10 +1,11 @@
 "use client"
 
-import { useState, useEffect, useCallback, useRef } from "react"
+import { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Skeleton } from "boneyard-js/react"
 import { createSupabaseClient } from "@/lib/supabase/client"
+import { getSearchBrowserReads } from "@/lib/data/search/client"
 import { Item, Tag } from "@/lib/types"
 import {
   DEFAULT_SEARCH_FILTERS,
@@ -21,6 +22,7 @@ import AdvancedSearchFilters from "@/components/advanced-search-filters"
 import ItemCard from "@/components/item-card"
 import ItemDialog from "@/components/item-dialog"
 import { SelectionActionBar } from "@/components/selection-action-bar"
+import { useCollectionInvalidation } from "@/lib/dashboard/invalidate"
 import { useCopiedItem } from "@/lib/copied-item-context"
 import { OWNER_CAPABILITIES } from "@/lib/sharing/presentation/capabilities"
 import { presentOwnerItem } from "@/lib/sharing/presentation/adapters"
@@ -77,6 +79,9 @@ export default function SearchResultsClient({
   const router = useRouter()
   const searchParams = useSearchParams()
   const supabase = createSupabaseClient()
+  // Supabase mode: the same direct queries as before. Neo4j mode: /api/data/search and the dashboard tags route.
+  const searchReads = useMemo(() => getSearchBrowserReads(supabase), [supabase])
+  const { invalidateAll: invalidateCollectionCaches } = useCollectionInvalidation()
 
   const q = searchParams.get("q") ?? initialQuery
   const [filters, setFilters] = useState<SearchFiltersState>(() => ({
@@ -149,34 +154,8 @@ export default function SearchResultsClient({
     }
     scrollYRef.current = typeof window !== "undefined" ? window.scrollY : 0
     setLoading(true)
-    let query = supabase
-      .from("items")
-      .select(
-        `
-        *,
-        photos (*),
-        item_tags (
-          tag:tags (*)
-        )
-      `
-      )
-      .eq("user_id", user.id)
-      .eq("is_wishlist", false)
-
-    const queryText = (q || "").trim()
-    if (queryText) {
-      query = query.or(`name.ilike.%${queryText}%,description.ilike.%${queryText}%`)
-    }
-    query = query.order("position", { ascending: true })
-
-    query.then(({ data, error }) => {
-      if (error) {
-        console.error("Error searching items:", error)
-        setItems([])
-        setLoading(false)
-        return
-      }
-      let list = (data || []).map(normalizeItem) as Item[]
+    searchReads.searchItems(user.id, q).then((data) => {
+      let list = (data || []).map(normalizeItem) as unknown as Item[]
 
       const numValueMin = filters.valueMin !== "" ? parseFloat(filters.valueMin) : null
       const numValueMax = filters.valueMax !== "" ? parseFloat(filters.valueMax) : null
@@ -222,6 +201,10 @@ export default function SearchResultsClient({
           if (typeof window !== "undefined") window.scrollTo(0, savedY)
         })
       })
+    }, (error) => {
+      console.error("Error searching items:", error)
+      setItems([])
+      setLoading(false)
     })
   }, [
     user?.id,
@@ -239,12 +222,8 @@ export default function SearchResultsClient({
 
   useEffect(() => {
     if (!user?.id) return
-    supabase
-      .from("tags")
-      .select("*")
-      .eq("user_id", user.id)
-      .then(({ data }) => setUserTags(sortTagsByColorThenName(data ?? [])))
-  }, [user?.id, supabase])
+    searchReads.listTags(user.id).then((data) => setUserTags(sortTagsByColorThenName(data ?? [])))
+  }, [user?.id, searchReads])
 
   const handleItemClick = (item: Item, e: React.MouseEvent) => {
     if (e.shiftKey) {
@@ -265,26 +244,15 @@ export default function SearchResultsClient({
 
   const handleSave = () => {
     if (!user?.id) return
+    // The change can be in any box: the dashboard reads those folders again when next shown.
+    void invalidateCollectionCaches()
     setLoading(true)
-    let query = supabase
-      .from("items")
-      .select(
-        `
-        *,
-        photos (*),
-        item_tags (
-          tag:tags (*)
-        )
-      `
-      )
-      .eq("user_id", user.id)
-      .eq("is_wishlist", false)
-    const queryText = (q || "").trim()
-    if (queryText) query = query.or(`name.ilike.%${queryText}%,description.ilike.%${queryText}%`)
-    query = query.order("position", { ascending: true })
-    query.then(({ data, error }) => {
+    searchReads.searchItems(user.id, q).then(
+      (data) => ({ data, error: null }),
+      (error: unknown) => ({ data: null, error })
+    ).then(({ data, error }) => {
       if (!error) {
-        let list = (data || []).map(normalizeItem) as Item[]
+        let list = (data || []).map(normalizeItem) as unknown as Item[]
         const numValueMin = filters.valueMin !== "" ? parseFloat(filters.valueMin) : null
         const numValueMax = filters.valueMax !== "" ? parseFloat(filters.valueMax) : null
         const numAcqMin = filters.acquisitionMin !== "" ? parseFloat(filters.acquisitionMin) : null

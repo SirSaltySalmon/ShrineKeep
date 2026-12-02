@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 import { TouchSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core"
 import { NonTouchPointerSensor } from "@/lib/non-touch-pointer-sensor"
 import { MOVE_TO_PARENT_ZONE_ID } from "@/components/move-to-parent-zone"
@@ -13,6 +14,7 @@ import {
   isBoxDropBlocked,
 } from "@/lib/dashboard-drop-targets"
 import type { Box, Item } from "@/lib/types"
+import { invalidateCollectionStats } from "@/lib/dashboard/invalidate"
 
 type AffectedBoxInput = string | null | Array<string | null> | undefined
 
@@ -25,7 +27,6 @@ interface UseDashboardDndParams {
   selectedBoxIds: Set<string>
   loadItems: (affected?: AffectedBoxInput) => Promise<void>
   loadBoxes: (affected?: AffectedBoxInput) => Promise<void>
-  bumpStatsRefreshKey: () => void
 }
 
 /** Reads the `error` of a failed move response; a body that is not JSON gives the fallback. */
@@ -48,8 +49,8 @@ export function useDashboardDnd({
   selectedBoxIds,
   loadItems,
   loadBoxes,
-  bumpStatsRefreshKey,
 }: UseDashboardDndParams) {
+  const queryClient = useQueryClient()
   const [dndMoveLoading, setDndMoveLoading] = useState(false)
   const [dndActiveId, setDndActiveId] = useState<string | null>(null)
 
@@ -119,11 +120,12 @@ export function useDashboardDnd({
           body: JSON.stringify({ itemIds: moveItemIds, targetBoxId: targetParentBoxId }),
         })
         if (!res.ok) throw new Error(await moveErrorMessage(res, "Failed to move item"))
+        // Every folder's boxes: counts change in folders other than the one on screen.
         await Promise.all([
           loadItems([currentItemBoxId, targetParentBoxId]),
-          loadBoxes([currentBoxId]),
+          loadBoxes(),
+          invalidateCollectionStats(queryClient),
         ])
-        bumpStatsRefreshKey()
       } catch (e) {
         console.error("Error moving item:", e)
         alertMoveFailed(e)
@@ -158,11 +160,13 @@ export function useDashboardDnd({
           body: JSON.stringify({ boxIds: moveBoxIds, targetParentBoxId }),
         })
         if (!res.ok) throw new Error(await moveErrorMessage(res, "Failed to move box"))
+        // Every folder's boxes: counts and inherited sharing change in folders other than the
+        // two the boxes moved between.
         await Promise.all([
-          loadBoxes([currentBoxParentId, targetParentBoxId]),
+          loadBoxes(),
           loadItems(currentBoxId),
+          invalidateCollectionStats(queryClient),
         ])
-        bumpStatsRefreshKey()
       } catch (e) {
         console.error("Error moving box:", e)
         alertMoveFailed(e)

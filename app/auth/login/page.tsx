@@ -1,6 +1,7 @@
 "use client"
 
-import { Suspense, useRef, useState } from "react"
+import { Suspense, useEffect, useRef, useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { safePostLoginPath } from "@/lib/auth/safe-redirect"
@@ -11,6 +12,7 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import TurnstileWidget, { type TurnstileWidgetRef } from "@/components/turnstile-widget"
 import { SiteLogoMark } from "@/components/site-logo"
+import { clearPersistedDashboard } from "@/lib/query/persist/clear"
 
 function LoginForm() {
   const router = useRouter()
@@ -198,20 +200,38 @@ function LoginForm() {
   )
 }
 
+/**
+ * Forgets the previous session's cached data, in memory and in browser storage. Reaching
+ * the login page means no one is signed in here: a sandbox that expired on the server, or
+ * a session lost without a sign-out click, left both behind, and the next account to sign
+ * in must not see them.
+ */
+function ForgetPreviousSession() {
+  const queryClient = useQueryClient()
+  useEffect(() => {
+    void clearPersistedDashboard()
+    queryClient.clear()
+  }, [queryClient])
+  return null
+}
+
 export default function LoginPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4 dark:from-gray-900 dark:to-gray-800">
-          <Card className="w-full max-w-md">
-            <CardHeader>
-              <CardTitle className="text-center">Loading…</CardTitle>
-            </CardHeader>
-          </Card>
-        </div>
-      }
-    >
-      <LoginForm />
-    </Suspense>
+    <>
+      <ForgetPreviousSession />
+      <Suspense
+        fallback={
+          <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4 dark:from-gray-900 dark:to-gray-800">
+            <Card className="w-full max-w-md">
+              <CardHeader>
+                <CardTitle className="text-center">Loading…</CardTitle>
+              </CardHeader>
+            </Card>
+          </div>
+        }
+      >
+        <LoginForm />
+      </Suspense>
+    </>
   )
 }

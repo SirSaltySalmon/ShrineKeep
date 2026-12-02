@@ -13,6 +13,14 @@ describe("wishlist owner sharing", () => {
     expect(src).toContain("<WishlistSharingPanel")
   })
 
+  it("loads the owner's items through the backend-aware wishlist slice", () => {
+    // Supabase mode keeps the browser query (lib/data/wishlist/supabase.ts); neo4j mode calls /api/data/wishlist/items.
+    expect(src).toContain('from "@/lib/data/wishlist/client"')
+    expect(src).toContain("loadWishlistItemRows(supabase)")
+    expect(src).toContain("rows.map((row) => normalizeItem(row)")
+    expect(src).not.toContain('.from("items")')
+  })
+
   it("previews the guest projection on a separate cache key", () => {
     expect(src).toContain("GuestWishlistPreview")
     expect(src).toContain("Preview public wishlist")

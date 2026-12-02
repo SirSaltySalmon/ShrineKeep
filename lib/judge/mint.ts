@@ -7,6 +7,8 @@ import {
   sandboxExpiresAt,
 } from "@/lib/judge/sandbox"
 import { supabaseOnResponse } from "@/lib/judge/session-response"
+import { getDataBackend } from "@/lib/data/backend"
+import { ensureGraphUser } from "@/lib/graph/ensure-user"
 
 export async function mintSandboxSession(request: NextRequest, captchaToken: string) {
   const identity = newSandboxIdentity()
@@ -32,6 +34,16 @@ export async function mintSandboxSession(request: NextRequest, captchaToken: str
   if (flagError) {
     await service.auth.admin.deleteUser(userId)
     throw flagError
+  }
+  if (getDataBackend() === "neo4j") {
+    // Create the User node now, after the sandbox flag is set, so it carries is_sandbox and
+    // sandbox_expires_at from the start (graph visibility treats a sandbox owner as unpublishable).
+    // Best effort: the first request creates it from the same flagged row if this fails.
+    try {
+      await ensureGraphUser(userId)
+    } catch (error) {
+      console.error("judge mint ensure graph user:", error)
+    }
   }
 
   const json = NextResponse.json({ ok: true, resumed: false })

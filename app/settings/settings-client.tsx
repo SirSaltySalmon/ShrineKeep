@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useRef } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
+import { useQueryClient } from "@tanstack/react-query"
+import { invalidateCollectionCaches } from "@/lib/dashboard/invalidate"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import {
@@ -59,6 +61,7 @@ interface SettingsClientProps {
 
 export default function SettingsClient({ initialSettings, initialProfile }: SettingsClientProps) {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const searchParams = useSearchParams()
   const tabFromUrl = searchParams.get("tab")
   const [activeTab, setActiveTab] = useState<(typeof SETTINGS_TABS)[number]>(() =>
@@ -245,6 +248,9 @@ export default function SettingsClient({ initialSettings, initialProfile }: Sett
       if (typeof next.wishlistGuestTotalCount === "number") setTotalCount(next.wishlistGuestTotalCount)
       setSavedSharing(true)
       setTimeout(() => setSavedSharing(false), 3000)
+      // Narrowing the root audience clamps boxes on the server, and the dashboard keeps its
+      // cache while this page is open: mark it stale so it does not show the old audience.
+      void invalidateCollectionCaches(queryClient)
       router.refresh()
     } catch (err) {
       console.error("Error saving sharing settings:", err)

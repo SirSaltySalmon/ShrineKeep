@@ -59,3 +59,7 @@ stripe.exe
 
 # Sentry Config File
 .env.sentry-build-plugin
+
+# Neo4j experiment: local data dumps and raw benchmark runs
+bench/.data/
+bench/results/*.json

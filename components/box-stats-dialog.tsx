@@ -20,8 +20,8 @@ interface BoxStatsDialogProps {
   boxName: string
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** Change to refetch, like `BoxStatsPanel` (the dashboard's stats refresh key). */
-  refreshKey?: number
+  /** The signed-in owner, like `BoxStatsPanel`. Unused with `previewData`. */
+  ownerId?: string
   graphOverlay?: boolean
   captureSkeleton?: boolean
   previewData?: BoneyardBoxStatsFixture
@@ -32,7 +32,7 @@ export default function BoxStatsDialog({
   boxName,
   open,
   onOpenChange,
-  refreshKey = 0,
+  ownerId,
   graphOverlay = true,
   captureSkeleton = false,
   previewData,
@@ -49,7 +49,7 @@ export default function BoxStatsDialog({
     isRefreshing,
   } = useBoxStats(boxId, {
     enabled: open && previewData == null,
-    refreshKey,
+    ownerId,
     fromDate: fromDate || undefined,
     toDate: toDate || undefined,
   })

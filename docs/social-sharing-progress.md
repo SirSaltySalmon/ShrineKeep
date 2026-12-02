@@ -237,7 +237,7 @@ page links to `/users/[ownerId]?tab=wishlist` and uses the same `PublicTheme` wr
 - Social migrations of predicates, invariants, triggers, and service-only RPCs, with SQL tests that pass
 on the clone. `npm run test:db:native` runs them against a fresh cluster. Latest: `20260908210000_unify_display_name.sql`.
 - A fenced GC worker with proven Storage retry behaviour: `node --env-file=.env.local supabase/tests/media-gc-storage.mjs`.
-Scheduled by `vercel.json` GET `/api/media/gc`; clone/dev wakeup is `instrumentation.ts` every minute.
+Scheduled by `vercel.json` GET `/api/media/gc`; clone/dev wakeup is `instrumentation.ts` every minute, only with `MEDIA_GC_DEV_WAKEUP=true`. The Supabase Edge function `media-gc` and its `pg_cron` schedule are removed from the repo; `/api/media/gc` is the only collector.
 
 
 

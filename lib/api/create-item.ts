@@ -1,24 +1,19 @@
 import type { createSupabaseServerClient } from "@/lib/supabase/server"
-import { validateTags } from "./validation"
 import { isProUser, getEffectiveCap, getItemCount } from "@/lib/subscription"
 import { ItemCapExceededError, itemCapErrorFromDb } from "@/lib/api/item-cap-error"
+import { getDataBackend } from "@/lib/data/backend"
+import { ensureGraphUser } from "@/lib/graph/ensure-user"
+import { getBackendRpc } from "@/lib/data/rpc"
+import { createSupabaseItems } from "@/lib/data/item-create/supabase"
+import {
+  assertGraphPhotoAssets,
+  createGraphItems,
+  prepareGraphItemSpecs,
+  type AssetRpc,
+} from "@/lib/data/item-create/neo4j"
+import type { CreateItemInput, CreateItemsResult } from "@/lib/data/item-create/types"
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>
-
-type ItemPhotoInput = {
-  url: string
-  storage_path?: string | null
-  asset_id?: string | null
-  is_thumbnail: boolean
-}
-
-interface CreateItemInput {
-  itemData: Record<string, unknown>
-  photos?: ItemPhotoInput[]
-  tagIds?: string[]
-  valueHistory?: { value: number; recorded_at: string }[]
-  currentValue?: number | null
-}
 
 interface CreateItemsParams {
   supabase: Supabase
@@ -26,220 +21,54 @@ interface CreateItemsParams {
   items: CreateItemInput[]
 }
 
-interface CreateItemsResult {
-  itemIds: string[]
-  operations: string[]
+/** `media_get_owned_asset` stays on Postgres: the asset registry is not in the graph. */
+async function assetRpc(): Promise<AssetRpc> {
+  const { createSupabaseServiceClient } = await import("@/lib/supabase/service")
+  return getBackendRpc(createSupabaseServiceClient())
 }
 
 /**
- * Build photo insert data for an item.
- * Returns array of photo insert objects.
+ * neo4j mode: one statement checks the cap, the box targets and the tags and
+ * creates the whole batch, so a failed check leaves nothing behind. The cap
+ * itself (subscription, grandfathering) is read from Postgres, where billing lives.
  */
-function buildPhotosInsertData(
-  itemId: string,
-  photos: ItemPhotoInput[]
-): Array<{
-  item_id: string
-  url: string
-  storage_path: string | null
-  asset_id: string | null
-  is_thumbnail: boolean
-}> {
-  if (photos.length === 0) return []
-
-  return photos.map((p) => ({
-    item_id: itemId,
-    url: p.url,
-    storage_path: p.storage_path ?? null,
-    asset_id: p.asset_id ?? null,
-    is_thumbnail: p.is_thumbnail,
-  }))
-}
-
-/**
- * Build value_history insert data for an item.
- * Returns array of value_history insert objects.
- */
-function buildValueHistoryInsertData(
-  itemId: string,
-  valueHistory: { value: number; recorded_at: string }[] | undefined,
-  currentValue: number | null | undefined
-): Array<{
-  item_id: string
-  value: number
-  recorded_at?: string
-}> {
-  if (valueHistory && valueHistory.length > 0) {
-    // Copy value_history records (for copied items)
-    return valueHistory.map((vh) => ({
-      item_id: itemId,
-      value: vh.value,
-      recorded_at: vh.recorded_at,
-    }))
-  } else if (currentValue != null && valueHistory === undefined) {
-    // Create single record for new item (only if valueHistory was not provided at all)
-    // If valueHistory is empty array [], don't create - item was copied but has no history
-    return [
-      {
-        item_id: itemId,
-        value: currentValue,
-      },
-    ]
-  }
-  return []
-}
-
-/**
- * Build item_tags insert data for an item.
- * Returns array of item_tags insert objects.
- */
-function buildItemTagsInsertData(
-  itemId: string,
-  tagIds: string[],
-  validTagIds: Set<string>
-): Array<{
-  item_id: string
-  tag_id: string
-}> {
-  if (tagIds.length === 0 || validTagIds.size === 0) return []
-
-  return Array.from(validTagIds)
-    .filter((tagId) => tagIds.includes(tagId))
-    .map((tag_id) => ({ item_id: itemId, tag_id }))
-}
-
-/**
- * Collect and validate all unique tag IDs from items.
- */
-async function collectAndValidateTags(
+async function createItemsInGraph(
   supabase: Supabase,
   userId: string,
-  items: Array<{ tagIds?: string[] }>
-): Promise<Set<string>> {
-  const allTagIds = new Set<string>()
-  for (const item of items) {
-    if (item.tagIds) {
-      item.tagIds.forEach((id) => allTagIds.add(id))
-    }
-  }
-  return await validateTags(supabase, userId, Array.from(allTagIds))
-}
-
-/**
- * Build related data (photos, value_history, tags) for a batch of items.
- */
-interface RelatedData {
-  photos: Array<{
-    item_id: string
-    url: string
-    storage_path: string | null
-    asset_id: string | null
-    is_thumbnail: boolean
-  }>
-  valueHistory: Array<{
-    item_id: string
-    value: number
-    recorded_at?: string
-  }>
-  tags: Array<{ item_id: string; tag_id: string }>
-}
-
-interface ItemWithId {
-  itemId: string
-  photos?: ItemPhotoInput[]
-  tagIds?: string[]
-  valueHistory?: { value: number; recorded_at: string }[]
-  currentValue?: number | null
-}
-
-function buildRelatedData(items: ItemWithId[], validTagIds: Set<string>): RelatedData {
-  const result: RelatedData = {
-    photos: [],
-    valueHistory: [],
-    tags: [],
-  }
-
-  for (const item of items) {
-    result.photos.push(...buildPhotosInsertData(item.itemId, item.photos ?? []))
-    result.valueHistory.push(
-      ...buildValueHistoryInsertData(item.itemId, item.valueHistory, item.currentValue)
-    )
-    result.tags.push(...buildItemTagsInsertData(item.itemId, item.tagIds ?? [], validTagIds))
-  }
-
-  return result
-}
-
-/**
- * Insert related data (photos, value_history, tags).
- */
-async function insertRelatedData(
-  supabase: Supabase,
-  data: RelatedData,
-  operations: string[]
-): Promise<void> {
-  if (data.photos.length > 0) {
-    const { error: photosError } = await supabase.from("photos").insert(data.photos)
-    if (photosError) throw photosError
-    operations.push(`inserted ${data.photos.length} photo(s)`)
-  }
-
-  if (data.valueHistory.length > 0) {
-    const { error: historyError } = await supabase.from("value_history").insert(data.valueHistory)
-    if (historyError) throw historyError
-    operations.push(`inserted ${data.valueHistory.length} value_history record(s)`)
-  }
-
-  if (data.tags.length > 0) {
-    const { error: tagsError } = await supabase.from("item_tags").insert(data.tags)
-    if (tagsError) throw tagsError
-    operations.push(`inserted ${data.tags.length} item_tag association(s)`)
-  }
-}
-
-/**
- * Process creates: insert items and their related data.
- */
-async function processCreates(
-  supabase: Supabase,
-  userId: string,
-  creates: CreateItemInput[],
+  items: CreateItemInput[],
   operations: string[]
 ): Promise<string[]> {
-  // Validate tags
-  const validTagIds = await collectAndValidateTags(supabase, userId, creates)
-  if (validTagIds.size > 0) {
-    operations.push(`validated ${validTagIds.size} unique tag(s)`)
+  await ensureGraphUser(userId)
+  const specs = prepareGraphItemSpecs(userId, items)
+
+  let cap: number | null = null
+  if (specs.some((spec) => !spec.is_wishlist)) {
+    const pro = await isProUser(supabase, userId)
+    const effective = await getEffectiveCap(supabase, userId, pro)
+    cap = isFinite(effective) ? effective : null
   }
 
-  // Insert items
-  const itemDataArray = creates.map((item) => item.itemData)
-  const { data: newItems, error: itemsError } = await supabase
-    .from("items")
-    .insert(itemDataArray)
-    .select("id")
-
-  if (itemsError) throw itemCapErrorFromDb(itemsError) ?? itemsError
-  if (!newItems || newItems.length !== creates.length) {
-    throw new Error(`Failed to create all items: expected ${creates.length}, got ${newItems?.length ?? 0}`)
+  // Last step before the write, to keep the window short: Postgres checks the asset inside the
+  // photo insert, but the registry is in another store here, so an asset deleted between this
+  // check and the write can still end up referenced (experiment-grade gap, see the PR).
+  if (specs.some((spec) => spec.photos.some((photo) => photo.asset_id !== null))) {
+    await assertGraphPhotoAssets(await assetRpc(), userId, specs)
   }
 
-  const createdIds = newItems.map((item) => item.id)
-  operations.push(`created ${createdIds.length} item(s)`)
+  let outcome
+  try {
+    outcome = await createGraphItems(userId, specs, cap)
+  } catch (error) {
+    throw itemCapErrorFromDb(error) ?? error
+  }
 
-  // Build related data
-  const itemsWithIds: ItemWithId[] = creates.map((item, i) => ({
-    itemId: createdIds[i]!,
-    photos: item.photos,
-    tagIds: item.tagIds,
-    valueHistory: item.valueHistory,
-    currentValue: item.currentValue,
-  }))
-
-  const relatedData = buildRelatedData(itemsWithIds, validTagIds)
-  await insertRelatedData(supabase, relatedData, operations)
-
-  return createdIds
+  // Same log lines, in the same order, as the Supabase path.
+  if (outcome.validatedTags > 0) operations.push(`validated ${outcome.validatedTags} unique tag(s)`)
+  operations.push(`created ${outcome.itemIds.length} item(s)`)
+  if (outcome.photos > 0) operations.push(`inserted ${outcome.photos} photo(s)`)
+  if (outcome.valuePoints > 0) operations.push(`inserted ${outcome.valuePoints} value_history record(s)`)
+  if (outcome.tagLinks > 0) operations.push(`inserted ${outcome.tagLinks} item_tag association(s)`)
+  return outcome.itemIds
 }
 
 /**
@@ -257,9 +86,14 @@ export async function createItems({
     return { itemIds: [], operations: ["no items to process"] }
   }
 
+  if (getDataBackend() === "neo4j") {
+    const itemIds = await createItemsInGraph(supabase, userId, items, operations)
+    return { itemIds, operations }
+  }
+
   // Enforce free-tier item cap before inserting non-wishlist items.
   // COUNT then INSERT is not atomic: the enforce_item_cap trigger has the final say,
-  // and processCreates maps its rejection to the same ItemCapExceededError.
+  // and createSupabaseItems maps its rejection to the same ItemCapExceededError.
   const newCollectionCreates = items.filter((c) => c.itemData.is_wishlist === false)
   if (newCollectionCreates.length > 0) {
     const pro = await isProUser(supabase, userId)
@@ -272,7 +106,7 @@ export async function createItems({
     }
   }
 
-  const itemIds = await processCreates(supabase, userId, items, operations)
+  const itemIds = await createSupabaseItems(supabase, userId, items, operations)
 
   return { itemIds, operations }
 }

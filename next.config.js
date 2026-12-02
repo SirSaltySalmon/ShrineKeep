@@ -1,5 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // One switch for both sides: the browser bundle gets whatever the server uses,
+  // so setting only DATA_BACKEND cannot leave the two reading different stores.
+  env: {
+    NEXT_PUBLIC_DATA_BACKEND:
+      (process.env.DATA_BACKEND ?? process.env.NEXT_PUBLIC_DATA_BACKEND) === "neo4j" ? "neo4j" : "supabase",
+  },
   images: {
     remotePatterns: [
       { protocol: 'http', hostname: 'localhost' },

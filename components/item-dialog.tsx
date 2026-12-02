@@ -19,9 +19,10 @@ import ImageGalleryCarousel from "./image-gallery-carousel"
 import ValueGraph from "./value-graph"
 import BoxPickerDialog from "./box-picker-dialog"
 import { buildItemFormSnapshot, diffItemPatch, type ItemFormSnapshot } from "@/lib/item-patch"
+import { createTagInline, loadUserTags, loadWishlistTargetBoxName } from "@/lib/data/item-edit/client"
+import { useCollectionInvalidation } from "@/lib/dashboard/invalidate"
 
 const MAX_PHOTOS = 10
-const MAX_TAGS_PER_USER = 256
 
 /** Local photo for form state (id only present when loaded from DB). */
 interface LocalPhoto {
@@ -118,6 +119,8 @@ export default function ItemDialog({
   onCapReached,
 }: ItemDialogProps) {
   const supabase = createSupabaseClient()
+  // Changes applied before Save (a photo deleted, a tag created) reach the cached grids here.
+  const { invalidateItems, invalidateTags, invalidateStats } = useCollectionInvalidation()
   /** Collection vs wishlist when creating an item (root or inside a box); wishlist page locks to wishlist. */
   const canSwitchNewItemMode = isNew && !isWishlist
   const [newItemMode, setNewItemMode] = useState<"collection" | "wishlist">(() => defaultNewItemMode)
@@ -286,12 +289,7 @@ export default function ItemDialog({
 
     const loadWishlistTargetName = async () => {
       try {
-        const { data } = await supabase
-          .from("boxes")
-          .select("name")
-          .eq("id", wishlistTargetBoxId)
-          .single()
-        setWishlistTargetBoxName(data?.name ?? null)
+        setWishlistTargetBoxName(await loadWishlistTargetBoxName(supabase, wishlistTargetBoxId))
       } catch {
         setWishlistTargetBoxName(null)
       }
@@ -304,10 +302,7 @@ export default function ItemDialog({
   useEffect(() => {
     if (!open) return
     const fetchTags = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
-      const { data } = await supabase.from("tags").select("*").eq("user_id", user.id)
-      setUserTags(sortTagsByColorThenName(data ?? []))
+      setUserTags(sortTagsByColorThenName(await loadUserTags(supabase)))
     }
     fetchTags()
   }, [open, supabase])
@@ -319,6 +314,21 @@ export default function ItemDialog({
       cleanupUnsavedUploads()
     }
   }, [open, cleanupUnsavedUploads])
+
+  // The value history graph writes each point as it is edited, Save or not. When a dialog that
+  // showed it closes, the stats are read again: the snapshot sends its revision, so when nothing
+  // changed this is one small "unchanged" round trip. A read already started (by the Save that
+  // closed the dialog) is reused, not restarted.
+  const showedValueGraphRef = useRef(false)
+  useEffect(() => {
+    if (open && !isNew && item && !item.is_wishlist) {
+      showedValueGraphRef.current = true
+    } else if (!open && showedValueGraphRef.current) {
+      showedValueGraphRef.current = false
+      void invalidateStats({ cancelRefetch: false })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, isNew, item])
 
   const addPhoto = (url: string, setAsThumbnail = false) => {
     setPhotos((prev) => {
@@ -393,6 +403,8 @@ export default function ItemDialog({
               photos: baselineRef.current.photos.filter((p) => p.id !== photoToRemove.id),
             }
           }
+          // The deletion stands even if the dialog is then cancelled: the cards must drop the photo.
+          void invalidateItems()
         } else if (photoToRemove.asset_id) {
           await discardOwnedMedia([photoToRemove.asset_id])
           setUnsavedUploadedPhotos((prev) => {
@@ -911,23 +923,13 @@ export default function ItemDialog({
                       onClick={async () => {
                         const name = newTagName.trim()
                         if (!name) return
-                        const { data: { user } } = await supabase.auth.getUser()
-                        if (!user) return
-                        const { count } = await supabase.from("tags").select("id", { count: "exact", head: true }).eq("user_id", user.id)
-                        if ((count ?? 0) >= MAX_TAGS_PER_USER) {
-                          alert(`Maximum ${MAX_TAGS_PER_USER} tags. Delete or rename some in Settings > Tags.`)
+                        const created = await createTagInline(supabase, name, newTagColor)
+                        if (!created.ok) {
+                          if (created.message) alert(created.message)
                           return
                         }
-                        const { data: newTag, error } = await supabase
-                          .from("tags")
-                          .insert({ user_id: user.id, name, color: newTagColor })
-                          .select()
-                          .single()
-                        if (error) {
-                          if (error.code === "23505") alert("A tag with this name already exists.")
-                          else alert(error.message)
-                          return
-                        }
+                        const newTag = created.tag
+                        void invalidateTags()
                         if (newTag) {
                           setUserTags((prev) => sortTagsByColorThenName([...prev, newTag]))
                           setSelectedTagIds((prev) => [...prev, newTag.id])

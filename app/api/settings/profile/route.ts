@@ -2,9 +2,11 @@ import { cookies } from "next/headers"
 import { NextRequest, NextResponse } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
+import { getBackendRpc } from "@/lib/data/rpc"
 import { resolvePublishedViewer } from "@/lib/sharing/server/viewer"
 import { createSharingMutationCore, parseOwnerSharingUpdate } from "@/lib/sharing/server/mutation-core"
 import { generateShareToken } from "@/lib/settings"
+import { writesFrozen, writesFrozenResponse } from "@/lib/judge/require-mutable-user"
 import type { OperationResult } from "@/lib/sharing/contracts"
 
 const headers = { "Cache-Control": "private, no-store, max-age=0", Vary: "Cookie, Authorization" }
@@ -15,6 +17,7 @@ function respond(result: OperationResult<unknown>) {
 async function handle(request: NextRequest, write: boolean) {
   if (process.env.SOCIAL_SHARING_EDITS_ENABLED !== "true") return respond({ ok: false, error: { code: "not_found", status: 404 } })
   try {
+    if (write && writesFrozen()) return writesFrozenResponse()
     if (write) {
       const origin = request.headers.get("origin")
       if (origin !== null && origin !== request.nextUrl.origin) return respond({ ok: false, error: { code: "mutation_forbidden", status: 403 } })
@@ -23,7 +26,9 @@ async function handle(request: NextRequest, write: boolean) {
     const cookieStore = await cookies()
     const supabase = await createSupabaseServerClient()
     const viewer = await resolvePublishedViewer(supabase.auth, request.headers.get("authorization"),
-      cookieStore.getAll().some(cookie => /^sb-.+-auth-token(?:\.\d+)?$/.test(cookie.name)))
+      cookieStore.getAll().some(cookie => /^sb-.+-auth-token(?:\.\d+)?$/.test(cookie.name)),
+      // Reads verify the JWT locally; the write asks the Auth server.
+      { verify: write ? "auth-server" : "local" })
     if (!viewer.ok) return respond(viewer)
     if (viewer.data.kind !== "authenticated") return respond({ ok: false, error: { code: "authentication_required", status: 401 } })
     let input
@@ -46,7 +51,7 @@ async function handle(request: NextRequest, write: boolean) {
       }
     }
     const service = createSupabaseServiceClient()
-    const core = createSharingMutationCore((name, args) => service.rpc(name, args))
+    const core = createSharingMutationCore(getBackendRpc(service))
     return respond(input
       ? await core.updateOwnerSettings(viewer.data.userId, input)
       : await core.readOwnerSettings(viewer.data.userId))
