@@ -5,23 +5,86 @@ on:
   push:
     branches:
       - main
+      - experiment/neo4j
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Superseded pull request runs only; every push to a branch keeps its full result.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
 
 jobs:
-  quality:
+  typecheck:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
+      - run: npm ci
+      - run: npm run typecheck
 
-      - name: Install dependencies
-        run: npm ci
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
 
-      - name: Unit tests
-        run: npm run check
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+
+  # Integration tests against the throwaway stack in bench/docker-compose.yml
+  # (Postgres 17 with every migration, PostgREST, Neo4j), started on this
+  # runner only. The compose file's local defaults are the only credentials;
+  # no secrets, no hosted Supabase project, no Aura.
+  graph:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Start the local stack
+        run: npm run bench:up
+      - name: Apply the Postgres schema and migrations
+        run: npm run bench:schema
+      # PostgREST logs in as `authenticator`, a role the schema step creates, so it
+      # may have been restarting until now, or have cached a partial schema. Wait
+      # until a table from the last migrations is in its cache (404 = not yet).
+      - name: Wait for PostgREST
+        run: |
+          for attempt in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:15433/media_gc_queue?limit=0' || true)
+            case "$code" in
+              000|404|503) sleep 2 ;;
+              *) echo "PostgREST answered $code"; exit 0 ;;
+            esac
+          done
+          docker compose -f bench/docker-compose.yml logs postgrest --tail 50
+          exit 1
+      - name: Apply the graph schema
+        run: npm run graph:schema
+      - name: Graph tests
+        run: npm run test:graph
+      - name: Stack logs on failure
+        if: failure()
+        run: docker compose -f bench/docker-compose.yml logs --tail 200
