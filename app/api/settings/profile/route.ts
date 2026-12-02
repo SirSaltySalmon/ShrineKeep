@@ -6,6 +6,7 @@ import { getBackendRpc } from "@/lib/data/rpc"
 import { resolvePublishedViewer } from "@/lib/sharing/server/viewer"
 import { createSharingMutationCore, parseOwnerSharingUpdate } from "@/lib/sharing/server/mutation-core"
 import { generateShareToken } from "@/lib/settings"
+import { writesFrozen, writesFrozenResponse } from "@/lib/judge/require-mutable-user"
 import type { OperationResult } from "@/lib/sharing/contracts"
 
 const headers = { "Cache-Control": "private, no-store, max-age=0", Vary: "Cookie, Authorization" }
@@ -16,6 +17,7 @@ function respond(result: OperationResult<unknown>) {
 async function handle(request: NextRequest, write: boolean) {
   if (process.env.SOCIAL_SHARING_EDITS_ENABLED !== "true") return respond({ ok: false, error: { code: "not_found", status: 404 } })
   try {
+    if (write && writesFrozen()) return writesFrozenResponse()
     if (write) {
       const origin = request.headers.get("origin")
       if (origin !== null && origin !== request.nextUrl.origin) return respond({ ok: false, error: { code: "mutation_forbidden", status: 403 } })

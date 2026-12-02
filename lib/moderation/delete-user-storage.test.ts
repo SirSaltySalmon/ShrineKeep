@@ -5,6 +5,8 @@ const { mockRunMediaGc } = vi.hoisted(() => ({ mockRunMediaGc: vi.fn() }))
 
 vi.mock("@/lib/media/server/gc-worker", () => ({ runMediaGc: mockRunMediaGc }))
 vi.mock("@/lib/media/server/gc-deps", () => ({ createMediaGcDependencies: vi.fn(() => ({})) }))
+// The graph carries the cutover marker (the second half of "the graph owns storage").
+vi.mock("@/lib/graph/cutover-marker", () => ({ hasCutoverMarker: async () => true }))
 vi.mock("@/lib/graph/tx", () => ({ LOCK_AND_BUMP_OWNER: "", writeRows: vi.fn() }))
 
 function client() {

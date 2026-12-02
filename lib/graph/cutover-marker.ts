@@ -1,42 +1,64 @@
-import { readRows, writeRows } from "./tx"
+import neo4j, { type Driver } from "neo4j-driver"
+import { getGraphDatabase, getGraphDriver } from "./driver"
+import { pgTimestamp } from "./mappers"
 
 /**
- * The cutover marker: one `(:CutoverMarker {id: "cutover", at: datetime()})`
- * node, written once the graph has been imported from Postgres and verified.
+ * The cutover marker: one node, `(:CutoverMarker {id: "cutover", at: datetime()})`,
+ * written once the graph has been imported from Postgres and verified
+ * (docs/neo4j-cutover.md). From then on the graph is the record:
  *
- * It says "this graph is the real one". Code that would act on the graph's
- * view of the world in a way that cannot be undone (deleting stored files
- * because the graph no longer references them) requires it, so an empty or
- * half-imported graph never makes every image look unreferenced. The importer
- * refuses to run against a graph that carries it.
+ * - the importer refuses to run against a graph that carries it;
+ * - storage may be deleted on the graph's word only when `graphMayDeleteStorage()`
+ *   AND the marker exists, so an empty or wrong graph cannot make every image
+ *   look unreferenced.
+ *
+ * Every function takes an optional `{ driver, database }` so scripts can aim at
+ * a target of their choice; the default is the app's driver.
  */
 export const CUTOVER_MARKER_LABEL = "CutoverMarker"
+const MARKER_ID = "cutover"
 
 export interface CutoverMarker {
-  id: string
-  /** ISO-8601 time the marker was written. */
+  /** When the marker was written, as PostgREST prints a `timestamptz`. */
   at: string
 }
 
-/** The marker, or null when the graph does not carry one. */
-export async function readCutoverMarker(): Promise<CutoverMarker | null> {
-  const rows = await readRows(
-    `MATCH (m:${CUTOVER_MARKER_LABEL} {id: "cutover"}) RETURN m.id AS id, toString(m.at) AS at LIMIT 1`
-  )
-  if (rows.length === 0) return null
-  return { id: String(rows[0].id), at: String(rows[0].at) }
+export interface GraphTarget {
+  driver?: Driver
+  database?: string
 }
 
-/** Write the marker; idempotent (an existing marker keeps its time). */
-export async function writeCutoverMarker(): Promise<CutoverMarker> {
-  const rows = await writeRows(
-    `MERGE (m:${CUTOVER_MARKER_LABEL} {id: "cutover"})
-     ON CREATE SET m.at = datetime()
-     RETURN m.id AS id, toString(m.at) AS at`
-  )
-  return { id: String(rows[0].id), at: String(rows[0].at) }
+function target(options: GraphTarget): { driver: Driver; database: string } {
+  return { driver: options.driver ?? getGraphDriver(), database: options.database ?? getGraphDatabase() }
 }
 
-export async function hasCutoverMarker(): Promise<boolean> {
-  return (await readCutoverMarker()) !== null
+export async function readCutoverMarker(options: GraphTarget = {}): Promise<CutoverMarker | null> {
+  const { driver, database } = target(options)
+  const result = await driver.executeQuery(
+    `MATCH (m:${CUTOVER_MARKER_LABEL} {id: $id}) RETURN m.at AS at LIMIT 1`,
+    { id: MARKER_ID },
+    { database, routing: neo4j.routing.READ }
+  )
+  if (result.records.length === 0) return null
+  return { at: pgTimestamp(result.records[0].get("at")) ?? "" }
+}
+
+export async function hasCutoverMarker(options: GraphTarget = {}): Promise<boolean> {
+  return (await readCutoverMarker(options)) !== null
+}
+
+/** Write the marker if it is absent. Idempotent: an existing marker keeps its original time. */
+export async function writeCutoverMarker(options: GraphTarget = {}): Promise<CutoverMarker & { created: boolean }> {
+  const { driver, database } = target(options)
+  const result = await driver.executeQuery(
+    `MERGE (m:${CUTOVER_MARKER_LABEL} {id: $id})
+     ON CREATE SET m.at = datetime(), m.created_now = true
+     WITH m, coalesce(m.created_now, false) AS created
+     REMOVE m.created_now
+     RETURN m.at AS at, created`,
+    { id: MARKER_ID },
+    { database }
+  )
+  const record = result.records[0]
+  return { at: pgTimestamp(record.get("at")) ?? "", created: record.get("created") === true }
 }

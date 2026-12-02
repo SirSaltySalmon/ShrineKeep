@@ -26,6 +26,8 @@ vi.mock("@/lib/monitoring/sentry", () => ({ captureRouteException: vi.fn() }))
 vi.mock("@/lib/data/account", () => ({ purgeAccountGraph: mockPurgeAccountGraph }))
 vi.mock("@/lib/media/server/gc-worker", () => ({ runMediaGc: mockRunMediaGc }))
 vi.mock("@/lib/media/server/gc-deps", () => ({ createMediaGcDependencies: vi.fn(() => ({})) }))
+// The graph carries the cutover marker (the second half of "the graph owns storage").
+vi.mock("@/lib/graph/cutover-marker", () => ({ hasCutoverMarker: async () => true }))
 
 const TARGET = "6f1c1d1e-8a3b-4c2d-9e0f-1a2b3c4d5e6f"
 
@@ -48,8 +50,16 @@ function service() {
     calls.push(`deleteUser:${id}`)
     return { error: null }
   })
-  const rpc = vi.fn().mockResolvedValue({ data: { ok: true, data: {} }, error: null })
+  const rpc = vi.fn(async (name: string) => {
+    calls.push(`rpc:${name}`)
+    return { data: { ok: true, data: {} }, error: null }
+  })
+  const queueDelete = vi.fn(async (_column: string, id: string) => {
+    calls.push(`queue:${id}`)
+    return { error: null }
+  })
   const client = {
+    from: vi.fn(() => ({ delete: vi.fn(() => ({ eq: queueDelete })) })),
     auth: {
       admin: {
         getUserById: vi.fn().mockResolvedValue({ data: { user: { id: TARGET, email: "x@example.com" } }, error: null }),
@@ -131,11 +141,32 @@ describe("POST /api/moderation/ban-user (neo4j mode)", () => {
     expect(deleteUser).not.toHaveBeenCalled()
   })
 
-  it("purges storage in neo4j mode once the graph owns storage", async () => {
+  it("purges storage in neo4j mode once the graph owns storage: graph, then storage, then Auth", async () => {
     process.env.GRAPH_OWNS_STORAGE = "true"
-    const { rpc } = service()
+    const { rpc, calls } = service()
     const response = await POST(request({ user_id: TARGET }))
     expect(response.status).toBe(200)
     expect(rpc).toHaveBeenCalledWith("media_queue_owner_purge", { p_owner_id: TARGET })
+    expect(calls.slice(0, 3)).toEqual([
+      `graph:${TARGET}`,
+      "rpc:media_queue_owner_purge",
+      `deleteUser:${TARGET}`,
+    ])
+    // The ban leaves the queue to the Auth delete's trigger.
+    expect(calls).not.toContain(`queue:${TARGET}`)
+  })
+
+  it("keeps the Auth user when the storage purge fails after the graph delete, and says the graph is gone", async () => {
+    process.env.GRAPH_OWNS_STORAGE = "true"
+    const { deleteUser, rpc } = service()
+    rpc.mockResolvedValueOnce({ data: null, error: { message: "storage down" } } as never)
+    const response = await POST(request({ user_id: TARGET }))
+    expect(response.status).toBe(500)
+    await expect(response.json()).resolves.toMatchObject({
+      error: "media_queue_owner_purge: storage down",
+      partial: { graph_deleted: true },
+    })
+    expect(mockPurgeAccountGraph).toHaveBeenCalledWith(TARGET)
+    expect(deleteUser).not.toHaveBeenCalled()
   })
 })

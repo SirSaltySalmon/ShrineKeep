@@ -1,9 +1,18 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { GET, PUT } from "./route"
 
-const { mockCreateSupabaseServerClient, mockGenerateShareToken } = vi.hoisted(() => ({
+const {
+  mockCreateSupabaseServerClient,
+  mockGenerateShareToken,
+  mockSaveProfileSettingsToGraph,
+  mockCopyDisplayName,
+  mockReadOwnerSettings,
+} = vi.hoisted(() => ({
   mockCreateSupabaseServerClient: vi.fn(),
   mockGenerateShareToken: vi.fn(),
+  mockSaveProfileSettingsToGraph: vi.fn(),
+  mockCopyDisplayName: vi.fn(),
+  mockReadOwnerSettings: vi.fn(),
 }))
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -12,6 +21,17 @@ vi.mock("@/lib/supabase/server", () => ({
 
 vi.mock("@/lib/settings", () => ({
   generateShareToken: mockGenerateShareToken,
+}))
+
+vi.mock("@/lib/data/account", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/data/account")>()),
+  saveProfileSettingsToGraph: mockSaveProfileSettingsToGraph,
+}))
+vi.mock("@/lib/data/account/postgres-name", () => ({ copyDisplayNameToPostgres: mockCopyDisplayName }))
+vi.mock("@/lib/supabase/service", () => ({ createSupabaseServiceClient: () => ({}) }))
+vi.mock("@/lib/data/rpc", () => ({ getBackendRpc: () => ({}) }))
+vi.mock("@/lib/sharing/server/mutation-core", () => ({
+  createSharingMutationCore: () => ({ readOwnerSettings: mockReadOwnerSettings }),
 }))
 
 function makePutRequest(body: unknown): Request {
@@ -276,6 +296,123 @@ describe("/api/settings", () => {
     it("does not report success when the name fails to save", async () => {
       mockNameUpdate({ message: "permission denied for table users" })
       expect((await PUT(makePutRequest({ name: "Mina" }) as any)).status).toBe(500)
+    })
+  })
+
+  describe("neo4j mode: the User node is the record for the name, link and token", () => {
+    const saved = process.env.DATA_BACKEND
+    const graphSharing = {
+      nickname: "Graph Name",
+      bio: "graph bio",
+      profileShareStyle: false,
+      root: { collectionVisibility: "private", shareFinancials: false, wishlistVisibility: "private" },
+      wishlistLinkEnabled: true,
+      wishlistShareToken: "graph-token-1",
+      revision: "7",
+      wishlistGuestVisibleCount: 0,
+      wishlistGuestTotalCount: 0,
+    }
+
+    function mockNeo4jSettings() {
+      const chain = mockMutableSettings()
+      const eq = vi.fn().mockResolvedValue({ error: null })
+      const update = vi.fn().mockReturnValue({ eq })
+      Object.assign(chain, { update })
+      // A stale copy left behind in the settings row.
+      chain.upsert.mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          single: vi.fn().mockResolvedValue({
+            data: { user_id: "u1", wishlist_link_enabled: false, wishlist_share_token: "stale" },
+            error: null,
+          }),
+        }),
+      })
+      return { chain, update }
+    }
+
+    beforeEach(() => {
+      process.env.DATA_BACKEND = "neo4j"
+      mockSaveProfileSettingsToGraph.mockResolvedValue({ wishlist_link_enabled: true, wishlist_share_token: "graph-token-1" })
+      mockReadOwnerSettings.mockResolvedValue({ ok: true, data: graphSharing })
+      mockGenerateShareToken.mockReturnValue("fresh-token")
+    })
+    afterEach(() => {
+      if (saved === undefined) delete process.env.DATA_BACKEND
+      else process.env.DATA_BACKEND = saved
+    })
+
+    it.each([
+      { wishlist_link_enabled: true },
+      { wishlist_link_enabled: false },
+      { regenerate_wishlist_token: true },
+      { regenerate_wishlist_token: true, wishlist_link_enabled: true, ai_widget_visible: false },
+    ])("never upserts the link or token columns for %j", async (body) => {
+      const { chain } = mockNeo4jSettings()
+      expect((await PUT(makePutRequest(body) as any)).status).toBe(200)
+      for (const call of chain.upsert.mock.calls) {
+        expect(call[0]).not.toHaveProperty("wishlist_link_enabled")
+        expect(call[0]).not.toHaveProperty("wishlist_share_token")
+      }
+      expect(mockSaveProfileSettingsToGraph).toHaveBeenCalledTimes(1)
+      // The token is decided in the graph; the route only hands it a generator.
+      expect(mockSaveProfileSettingsToGraph.mock.calls[0][2]).toBe(mockGenerateShareToken)
+      expect(mockGenerateShareToken).not.toHaveBeenCalled()
+    })
+
+    it("sends the link toggle to the graph without reading the token from Postgres", async () => {
+      const { chain } = mockNeo4jSettings()
+      await PUT(makePutRequest({ wishlist_link_enabled: true }) as any)
+      expect(mockSaveProfileSettingsToGraph).toHaveBeenCalledWith("u1", { wishlist_link_enabled: true }, mockGenerateShareToken)
+      expect(chain.single).not.toHaveBeenCalled()
+    })
+
+    it("writes the name to the graph, then copies it to users.name", async () => {
+      const { update } = mockNeo4jSettings()
+      expect((await PUT(makePutRequest({ name: " Mina " }) as any)).status).toBe(200)
+      expect(mockSaveProfileSettingsToGraph).toHaveBeenCalledWith("u1", { name: "Mina" }, mockGenerateShareToken)
+      expect(mockCopyDisplayName).toHaveBeenCalledWith("u1", "Mina")
+      expect(mockSaveProfileSettingsToGraph.mock.invocationCallOrder[0]).toBeLessThan(
+        mockCopyDisplayName.mock.invocationCallOrder[0]
+      )
+      expect(update).not.toHaveBeenCalled()
+    })
+
+    it("does not touch the graph for a theme-only save, and returns the graph's link and token", async () => {
+      mockNeo4jSettings()
+      const response = await PUT(makePutRequest({ graph_overlay: true }) as any)
+      expect(mockSaveProfileSettingsToGraph).not.toHaveBeenCalled()
+      const body = await response.json()
+      expect(body.wishlist_share_token).toBe("graph-token-1")
+      expect(body.wishlist_link_enabled).toBe(true)
+    })
+
+    it("returns what the graph saved when the read-back fails, never the stale row", async () => {
+      mockNeo4jSettings()
+      mockSaveProfileSettingsToGraph.mockResolvedValue({ wishlist_link_enabled: true, wishlist_share_token: "new-token" })
+      mockReadOwnerSettings.mockRejectedValue(new Error("graph down"))
+      const response = await PUT(makePutRequest({ regenerate_wishlist_token: true }) as any)
+      expect(response.status).toBe(200)
+      expect(await response.json()).toMatchObject({ wishlist_link_enabled: true, wishlist_share_token: "new-token" })
+    })
+
+    it("GET reads the graph with SOCIAL_SHARING_EDITS_ENABLED off, and fails rather than show the stale row", async () => {
+      delete process.env.SOCIAL_SHARING_EDITS_ENABLED
+      const selectChain = {
+        eq: vi.fn().mockReturnThis(),
+        single: vi.fn().mockResolvedValue({
+          data: { user_id: "u1", color_scheme: null, border_radius: null, wishlist_link_enabled: false, wishlist_share_token: "stale" },
+          error: null,
+        }),
+      }
+      mockCreateSupabaseServerClient.mockResolvedValue({
+        auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: "u1" } } }) },
+        from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnValue(selectChain) }),
+      })
+      const body = await (await GET(new Request("http://localhost/api/settings") as any)).json()
+      expect(body).toMatchObject({ wishlist_link_enabled: true, wishlist_share_token: "graph-token-1", public_bio: "graph bio" })
+
+      mockReadOwnerSettings.mockResolvedValue({ ok: false, error: "unavailable", status: 503 })
+      expect((await GET(new Request("http://localhost/api/settings") as any)).status).toBe(500)
     })
   })
 })

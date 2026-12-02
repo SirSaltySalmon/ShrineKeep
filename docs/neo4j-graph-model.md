@@ -70,7 +70,7 @@ Invariants the SQL triggers enforce and the Neo4j code must re-implement where i
 
 ## Two seams
 
-**Data slices** (owner CRUD that goes through `.from()` today). Layout, with a worked example in `lib/data/example-root-boxes/`:
+**Data slices** (owner CRUD that goes through `.from()` today). Layout (any slice under `lib/data/`, for example `lib/data/tags/`, is a worked example):
 
 ```
 lib/data/<slice>/types.ts      operations in domain terms
@@ -118,17 +118,27 @@ Switches:
 |---|---|
 | `DATA_BACKEND=neo4j` | Serve the domain data from Neo4j. `next.config.js` passes the choice to the browser bundle. |
 | `NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD`, `NEO4J_DATABASE` | The instance. |
-| `GRAPH_OWNS_STORAGE=true` | Allow neo4j mode to delete stored files and run media garbage collection. Leave unset while Postgres still holds a copy of the photo rows. |
+| `GRAPH_OWNS_STORAGE=true` | Allow neo4j mode to queue and delete stored files. It takes effect only when the graph also carries the cutover marker (`lib/graph/cutover-marker.ts`); set it last in the cutover. |
+| `WRITES_FROZEN=true` | Every route that writes domain data answers 503. Used only during the cutover. |
+
+## Cutover readiness (2026-12-02)
+
+Neo4j is becoming the main store; the switch is one way and follows `docs/neo4j-cutover.md`. What changed to make that safe:
+
+- **Images.** The registry and deletion queue stay in Postgres; the graph decides whether a file is referenced. A released reference, a discarded upload, an owner purge and a daily reconcile pass put assets on the queue. The claim handler is the only gate that can delete: it checks the graph by `asset_id` (any owner) and by `storage_path` (same owner), and a `ready` file that looks unreferenced is quarantined and checked again on a later run. Avatars are decided by Postgres alone. All of it requires `GRAPH_OWNS_STORAGE=true` and the cutover marker.
+- **Accounts.** A trigger on `public.users` queues every deleted account in `sandbox_purge_queue`; the daily sweep purges the graph, then storage. Ban purges at once, in the same order.
+- **Profile.** In neo4j mode the `User` node is the record for display name, bio, share style, root audiences and the wishlist link and token. `users.name` in Postgres is a best-effort copy for layouts and emails. Avatars are written to Postgres first.
+- **Runtime.** Auto-commit writes are retried only when the server reports a rollback. Graph failures are reported with the operation name and error code. `/api/health` checks the graph, Postgres and the graph schema.
 
 Known limits of neo4j mode:
 
-- **Not browser-tested.** Every unit is covered by parity tests against the real Postgres functions and queries on the local stack, but nobody has clicked through the app in neo4j mode.
-- **Two stores can drift.** The graph is filled by a copy (`npm run graph:import`). After that, writes in neo4j mode go to the graph only, so Postgres falls behind, and the reverse in supabase mode. Switching back and forth on live data is not supported.
-- **Identity is mirrored, not shared.** Display name, avatar and the wishlist link fields are written to Postgres and copied to the `User` node by the routes that change them. Whatever sets `public_access_disabled_at` outside those routes (for example directly in the database) does not reach the graph until a re-import.
-- **Stored files are never deleted** unless `GRAPH_OWNS_STORAGE=true`. With it on, released registered assets are queued only where `queueAssetsIfUnreferencedInGraph` (`lib/data/rpc/neo4j/media_gc_graph.ts`) is called; box delete, item delete and photo removal do not call it yet, so those files stay.
-- **The Supabase Edge function `media-gc`** reads Postgres directly and must not be scheduled against a project running in neo4j mode with graph-only photos.
-- **Deleted accounts' files** are not purged in neo4j mode unless `GRAPH_OWNS_STORAGE=true`.
+- **Not browser-tested end to end.** Every unit is covered by parity and integration tests against the real Postgres functions on the local stack, and CI runs them; the runbook's smoke test is the first full click-through.
+- **Two stores can drift before the cutover.** The graph is filled by a copy (`npm run graph:import`). Writes in neo4j mode go to the graph only. Switching back and forth on live data is not supported, and after the cutover marker is written the importer refuses the graph.
+- **Account flags are copied once.** `is_sandbox`, `sandbox_expires_at`, `public_access_disabled_at` and `grandfathered_item_count` reach the `User` node when it is created. After a manual SQL edit run `scripts/graph/sync-account-flags.ts`.
+- **A deleted account stays publicly readable until the daily sweep**, unless it went through ban or sandbox deletion.
+- **A public read can create the node of an account that exists but has never signed in.** It never creates one for an id with no account.
+- **A settings save is not atomic across the two stores.** Theme and avatar changes are saved to Postgres before the graph write.
+- **Files never registered in `media_assets` are never collected.** `npm run graph:backfill-assets` registers legacy ones.
+- **Search returns at most 1000 matches**, as in supabase mode, with no notice past that.
 - **Locking is emulated** with a write lock on the `User` node; there is no row-level security behind the queries.
-- **Small behavioural differences** from supabase mode are listed in each unit's PR (#6 to #26): mostly stricter input validation, all-or-nothing writes where Postgres can fail part-way, and a revision counter that moves by exactly one.
-
-Experiment-only code to remove before any merge to `main`: `app/latency/` and `app/api/data/latency/` (the latency check, which on preview deployments reads one account's dashboard without a session), and `lib/data/example-root-boxes/`.
+- **Small behavioural differences** from supabase mode are listed in each unit's PR (#6 to #26 and #35 to #41): mostly stricter input validation, all-or-nothing writes where Postgres can fail part-way, a revision counter that moves by exactly one, and box paste resolving image ids on the server.

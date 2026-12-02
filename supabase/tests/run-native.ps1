@@ -55,6 +55,7 @@ try {
     'supabase/migrations/20261201100000_stats_snapshot.sql',
     'supabase/migrations/20261202100000_dashboard_box_tree.sql',
     'supabase/migrations/20261202110000_media_gc_queued.sql',
+    'supabase/migrations/20261202130000_account_purge_on_user_delete.sql',
     'supabase/tests/social-foundation.sql',
     'supabase/tests/social-transactions.sql',
     'supabase/tests/public-reads.sql',

@@ -12,6 +12,7 @@ export const NEO4J_RPC_HANDLERS: Record<string, Loader> = {
   media_authorize_reference: () => import("./media_authorize_reference"),
   media_claim_gc: () => import("./media_claim_gc"),
   media_complete_gc: () => import("./media_complete_gc"),
+  media_discard_upload: () => import("./media_discard_upload"),
   media_register_legacy_avatar: () => import("./media_register_legacy_avatar"),
   media_register_legacy_photo_for_owner: () => import("./media_register_legacy_photo_for_owner"),
   paste_box_trees_atomic: () => import("./paste_box_trees_atomic"),

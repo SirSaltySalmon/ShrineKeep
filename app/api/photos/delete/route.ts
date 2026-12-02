@@ -2,7 +2,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { requireMutableUser } from "@/lib/judge/require-mutable-user"
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
-import { deletePhotoRowsAndUnreferencedStorage, removeGraphUnreferencedStorage } from "@/lib/api/photo-storage"
+import { deletePhotoRowsAndUnreferencedStorage } from "@/lib/api/photo-storage"
+import { releaseGraphPhotos } from "@/lib/data/media-release"
 import { getDataBackend } from "@/lib/data/backend"
 import { deleteGraphPhoto } from "@/lib/data/item-edit/neo4j"
 import { isUuid } from "@/lib/data/item-edit/types"
@@ -34,9 +35,9 @@ export async function POST(request: NextRequest) {
       if (!deleted) {
         return NextResponse.json({ error: "Photo not found" }, { status: 404 })
       }
-      // Removes the file only when graphMayDeleteStorage() allows it.
-      const removed = await removeGraphUnreferencedStorage(supabase, user.id, [deleted])
-      return NextResponse.json({ success: true, deletedFromStorage: removed > 0 })
+      // No file is removed here: its asset goes on the GC queue after the response (when the graph owns storage).
+      releaseGraphPhotos(user.id, [deleted])
+      return NextResponse.json({ success: true, deletedFromStorage: false })
     }
 
     const { data: photo, error: photoError } = await supabase

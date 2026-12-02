@@ -1,5 +1,4 @@
-import { Theme, UserSettings } from "./types"
-import { createSupabaseClient } from "./supabase/client"
+import { Theme } from "./types"
 import {
   DEFAULT_COLOR_SCHEME,
   DARK_COLOR_SCHEME,
@@ -343,38 +342,6 @@ export function hexToHsl(hex: string): string {
  */
 export function generateShareToken(): string {
   return crypto.randomUUID()
-}
-
-/**
- * Get user settings with defaults
- */
-export async function getUserSettings(userId: string): Promise<UserSettings> {
-  const supabase = createSupabaseClient()
-  const { data, error } = await supabase
-    .from("user_settings")
-    .select("*")
-    .eq("user_id", userId)
-    .single()
-
-  if (error || !data) {
-    // Return defaults if no settings exist
-    return {
-      user_id: userId,
-      ai_widget_visible: true,
-      dashboard_demo_prompt_dismissed: false,
-      ai_tutorial_reset_at: null,
-      color_scheme: null,
-      header_font_family: "Inter",
-      body_font_family: "Inter",
-      wishlist_link_enabled: false,
-      wishlist_share_token: null,
-      wishlist_apply_colors: false,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    }
-  }
-
-  return data
 }
 
 export interface ApplyColorSchemeOptions {

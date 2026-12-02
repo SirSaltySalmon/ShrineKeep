@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { mirrorAvatarCleared, purgeAccountGraph } from "./index"
+import { mirrorAvatarCleared, ownerSharingReadsFromRecord, purgeAccountGraph, saveProfileSettingsToGraph } from "./index"
 import { normalizeAccountId } from "./types"
 
 const { mockDeleteGraphAccount, mockClearGraphAvatar } = vi.hoisted(() => ({
@@ -43,6 +43,29 @@ describe("account graph events", () => {
     await mirrorAvatarCleared(USER)
     expect(mockDeleteGraphAccount).toHaveBeenCalledWith(USER)
     expect(mockClearGraphAvatar).toHaveBeenCalledWith(USER)
+  })
+})
+
+describe("ownerSharingReadsFromRecord", () => {
+  const saved = { backend: process.env.DATA_BACKEND, flag: process.env.SOCIAL_SHARING_EDITS_ENABLED }
+  afterEach(() => {
+    restoreEnv("DATA_BACKEND", saved.backend)
+    restoreEnv("SOCIAL_SHARING_EDITS_ENABLED", saved.flag)
+  })
+
+  it("is always on in neo4j mode, and follows the flag in supabase mode", () => {
+    process.env.DATA_BACKEND = "neo4j"
+    delete process.env.SOCIAL_SHARING_EDITS_ENABLED
+    expect(ownerSharingReadsFromRecord()).toBe(true)
+    process.env.DATA_BACKEND = "supabase"
+    expect(ownerSharingReadsFromRecord()).toBe(false)
+    process.env.SOCIAL_SHARING_EDITS_ENABLED = "true"
+    expect(ownerSharingReadsFromRecord()).toBe(true)
+  })
+
+  it("refuses a graph profile save outside neo4j mode", async () => {
+    process.env.DATA_BACKEND = "supabase"
+    await expect(saveProfileSettingsToGraph(USER, { name: "x" }, () => "t")).rejects.toThrow("neo4j mode only")
   })
 })
 

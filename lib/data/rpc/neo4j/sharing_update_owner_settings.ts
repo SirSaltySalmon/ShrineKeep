@@ -1,4 +1,5 @@
 import { audienceRankCypher as rank } from "@/lib/graph/audience"
+import { copyDisplayNameToPostgres } from "@/lib/data/account/postgres-name"
 import { LOCK_OWNER, writeRows } from "@/lib/graph/tx"
 import { fail, ok, type GraphRpcHandler } from "./shared"
 import {
@@ -34,9 +35,9 @@ import {
  * first and writes nothing on a refusal. The display name also lives in
  * Postgres (`users.name` is read from there by account pages and other parts
  * of the app), so after the graph write commits it is written to `users.name`
- * as well, through the service client. That second write is best effort: the
- * graph save has already committed, so a Postgres failure is logged, not
- * returned.
+ * as well (`copyDisplayNameToPostgres`, shared with `PUT /api/settings`).
+ * That second write is best effort: the graph save has already committed, so a
+ * Postgres failure is logged, not returned.
  */
 
 const UPDATE = `
@@ -101,23 +102,6 @@ function isTokenConstraintViolation(error: unknown): boolean {
   )
 }
 
-/**
- * Keep `users.name` in Postgres equal to the graph's display name. Runs after
- * the graph write has committed, so a failure here must not turn the save into
- * an error: the caller would retry with a revision that is already stale. It
- * is logged instead; the next save writes the name again.
- */
-async function writePostgresName(userId: string, name: string): Promise<void> {
-  try {
-    // Imported here so tests and scripts that never reach this point need no Supabase credentials.
-    const { createSupabaseServiceClient } = await import("@/lib/supabase/service")
-    const { error } = await createSupabaseServiceClient().from("users").update({ name }).eq("id", userId)
-    if (error) throw error
-  } catch (error) {
-    console.error("sharing_update_owner_settings: users.name not updated in Postgres after the graph write", error)
-  }
-}
-
 const handler: GraphRpcHandler = async (args) => {
   // PostgREST casts every argument before the function body runs.
   const userId = uuidArg(args.p_actor_id)
@@ -177,7 +161,7 @@ const handler: GraphRpcHandler = async (args) => {
   const refusal = row.refusal
   if (typeof refusal === "string") return fail(refusal, STATUS[refusal] ?? 400)
 
-  await writePostgresName(userId, name)
+  await copyDisplayNameToPostgres(userId, name)
   return ok({
     revision: String(row.revision),
     wishlistShareToken: row.wishlistShareToken ?? null,

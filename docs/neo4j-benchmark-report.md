@@ -95,6 +95,8 @@ What this does and does not show:
 - One user's Aura `connect` sample failed with a connection error during the run and is not in that row.
 - As before, this is one laptop's view, not the app servers'.
 
+**Decision, 2026-12-02: Neo4j is being adopted as the main store anyway.** The verdict below was written before the London measurements above, which put the two within a few milliseconds on the paths users hit. The owner decided to move domain data to Neo4j and keep Supabase for auth, email, storage and billing; `docs/neo4j-cutover.md` is the runbook. The verdict is kept as the record of what the numbers said at the time.
+
 **Final verdict: do not adopt Neo4j for ShrineKeep.** Engine for engine Postgres is faster on reads. In production the port is slower, not faster, because it replaces a direct browser read with a relay through a distant function. Neo4j wins only bulk tree writes and unindexed full-text search, neither of which is a problem at today's data size. The gains worth taking are in the existing stack: move the functions next to the database, add the missing index, and replace the per-level tree walks and the slow visibility function with single SQL statements.
 <!-- VERDICT:end -->
 

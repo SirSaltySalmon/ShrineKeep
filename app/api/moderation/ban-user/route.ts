@@ -1,8 +1,9 @@
+import { writesFrozen, writesFrozenResponse } from "@/lib/judge/require-mutable-user"
 import type { NextRequest } from "next/server"
 import { purgeAccountGraph } from "@/lib/data/account"
 import { getDataBackend } from "@/lib/data/backend"
 import { cancelUserProSubscription } from "@/lib/moderation/cancel-user-subscription"
-import { deleteUserStorage } from "@/lib/moderation/delete-user-storage"
+import { AccountPurgeError, purgeQueuedAccount } from "@/lib/judge/purge-account"
 import { requireModerator } from "@/lib/moderation/moderator-session"
 import {
   moderationJsonResponse,
@@ -24,8 +25,9 @@ export async function OPTIONS(request: NextRequest) {
 /**
  * POST /api/moderation/ban-user
  * Requires signed-in user whose email is on MODERATOR_EMAILS (session verified server-side).
- * Cancels Pro in Stripe, sends ban email, purges storage, deletes Auth user (DB cascades).
- * In neo4j mode the user's graph is deleted before the Auth user (see the graph step below).
+ * Cancels Pro in Stripe, sends ban email, then purges the account (graph, then storage; see
+ * `purgeQueuedAccount`) and deletes the Auth user last (DB cascades; the `public.users` delete
+ * trigger queues the account for the daily sweep, which finishes anything left over).
  *
  * Body: { "user_id": "<uuid>" }
  */
@@ -34,6 +36,7 @@ export async function POST(request: NextRequest) {
   if (!mod.ok) {
     return mod.response
   }
+  if (writesFrozen()) return writesFrozenResponse()
 
   let body: unknown
   try {
@@ -116,59 +119,32 @@ export async function POST(request: NextRequest) {
     return moderationJsonResponse(request, { error: message }, 502)
   }
 
+  // Graph first, then storage (see `purgeQueuedAccount`): while the Auth user exists this route
+  // can be retried and both steps are idempotent; if they ran after the Auth delete and failed,
+  // the purge queue row the delete trigger writes makes the daily sweep finish them.
+  // The id is the verified Auth user's, not the request field.
+  const targetId = authData.user.id
   let itemPhotosDeleted = 0
   let avatarsDeleted = 0
   let storagePurgeSkipped = false
   try {
-    const counts = await deleteUserStorage(supabase, userId)
-    itemPhotosDeleted = counts.itemPhotosDeleted
-    avatarsDeleted = counts.avatarsDeleted
-    storagePurgeSkipped = counts.skipped === true
+    // No queue row exists yet: the Auth delete below writes it (trigger) for the sweep.
+    const outcome = await purgeQueuedAccount(targetId, { service: supabase, leaveQueueRow: true })
+    itemPhotosDeleted = outcome.itemPhotosDeleted
+    avatarsDeleted = outcome.avatarsDeleted
+    storagePurgeSkipped = outcome.storageSkipped
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Storage purge failed"
-    console.error("[moderation/ban-user] Storage step failed:", message, err)
-    captureRouteException(err, {
+    const step = err instanceof AccountPurgeError ? err.step : "graph"
+    const fallback = step === "graph" ? "Graph delete failed" : "Storage purge failed"
+    const message = err instanceof Error && err.message ? err.message : fallback
+    console.error(`[moderation/ban-user] ${step} step failed:`, message, err)
+    captureRouteException(err instanceof AccountPurgeError ? err.original : err, {
       area: "moderation",
       route: "/api/moderation/ban-user",
       userId: moderatorId,
       tags: {
         operation: "ban_user",
-        step: "purge_storage",
-      },
-      extra: {
-        target_user_id: userId,
-      },
-    })
-    return moderationJsonResponse(
-      request,
-      {
-        error: message,
-        partial: {
-          stripe_subscription_addressed: true,
-          email_sent: true,
-        },
-      },
-      500
-    )
-  }
-
-  // Neo4j mode: the graph has no cascade from auth.users, so the user's graph is deleted here.
-  // It goes first: while the Auth user exists this route can be retried, and the graph delete is
-  // idempotent; if it ran after the Auth delete and failed, nothing could find the orphan again.
-  // The id is the verified Auth user's, not the request field.
-  const targetId = authData.user.id
-  try {
-    await purgeAccountGraph(targetId)
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Graph delete failed"
-    console.error("[moderation/ban-user] Graph step failed:", message, err)
-    captureRouteException(err, {
-      area: "moderation",
-      route: "/api/moderation/ban-user",
-      userId: moderatorId,
-      tags: {
-        operation: "ban_user",
-        step: "delete_graph",
+        step: step === "graph" ? "delete_graph" : "purge_storage",
       },
       extra: {
         target_user_id: targetId,
@@ -181,8 +157,8 @@ export async function POST(request: NextRequest) {
         partial: {
           stripe_subscription_addressed: true,
           email_sent: true,
-          item_photos_deleted: itemPhotosDeleted,
-          avatars_deleted: avatarsDeleted,
+          // Neo4j mode: the collection is already gone from the graph; retry to finish the ban.
+          ...(step !== "graph" && getDataBackend() === "neo4j" ? { graph_deleted: true } : {}),
         },
       },
       500

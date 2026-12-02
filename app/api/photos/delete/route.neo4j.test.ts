@@ -2,9 +2,10 @@ import { NextResponse } from "next/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { POST } from "./route"
 
-const { mockRequireMutableUser, mockDeleteGraphPhoto, mockEnsureGraphUser, remove, from } = vi.hoisted(() => {
+const { mockRequireMutableUser, mockDeleteGraphPhoto, mockEnsureGraphUser, mockRelease, remove, from } = vi.hoisted(() => {
   const remove = vi.fn()
   return {
+    mockRelease: vi.fn(),
     mockRequireMutableUser: vi.fn(),
     mockDeleteGraphPhoto: vi.fn(),
     mockEnsureGraphUser: vi.fn(),
@@ -16,6 +17,7 @@ const { mockRequireMutableUser, mockDeleteGraphPhoto, mockEnsureGraphUser, remov
 vi.mock("@/lib/judge/require-mutable-user", () => ({ requireMutableUser: mockRequireMutableUser }))
 vi.mock("@/lib/data/item-edit/neo4j", () => ({ deleteGraphPhoto: mockDeleteGraphPhoto }))
 vi.mock("@/lib/graph/ensure-user", () => ({ ensureGraphUser: mockEnsureGraphUser }))
+vi.mock("@/lib/data/media-release", () => ({ releaseGraphPhotos: mockRelease }))
 
 const USER = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
 const PHOTO = "11111111-2222-4333-8444-555555555555"
@@ -69,6 +71,7 @@ describe("POST /api/photos/delete in neo4j mode", () => {
     const response = await POST(makeRequest({ photoId: PHOTO }))
     expect(response.status).toBe(404)
     expect(mockDeleteGraphPhoto).toHaveBeenCalledWith(USER, PHOTO)
+    expect(mockRelease).not.toHaveBeenCalled()
   })
 
   it("deletes for the session's user and keeps the file while Postgres may still use it", async () => {
@@ -88,17 +91,19 @@ describe("POST /api/photos/delete in neo4j mode", () => {
     expect(from).not.toHaveBeenCalled()
   })
 
-  it("removes an unreferenced, unregistered file once the graph owns storage", async () => {
+  it("hands the deleted photo to the GC release and removes no file, even when the graph owns storage", async () => {
     vi.stubEnv("GRAPH_OWNS_STORAGE", "true")
     signedIn()
-    mockDeleteGraphPhoto.mockResolvedValue({
+    const deleted = {
       id: PHOTO,
       storage_path: `${USER}/items/a.jpg`,
       asset_id: null,
       path_still_referenced: false,
-    })
+    }
+    mockDeleteGraphPhoto.mockResolvedValue(deleted)
     const response = await POST(makeRequest({ photoId: PHOTO }))
-    await expect(response.json()).resolves.toEqual({ success: true, deletedFromStorage: true })
-    expect(remove).toHaveBeenCalledWith([`${USER}/items/a.jpg`])
+    await expect(response.json()).resolves.toEqual({ success: true, deletedFromStorage: false })
+    expect(mockRelease).toHaveBeenCalledWith(USER, [deleted])
+    expect(remove).not.toHaveBeenCalled()
   })
 })

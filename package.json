@@ -26,6 +26,9 @@
     "graph:schema": "tsx scripts/graph/apply-schema.ts",
     "graph:import": "tsx scripts/graph/import.ts",
     "graph:snapshot-real": "tsx scripts/graph/snapshot-real.ts",
+    "graph:verify": "tsx scripts/graph/verify.ts",
+    "graph:backfill-assets": "tsx scripts/graph/backfill-legacy-assets.ts",
+    "graph:cutover-marker": "tsx scripts/graph/write-cutover-marker.ts",
     "bench:report": "tsx bench/report.ts",
     "bench:cloud:local": "tsx bench/cloud/run.ts --local"
   },

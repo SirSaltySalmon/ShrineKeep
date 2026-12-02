@@ -2,7 +2,7 @@ import { requireMutableUser } from "@/lib/judge/require-mutable-user"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 import { getDataBackend, graphMayDeleteStorage } from "@/lib/data/backend"
 import { ensureGraphUser } from "@/lib/graph/ensure-user"
-import { graphReferencedAssetIds } from "@/lib/data/rpc/neo4j/media_gc_graph"
+import { getBackendRpc } from "@/lib/data/rpc"
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 
@@ -12,10 +12,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
  * Discard unsaved uploads by asset id. Paths are accepted only to look up the
  * matching owned asset; the server never deletes Storage objects here.
  *
- * neo4j mode: discarding queues the asset for GC whenever Postgres holds no
- * reference, and in neo4j mode the photos that reference it live in the graph.
- * Without `GRAPH_OWNS_STORAGE` this is a no-op that says so; with it, assets a
- * graph photo or user still references are skipped.
+ * neo4j mode: `media_discard_upload` is answered by its graph handler
+ * (`lib/data/rpc/neo4j/media_discard_upload.ts`), which queues nothing without
+ * `GRAPH_OWNS_STORAGE` and skips an asset a graph photo still references.
+ * Without the flag the route answers before reading anything, and says so.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -53,24 +53,36 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No valid uploads provided" }, { status: 400 })
     }
 
-    let discard = Array.from(ids)
-    if (neo4j) {
-      // Every neo4j-mode request makes sure the acting user has a graph node first (docs/neo4j-graph-model.md, rule 8).
-      await ensureGraphUser(session.user.id)
-      const referenced = await graphReferencedAssetIds(discard)
-      discard = discard.filter((id) => !referenced.has(id.toLowerCase()))
+    if (!neo4j) {
+      for (const assetId of Array.from(ids)) {
+        await service.rpc("media_discard_upload", {
+          p_owner_id: session.user.id,
+          p_asset_id: assetId,
+        })
+      }
+      return NextResponse.json({ success: true, discarded: ids.size })
     }
 
-    for (const assetId of discard) {
-      await service.rpc("media_discard_upload", {
+    // Every neo4j-mode request makes sure the acting user has a graph node first (docs/neo4j-graph-model.md, rule 8).
+    await ensureGraphUser(session.user.id)
+    const rpc = getBackendRpc(service)
+    let discarded = 0
+    let referenced = 0
+    for (const assetId of Array.from(ids)) {
+      const { data, error } = await rpc("media_discard_upload", {
         p_owner_id: session.user.id,
         p_asset_id: assetId,
       })
+      // As in supabase mode, one failed discard does not stop the rest; the daily reconcile queues it later.
+      if (error) console.error("Error discarding upload:", error)
+      else {
+        const envelope = data as { ok?: unknown; data?: { discarded?: unknown } } | null
+        if (envelope?.ok === true && envelope.data?.discarded === true) discarded++
+        else if (envelope?.ok === true) referenced++
+      }
     }
-
-    return NextResponse.json(
-      neo4j ? { success: true, discarded: discard.length, referenced: ids.size - discard.length } : { success: true, discarded: ids.size }
-    )
+    // `referenced`: kept because something still uses it (or the graph does not own storage yet).
+    return NextResponse.json({ success: true, discarded, referenced })
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Failed to cleanup storage"
     console.error("Error cleaning up storage:", message, error)

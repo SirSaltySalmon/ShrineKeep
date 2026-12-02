@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
+import { writesFrozen, writesFrozenResponse } from "@/lib/judge/require-mutable-user"
 import {
   classifyAuthUser,
   deleteOneExpiredSandboxAuthUser,
@@ -11,6 +12,7 @@ import { mintSandboxSession } from "@/lib/judge/mint"
 export const runtime = "nodejs"
 
 export async function POST(request: NextRequest) {
+  if (writesFrozen()) return writesFrozenResponse()
   try {
     const body = (await request.json().catch(() => ({}))) as { captchaToken?: unknown }
     const captchaToken = typeof body.captchaToken === "string" ? body.captchaToken : ""

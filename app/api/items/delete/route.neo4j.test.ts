@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { POST } from "./route"
 
-const { mockCreateSupabaseServerClient, mockDeleteGraphItems, mockEnsureGraphUser, mockFindReferenced } = vi.hoisted(
+const { mockCreateSupabaseServerClient, mockDeleteGraphItems, mockEnsureGraphUser, mockRelease } = vi.hoisted(
   () => ({
     mockCreateSupabaseServerClient: vi.fn(),
     mockDeleteGraphItems: vi.fn(),
     mockEnsureGraphUser: vi.fn(),
-    mockFindReferenced: vi.fn(),
+    mockRelease: vi.fn(),
   })
 )
 
@@ -18,8 +18,8 @@ vi.mock("@/lib/data/item-move/neo4j", () => ({
   deleteGraphItems: mockDeleteGraphItems,
 }))
 
-vi.mock("@/lib/data/subtree/photo-references", () => ({
-  findGraphReferencedStoragePaths: mockFindReferenced,
+vi.mock("@/lib/data/media-release", () => ({
+  releaseGraphPhotos: mockRelease,
 }))
 
 vi.mock("@/lib/graph/ensure-user", () => ({
@@ -66,7 +66,6 @@ describe("POST /api/items/delete in neo4j mode", () => {
     vi.stubEnv("DATA_BACKEND", "neo4j")
     vi.stubEnv("GRAPH_OWNS_STORAGE", "")
     mockEnsureGraphUser.mockResolvedValue(undefined)
-    mockFindReferenced.mockResolvedValue(new Set([`${USER}/items/shared.jpg`]))
   })
 
   afterEach(() => {
@@ -91,7 +90,7 @@ describe("POST /api/items/delete in neo4j mode", () => {
     }
   )
 
-  it("deletes through the graph with the session user and leaves storage alone by default", async () => {
+  it("deletes through the graph with the session user and never removes a file itself", async () => {
     const { from, storageFrom } = signedIn({ id: USER })
     mockDeleteGraphItems.mockResolvedValue({ deletedCount: 2, photos: PHOTOS })
     const response = await POST(makeRequest({ itemIds: [ITEM, OTHER_ITEM], userId: "someone-else" }) as any)
@@ -101,20 +100,19 @@ describe("POST /api/items/delete in neo4j mode", () => {
     expect(mockEnsureGraphUser.mock.invocationCallOrder[0]).toBeLessThan(mockDeleteGraphItems.mock.invocationCallOrder[0])
     expect(mockDeleteGraphItems).toHaveBeenCalledWith(USER, [ITEM, OTHER_ITEM])
     expect(storageFrom).not.toHaveBeenCalled()
-    expect(mockFindReferenced).not.toHaveBeenCalled()
+    expect(mockRelease).toHaveBeenCalledWith(USER, PHOTOS)
     expect(from.mock.calls.map((call) => call[0]).filter((table) => table !== "users")).toEqual([])
   })
 
-  it("removes only unregistered, unshared files in the user's folder once the graph owns storage", async () => {
+  it("hands the photos to the GC release even when the graph owns storage, and removes nothing", async () => {
     vi.stubEnv("GRAPH_OWNS_STORAGE", "true")
-    const { storageFrom, remove } = signedIn({ id: USER })
+    const { storageFrom } = signedIn({ id: USER })
     mockDeleteGraphItems.mockResolvedValue({ deletedCount: 1, photos: PHOTOS })
     const response = await POST(makeRequest({ itemId: ITEM }) as any)
     expect(response.status).toBe(200)
-    await expect(response.json()).resolves.toEqual({ success: true, deletedPhotos: 1, deletedCount: 1 })
-    expect(mockFindReferenced).toHaveBeenCalledWith(USER, [`${USER}/items/a.jpg`, `${USER}/items/shared.jpg`])
-    expect(storageFrom).toHaveBeenCalledWith("item-photos")
-    expect(remove).toHaveBeenCalledWith([`${USER}/items/a.jpg`])
+    await expect(response.json()).resolves.toEqual({ success: true, deletedPhotos: 0, deletedCount: 1 })
+    expect(mockRelease).toHaveBeenCalledWith(USER, PHOTOS)
+    expect(storageFrom).not.toHaveBeenCalled()
   })
 
   it("passes ownership errors through as the Supabase path does", async () => {
@@ -124,5 +122,6 @@ describe("POST /api/items/delete in neo4j mode", () => {
     expect(response.status).toBe(500)
     await expect(response.json()).resolves.toEqual({ error: "Some items not found or do not belong to user" })
     expect(storageFrom).not.toHaveBeenCalled()
+    expect(mockRelease).not.toHaveBeenCalled()
   })
 })

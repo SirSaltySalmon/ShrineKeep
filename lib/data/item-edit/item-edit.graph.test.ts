@@ -386,7 +386,8 @@ describe("item-edit slice: applyItemPatch and photo delete on both stores", () =
     await expectSame(stranger)
   })
 
-  it("never touches storage from the graph unless the graph owns it", async () => {
+  // neo4j mode has one deletion path, the GC queue (lib/data/media-release, covered by its own graph test).
+  it("never touches storage from the graph, whether or not the graph owns it", async () => {
     vi.stubEnv("DATA_BACKEND", "neo4j")
     const remove = vi.fn().mockResolvedValue({ error: null })
     const supabase = { storage: { from: vi.fn(() => ({ remove })) } } as unknown as Pg
@@ -406,8 +407,8 @@ describe("item-edit slice: applyItemPatch and photo delete on both stores", () =
 
     vi.stubEnv("GRAPH_OWNS_STORAGE", "true")
     await applyItemPatch({ supabase, userId: owner, patch: { id: seeded.itemIds.Vase, photos: { delete: [second.id] } }, graphDeps: deps })
-    expect(remove).toHaveBeenCalledTimes(1)
-    expect(remove).toHaveBeenCalledWith([second.path])
+    expect(remove).not.toHaveBeenCalled()
+    expect(supabase.storage.from).not.toHaveBeenCalled()
   })
 
   it("reads updated_at and box names like PostgREST, anchored on the user", async () => {
