@@ -1,5 +1,7 @@
 import type { NextRequest } from "next/server"
-import { deleteUserStorage } from "@/lib/moderation/delete-user-storage"
+import { getDataBackend } from "@/lib/data/backend"
+import { graphOwnsStorage } from "@/lib/data/rpc/neo4j/media_gc_graph"
+import { deleteUserStorage, detachGraphPhotos } from "@/lib/moderation/delete-user-storage"
 import { requireModerator } from "@/lib/moderation/moderator-session"
 import {
   moderationJsonResponse,
@@ -46,6 +48,14 @@ export async function POST(request: NextRequest) {
   const supabase = createSupabaseServiceClient()
 
   try {
+    // Neo4j mode: the account may still be live, and its graph photos keep
+    // their files referenced. Detach them first (as the SQL purge does to
+    // Postgres photos), then purge. Only when the graph may delete storage at
+    // all (flag and cutover marker): otherwise the links would be lost while
+    // no file is removed.
+    if (getDataBackend() === "neo4j" && (await graphOwnsStorage())) {
+      await detachGraphPhotos(userId)
+    }
     const counts = await deleteUserStorage(supabase, userId)
     return moderationJsonResponse(
       request,
