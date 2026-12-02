@@ -3,6 +3,8 @@ import type { NextRequest } from "next/server"
 import { getDataBackend, graphMayDeleteStorage } from "@/lib/data/backend"
 import { getBackendRpc } from "@/lib/data/rpc"
 import { purgeQueuedAccount, readPurgeQueuePage, type PurgeQueueRow } from "@/lib/judge/purge-account"
+import { isGraphConfigured } from "@/lib/graph/driver"
+import { writeGraphHeartbeat } from "@/lib/graph/heartbeat"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 
 export const runtime = "nodejs"
@@ -23,6 +25,11 @@ const MAX_FAILURES_IN_A_ROW = 3
  * failing rows hold up the rows behind them.
  *
  * Neo4j mode also runs the social history retention once per run.
+ *
+ * Whenever a graph is configured (in either mode) the run starts with one
+ * heartbeat write, which keeps a free Aura instance from pausing after 72
+ * hours without activity (`lib/graph/heartbeat.ts`). A failed beat never fails
+ * the sweep; the response says so.
  */
 export async function GET(request: NextRequest) {
   const expected = process.env.CRON_SECRET
@@ -31,6 +38,7 @@ export async function GET(request: NextRequest) {
     return new Response("Unauthorized", { status: 401 })
   }
 
+  const heartbeatFailed = !(await beat())
   const service = createSupabaseServiceClient()
   const started = Date.now()
   // Before the graph owns storage, a row whose graph is already purged has nothing left to run.
@@ -75,7 +83,13 @@ export async function GET(request: NextRequest) {
 
   if (readError !== null) {
     return NextResponse.json(
-      { error: readError, purged, failed, ...(retentionFailed ? { retention_failed: true } : {}) },
+      {
+        error: readError,
+        purged,
+        failed,
+        ...(retentionFailed ? { retention_failed: true } : {}),
+        ...(heartbeatFailed ? { heartbeat_failed: true } : {}),
+      },
       { status: 500 }
     )
   }
@@ -85,7 +99,21 @@ export async function GET(request: NextRequest) {
     failed,
     ...(kept > 0 ? { kept } : {}),
     ...(retentionFailed ? { retention_failed: true } : {}),
+    ...(heartbeatFailed ? { heartbeat_failed: true } : {}),
   })
+}
+
+/** One write to keep a free Aura instance awake. True when it landed or no graph is configured. */
+async function beat(): Promise<boolean> {
+  if (!isGraphConfigured()) return true
+  try {
+    await writeGraphHeartbeat()
+    return true
+  } catch (cause) {
+    // `writeRows` has already reported it; an uptime monitor on /api/health catches a paused instance.
+    console.error("judge sweep: graph heartbeat:", cause instanceof Error ? cause.message : cause)
+    return false
+  }
 }
 
 /**

@@ -140,5 +140,6 @@ Known limits of neo4j mode:
 - **A settings save is not atomic across the two stores.** Theme and avatar changes are saved to Postgres before the graph write.
 - **Files never registered in `media_assets` are never collected.** `npm run graph:backfill-assets` registers legacy ones.
 - **Search returns at most 1000 matches**, as in supabase mode, with no notice past that.
+- **Production runs on Aura Free.** It pauses after 72 hours without a write; the daily sweep cron writes a `(:Heartbeat)` node to prevent that. There are no scheduled backups or exports.
 - **Locking is emulated** with a write lock on the `User` node; there is no row-level security behind the queries.
 - **Small behavioural differences** from supabase mode are listed in each unit's PR (#6 to #26 and #35 to #41): mostly stricter input validation, all-or-nothing writes where Postgres can fail part-way, a revision counter that moves by exactly one, and box paste resolving image ids on the server.

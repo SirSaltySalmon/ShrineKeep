@@ -1,5 +1,6 @@
 import neo4j, { type Driver } from "neo4j-driver"
 import { CUTOVER_MARKER_LABEL, hasCutoverMarker } from "../cutover-marker"
+import { HEARTBEAT_LABEL } from "../heartbeat"
 
 /**
  * The guard in front of `scripts/graph/import.ts`. The import library itself
@@ -20,7 +21,7 @@ export interface ImportRequest {
 
 export interface ImportGuardChecks {
   hasCutoverMarker(): Promise<boolean>
-  /** True when the graph holds no node at all. */
+  /** True when the graph holds no node, the keep-awake heartbeat aside. */
   graphIsEmpty(): Promise<boolean>
 }
 
@@ -57,7 +58,7 @@ export function graphImportChecks(driver: Driver, database: string): ImportGuard
     hasCutoverMarker: () => hasCutoverMarker({ driver, database }),
     async graphIsEmpty() {
       const result = await driver.executeQuery(
-        "MATCH (n) WITH n LIMIT 1 RETURN count(n) AS n",
+        `MATCH (n) WHERE NOT n:${HEARTBEAT_LABEL} WITH n LIMIT 1 RETURN count(n) AS n`,
         {},
         { database, routing: neo4j.routing.READ }
       )
