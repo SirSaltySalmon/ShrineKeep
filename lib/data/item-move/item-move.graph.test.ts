@@ -376,7 +376,9 @@ describe("item-move slice: move and delete items", () => {
       expect(await graphCount("MATCH (:User {id: $owner})-[:OWNS]->(t:Tag) RETURN count(t) AS n", { owner })).toBe(2)
     })
 
-    it("removes the same files as Supabase once the graph owns storage, keeping one another item shares", async () => {
+    // neo4j mode has one deletion path, the GC queue (lib/data/media-release, covered by its own graph test):
+    // the graph side never removes a file, even an unregistered one Supabase mode would remove.
+    it("removes no file from the graph side once the graph owns storage, where Supabase removes the unshared one", async () => {
       vi.stubEnv("GRAPH_OWNS_STORAGE", "true")
       pgStorage = storageSpy()
       graphStorage = storageSpy()
@@ -385,10 +387,10 @@ describe("item-move slice: move and delete items", () => {
       ).rows.map((row) => row.id as string)
       const ids = [seeded.itemIds["del-3"]]
       const { pgResult, graphResult } = await bothWrite((side) => remove(side, ids))
-      expect(graphResult).toEqual(pgResult)
       expect(pgResult).toEqual({ deletedPhotos: 1, deletedCount: 1 })
-      expect(graphStorage.removed).toEqual(pgStorage.removed)
-      expect(graphStorage.removed[0]).toHaveLength(1)
+      expect(graphResult).toEqual({ deletedPhotos: 0, deletedCount: 1 })
+      expect(pgStorage.removed[0]).toHaveLength(1)
+      expect(graphStorage.removed).toEqual([])
       expect(await graphCount("MATCH (v:ValuePoint) WHERE v.id IN $ids RETURN count(v) AS n", { ids: valueIds })).toBe(0)
     })
 

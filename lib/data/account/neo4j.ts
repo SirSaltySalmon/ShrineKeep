@@ -90,3 +90,89 @@ export async function mirrorGraphProfile(userId: string, fields: GraphProfileFie
     set,
   })
 }
+
+/** What `PUT /api/settings` changes on the `User` node in neo4j mode. `undefined` leaves a field alone. */
+export interface GraphProfileSettingsChange {
+  /** Trimmed display name. */
+  name?: string
+  /** Avatar URL already saved to Postgres (Postgres owns avatars; the node keeps a copy). `null` removes it. */
+  avatar_url?: string | null
+  /** Switch the wishlist link on or off. A token is created when switching on with none stored. */
+  wishlist_link_enabled?: boolean
+  /** Replace the wishlist token with a new one. */
+  regenerate_wishlist_token?: boolean
+}
+
+export interface GraphProfileSettingsResult {
+  wishlist_link_enabled: boolean
+  wishlist_share_token: string | null
+}
+
+/**
+ * The `User` node is the record for the wishlist link and token in neo4j
+ * mode, so the token is decided from the node's current value inside the same
+ * locked statement that writes it: a new one when regenerating, a new one when
+ * switching the link on with none stored, the stored one otherwise. (Deciding
+ * from Postgres could overwrite a token only the graph has.)
+ */
+const SAVE_PROFILE_SETTINGS = `${LOCK_AND_BUMP_OWNER}
+WITH owner,
+  CASE
+    WHEN $regenerate THEN $token
+    WHEN $linkEnabled = true AND owner.wishlist_share_token IS NULL THEN $token
+    ELSE owner.wishlist_share_token
+  END AS token
+SET owner.wishlist_share_token = token,
+    owner.wishlist_link_enabled = CASE WHEN $linkEnabled IS NULL THEN owner.wishlist_link_enabled ELSE $linkEnabled END,
+    owner.name = CASE WHEN $setName THEN $name ELSE owner.name END,
+    owner.avatar_url = CASE WHEN $setAvatar THEN $avatarUrl ELSE owner.avatar_url END,
+    owner.updated_at = datetime()
+RETURN coalesce(owner.wishlist_link_enabled, false) AS linkEnabled, owner.wishlist_share_token AS token`
+
+/** A fresh token collided with another user's (`user_wishlist_share_token`). */
+function isTokenConstraintViolation(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { code?: unknown }).code === "Neo.ClientError.Schema.ConstraintValidationFailed" &&
+    String((error as { message?: unknown }).message).indexOf("wishlist_share_token") >= 0
+  )
+}
+
+const TOKEN_ATTEMPTS = 3
+
+/**
+ * Apply a settings save to the user's `User` node in one locked statement
+ * (bumps the sharing revision). `newToken` makes a candidate token; one that
+ * another user already holds fails the statement on the uniqueness constraint
+ * and is retried with a fresh candidate. Throws when the node is missing.
+ */
+export async function saveGraphProfileSettings(
+  userId: string,
+  change: GraphProfileSettingsChange,
+  newToken: () => string
+): Promise<GraphProfileSettingsResult> {
+  const id = normalizeAccountId(userId)
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const [row] = await writeRows(SAVE_PROFILE_SETTINGS, {
+        userId: id,
+        regenerate: change.regenerate_wishlist_token === true,
+        linkEnabled: change.wishlist_link_enabled === undefined ? null : change.wishlist_link_enabled,
+        token: newToken(),
+        setName: change.name !== undefined,
+        name: change.name ?? null,
+        setAvatar: change.avatar_url !== undefined,
+        avatarUrl: change.avatar_url ?? null,
+      })
+      if (!row) throw new Error("account: user has no graph node")
+      return {
+        wishlist_link_enabled: row.linkEnabled === true,
+        wishlist_share_token: typeof row.token === "string" ? row.token : null,
+      }
+    } catch (error) {
+      if (attempt < TOKEN_ATTEMPTS && isTokenConstraintViolation(error)) continue
+      throw error
+    }
+  }
+}

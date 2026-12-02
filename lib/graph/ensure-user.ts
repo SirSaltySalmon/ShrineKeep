@@ -7,9 +7,42 @@ import { readRows, writeRows } from "./tx"
  * Supabase, the node carries what graph queries need).
  *
  * Call once at the top of every neo4j-mode request, before any transaction.
- * Costs one indexed lookup the first time a process sees a user, then nothing.
+ * Costs one indexed graph lookup the first time a process sees a user, then
+ * nothing for `KNOWN_TTL_MS`; a known id never costs a Postgres read.
+ *
+ * Two caches, both per process:
+ * - known ids expire after about ten minutes, so an account purged by another
+ *   instance (the sweep, a ban) is looked up again instead of being trusted
+ *   forever;
+ * - ids with no profile row are remembered for about a minute, so public reads
+ *   of random or deleted ids do not cost a graph read and three Postgres reads
+ *   each time.
  */
-const known = new Set<string>()
+export const KNOWN_TTL_MS = 10 * 60_000
+export const MISSING_TTL_MS = 60_000
+/** Bound on each cache; random ids from public reads must not grow memory without limit. */
+const MAX_ENTRIES = 10_000
+
+const known = new Map<string, number>()
+const missing = new Map<string, number>()
+
+function remember(cache: Map<string, number>, id: string, until: number, now: number): void {
+  if (cache.size >= MAX_ENTRIES) {
+    cache.forEach((expires, key) => {
+      if (expires <= now) cache.delete(key)
+    })
+    if (cache.size >= MAX_ENTRIES) cache.clear()
+  }
+  cache.set(id, until)
+}
+
+function fresh(cache: Map<string, number>, id: string, now: number): boolean {
+  const until = cache.get(id)
+  if (until === undefined) return false
+  if (until > now) return true
+  cache.delete(id)
+  return false
+}
 
 /**
  * The signed-in user has no profile row: the account was deleted after its
@@ -23,11 +56,34 @@ export class GraphProfileMissingError extends Error {
   }
 }
 
-export async function ensureGraphUser(userId: string): Promise<void> {
-  if (known.has(userId)) return
+export interface EnsureGraphUserOptions {
+  /**
+   * `false`: only look the node up, never create it. For reads on behalf of
+   * someone other than the signed-in user (public pages, a named owner): an
+   * account with no node answers as "not found" instead of getting one.
+   * Default `true`.
+   */
+  create?: boolean
+}
+
+export async function ensureGraphUser(userId: string, options: EnsureGraphUserOptions = {}): Promise<void> {
+  const now = Date.now()
+  if (fresh(known, userId, now)) return
+  if (fresh(missing, userId, now)) {
+    // No account: without creation that is a plain "not found", the same as an uncached miss.
+    if (options.create === false) return
+    throw new GraphProfileMissingError()
+  }
   const existing = await readRows("MATCH (u:User {id: $id}) RETURN u.id AS id", { id: userId })
   if (existing.length === 0) {
-    const profile = await loadProfile(userId)
+    if (options.create === false) return
+    let profile: Record<string, unknown>
+    try {
+      profile = await loadProfile(userId)
+    } catch (error) {
+      if (error instanceof GraphProfileMissingError) remember(missing, userId, Date.now() + MISSING_TTL_MS, Date.now())
+      throw error
+    }
     await writeRows(
       `MERGE (u:User {id: $id})
        ON CREATE SET u = $props,
@@ -39,17 +95,19 @@ export async function ensureGraphUser(userId: string): Promise<void> {
       profile
     )
   }
-  known.add(userId)
+  remember(known, userId, Date.now() + KNOWN_TTL_MS, Date.now())
 }
 
 /** Forget one user, after their node was deleted. */
 export function forgetEnsuredGraphUser(userId: string): void {
   known.delete(userId)
+  missing.delete(userId)
 }
 
 /** Forget cached lookups. For tests that delete users. */
 export function resetEnsuredGraphUsers(): void {
   known.clear()
+  missing.clear()
 }
 
 async function loadProfile(userId: string): Promise<Record<string, unknown>> {

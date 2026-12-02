@@ -1,6 +1,8 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 import { getBackendRpc } from "@/lib/data/rpc"
+import { getDataBackend } from "@/lib/data/backend"
+import { ownerSharingReadsFromRecord } from "@/lib/data/account"
 import { createSharingMutationCore } from "@/lib/sharing/server/mutation-core"
 import { normalizeStoredTheme } from "@/lib/theme-colors"
 import SettingsClient from "./settings-client"
@@ -44,12 +46,25 @@ export default async function SettingsPage() {
   const providerAvatarUrl = (authUser.user_metadata?.avatar_url as string) || null
   const avatarUrl = profile?.avatar_url ?? providerAvatarUrl ?? null
 
-  if (settings && process.env.SOCIAL_SHARING_EDITS_ENABLED === "true") {
+  let displayName: string = profile?.name ?? ""
+  const graphOwnsProfile = getDataBackend() === "neo4j"
+  if (graphOwnsProfile) {
+    // The User node is the record for these fields; the settings row's copies are left behind.
+    const now = new Date().toISOString()
+    settings = {
+      ...(settings ?? { user_id: authUser.id, wishlist_apply_colors: false, created_at: now, updated_at: now }),
+      wishlist_link_enabled: false,
+      wishlist_share_token: null,
+    }
+  }
+
+  if (settings && ownerSharingReadsFromRecord()) {
     try {
       const service = createSupabaseServiceClient()
       const core = createSharingMutationCore(getBackendRpc(service))
       const sharing = await core.readOwnerSettings(authUser.id)
       if (sharing.ok) {
+        if (graphOwnsProfile) displayName = sharing.data.nickname ?? ""
         settings = {
           ...settings,
           public_bio: sharing.data.bio,
@@ -73,7 +88,7 @@ export default async function SettingsPage() {
     <SettingsClient
       initialSettings={settings}
       initialProfile={{
-        displayName: profile?.name ?? "",
+        displayName,
         email: authUser.email ?? "",
         isEmailProvider,
         avatarUrl,

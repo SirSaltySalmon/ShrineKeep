@@ -35,3 +35,30 @@ export async function mirrorProfileFields(
   const { mirrorGraphProfile } = await import("./neo4j")
   await mirrorGraphProfile(userId, fields)
 }
+
+/**
+ * Whether the display name, bio, share style, root audiences and wishlist link
+ * and token are read from the owner's graph record (`sharing_read_owner_settings`).
+ * Always in neo4j mode, where the `User` node is their only record; in supabase
+ * mode only behind `SOCIAL_SHARING_EDITS_ENABLED`, as before.
+ */
+export function ownerSharingReadsFromRecord(): boolean {
+  return getDataBackend() === "neo4j" || process.env.SOCIAL_SHARING_EDITS_ENABLED === "true"
+}
+
+/**
+ * neo4j mode only: apply a `PUT /api/settings` save of the name, avatar copy,
+ * wishlist link or token regeneration to the user's `User` node, deciding the
+ * token from the node. Creates the node first if the account has none yet.
+ */
+export async function saveProfileSettingsToGraph(
+  userId: string,
+  change: import("./neo4j").GraphProfileSettingsChange,
+  newToken: () => string
+): Promise<import("./neo4j").GraphProfileSettingsResult> {
+  if (getDataBackend() !== "neo4j") throw new Error("account: saveProfileSettingsToGraph is for neo4j mode only")
+  const { ensureGraphUser } = await import("@/lib/graph/ensure-user")
+  await ensureGraphUser(userId)
+  const { saveGraphProfileSettings } = await import("./neo4j")
+  return saveGraphProfileSettings(userId, change, newToken)
+}

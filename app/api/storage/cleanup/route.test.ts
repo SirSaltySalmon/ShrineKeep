@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { NextRequest, NextResponse } from "next/server"
 import { POST } from "./route"
 
-const { mockRequireMutableUser, mockCreateService, mockEnsureGraphUser, mockGraphReferenced, service } = vi.hoisted(() => {
+const { mockRequireMutableUser, mockCreateService, mockEnsureGraphUser, mockBackendRpc, service } = vi.hoisted(() => {
   const inFn = vi.fn()
   const service = {
     rpc: vi.fn(),
@@ -13,7 +13,7 @@ const { mockRequireMutableUser, mockCreateService, mockEnsureGraphUser, mockGrap
     mockRequireMutableUser: vi.fn(),
     mockCreateService: vi.fn(() => service),
     mockEnsureGraphUser: vi.fn(),
-    mockGraphReferenced: vi.fn(),
+    mockBackendRpc: vi.fn(),
     service,
   }
 })
@@ -21,7 +21,8 @@ const { mockRequireMutableUser, mockCreateService, mockEnsureGraphUser, mockGrap
 vi.mock("@/lib/judge/require-mutable-user", () => ({ requireMutableUser: mockRequireMutableUser }))
 vi.mock("@/lib/supabase/service", () => ({ createSupabaseServiceClient: mockCreateService }))
 vi.mock("@/lib/graph/ensure-user", () => ({ ensureGraphUser: mockEnsureGraphUser }))
-vi.mock("@/lib/data/rpc/neo4j/media_gc_graph", () => ({ graphReferencedAssetIds: mockGraphReferenced }))
+// The graph handler (`media_discard_upload.ts`) has its own graph test; here the routed call is mocked.
+vi.mock("@/lib/data/rpc", () => ({ getBackendRpc: () => mockBackendRpc }))
 
 const USER = "11111111-1111-4111-8111-111111111111"
 const ASSET_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
@@ -36,7 +37,10 @@ describe("POST /api/storage/cleanup", () => {
     mockRequireMutableUser.mockResolvedValue({ ok: true, user: { id: USER } })
     service.rpc.mockResolvedValue({ data: { ok: true }, error: null })
     service.inFn.mockResolvedValue({ data: [{ id: ASSET_B }] })
-    mockGraphReferenced.mockResolvedValue(new Set())
+    mockBackendRpc.mockImplementation(async (_name: string, args: { p_asset_id: string }) => ({
+      data: { ok: true, data: { assetId: args.p_asset_id, discarded: args.p_asset_id !== ASSET_A } },
+      error: null,
+    }))
   })
 
   afterEach(() => {
@@ -57,7 +61,7 @@ describe("POST /api/storage/cleanup", () => {
     expect(service.inFn).toHaveBeenCalledWith("object_path", [`${USER}/items/b.jpg`])
     expect(service.rpc).toHaveBeenCalledWith("media_discard_upload", { p_owner_id: USER, p_asset_id: ASSET_A })
     expect(service.rpc).toHaveBeenCalledWith("media_discard_upload", { p_owner_id: USER, p_asset_id: ASSET_B })
-    expect(mockGraphReferenced).not.toHaveBeenCalled()
+    expect(mockBackendRpc).not.toHaveBeenCalled()
     expect(mockEnsureGraphUser).not.toHaveBeenCalled()
   })
 
@@ -75,16 +79,27 @@ describe("POST /api/storage/cleanup", () => {
     expect(service.rpc).not.toHaveBeenCalled()
   })
 
-  it("in neo4j mode with GRAPH_OWNS_STORAGE skips assets the graph still references", async () => {
+  it("in neo4j mode with GRAPH_OWNS_STORAGE discards through the routed graph handler and counts what it kept", async () => {
     vi.stubEnv("DATA_BACKEND", "neo4j")
     vi.stubEnv("GRAPH_OWNS_STORAGE", "true")
-    mockGraphReferenced.mockResolvedValue(new Set([ASSET_A]))
     const response = await post({ asset_ids: [ASSET_A.toUpperCase(), "not-a-uuid"], storage_paths: [`${USER}/items/b.jpg`] })
     expect(await response.json()).toEqual({ success: true, discarded: 1, referenced: 1 })
     expect(mockEnsureGraphUser).toHaveBeenCalledWith(USER)
-    expect(mockGraphReferenced).toHaveBeenCalledWith([ASSET_A, ASSET_B])
-    expect(service.rpc).toHaveBeenCalledTimes(1)
-    expect(service.rpc).toHaveBeenCalledWith("media_discard_upload", { p_owner_id: USER, p_asset_id: ASSET_B })
+    expect(mockBackendRpc).toHaveBeenCalledTimes(2)
+    expect(mockBackendRpc).toHaveBeenCalledWith("media_discard_upload", { p_owner_id: USER, p_asset_id: ASSET_A })
+    expect(mockBackendRpc).toHaveBeenCalledWith("media_discard_upload", { p_owner_id: USER, p_asset_id: ASSET_B })
+    expect(service.rpc).not.toHaveBeenCalled()
+  })
+
+  it("in neo4j mode logs a failed discard and carries on", async () => {
+    vi.stubEnv("DATA_BACKEND", "neo4j")
+    vi.stubEnv("GRAPH_OWNS_STORAGE", "true")
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {})
+    mockBackendRpc.mockResolvedValueOnce({ data: null, error: { message: "graph down" } })
+    const response = await post({ asset_ids: [ASSET_A, ASSET_B] })
+    expect(await response.json()).toEqual({ success: true, discarded: 1, referenced: 0 })
+    expect(mockBackendRpc).toHaveBeenCalledTimes(2)
+    consoleError.mockRestore()
   })
 
   it("in neo4j mode with GRAPH_OWNS_STORAGE rejects ids that are not uuids", async () => {

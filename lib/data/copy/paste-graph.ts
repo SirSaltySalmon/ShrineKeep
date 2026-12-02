@@ -26,7 +26,8 @@ export interface PasteResult {
  * - the cap counts the user's collection items inside the same statement;
  * - collection items go in their box, wishlist items target it, tags are
  *   linked only when they are the user's, photos copy url, storage path and
- *   thumbnail flag (never files), value points come from the payload or, when
+ *   thumbnail flag (never files) plus the `asset_id` the handler resolved on
+ *   the server (never the payload's), value points come from the payload or, when
  *   it has none, one point from `current_value`.
  *
  * Nothing is written when a check fails. `cap` is `item_cap_for_user` (null:
