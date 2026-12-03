@@ -107,6 +107,67 @@ describe("requestJson", () => {
     )
     await expect(requestJson("/api/x")).rejects.toBe(abort)
   })
+
+  it("rethrows the caller's abort reason and a timeout untouched", async () => {
+    const controller = new AbortController()
+    const reason = new Error("navigated away")
+    controller.abort(reason)
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        throw init?.signal?.reason
+      })
+    )
+    await expect(requestJson("/api/x", { signal: controller.signal })).rejects.toBe(reason)
+
+    const timeout = new DOMException("The operation timed out.", "TimeoutError")
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw timeout
+      })
+    )
+    await expect(requestJson("/api/x")).rejects.toBe(timeout)
+  })
+
+  it("does not read a body that failed mid-stream as an empty success", async () => {
+    const dropped = new TypeError("network connection was lost")
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(new ReadableStream({ start: (controller) => controller.error(dropped) })))
+    )
+    const error = await caught(requestJson("/api/x"))
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 0, message: NETWORK_ERROR_MESSAGE, cause: dropped })
+  })
+
+  it("rethrows an abort that lands while the body is read", async () => {
+    const controller = new AbortController()
+    const abort = new DOMException("The operation was aborted.", "AbortError")
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        controller.abort(abort)
+        return new Response(new ReadableStream({ start: (stream) => stream.error(abort) }))
+      })
+    )
+    await expect(requestJson("/api/x", { signal: controller.signal })).rejects.toBe(abort)
+  })
+
+  it("throws an ApiError, not the parser's error, when `parse` rejects the body", async () => {
+    vi.stubGlobal("fetch", respond({ id: 7 }))
+    const schemaError = new Error('[{"code":"invalid_type","path":["id"]}]')
+    const error = await caught(
+      requestJson("/api/x", {
+        parse: () => {
+          throw schemaError
+        },
+      })
+    )
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 200, body: { id: 7 }, cause: schemaError })
+    expect((error as ApiError).message).toMatch(/unexpected response/i)
+  })
 })
 
 describe("item cap errors", () => {

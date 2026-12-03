@@ -79,4 +79,21 @@ describe("Toaster", () => {
     expect(screen.queryByText("One")).not.toBeInTheDocument()
     expect(screen.getByText("Two")).toBeInTheDocument()
   })
+
+  it("counts only open toasts toward the cap", async () => {
+    render(<Toaster />)
+    let third: ReturnType<typeof toast> | undefined
+    act(() => {
+      toast({ title: "One" })
+      toast({ title: "Two" })
+      third = toast({ title: "Three" })
+    })
+    act(() => third?.dismiss())
+    act(() => {
+      toast({ title: "Four" })
+    })
+    expect(await screen.findByText("Four")).toBeInTheDocument()
+    expect(screen.getByText("One")).toBeInTheDocument()
+    expect(screen.getByText("Two")).toBeInTheDocument()
+  })
 })

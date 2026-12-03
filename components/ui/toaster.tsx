@@ -73,7 +73,10 @@ export function dismissAllToasts() {
 /** Show a toast. Only the newest {@link MAX_TOASTS} stay on screen. */
 export function toast(options: ToastOptions): { id: number; dismiss: () => void } {
   const id = nextId++
-  setEntries([...entries, { ...options, id, open: true }].slice(-MAX_TOASTS))
+  // Count only toasts still on screen: one that is closing is already on its way out.
+  const open = entries.filter((entry) => entry.open)
+  open.slice(0, Math.max(0, open.length + 1 - MAX_TOASTS)).forEach((entry) => dismissToast(entry.id))
+  setEntries([...entries, { ...options, id, open: true }])
   return { id, dismiss: () => dismissToast(id) }
 }
 

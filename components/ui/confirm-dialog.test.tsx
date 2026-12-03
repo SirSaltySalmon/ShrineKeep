@@ -136,4 +136,37 @@ describe("useConfirm", () => {
     unmount()
     await waitFor(() => expect(onAnswer).toHaveBeenCalledWith(false))
   })
+
+  it("keeps a follow-up question open after the first is confirmed", async () => {
+    function TwoStep({ onAnswer }: { onAnswer: (answer: boolean) => void }) {
+      const { confirm, dialog } = useConfirm()
+      const ask = async () => {
+        if (!(await confirm({ title: "Delete the box?", destructive: true }))) return
+        onAnswer(await confirm({ title: "Also delete its items?", confirmLabel: "Delete items" }))
+      }
+      return (
+        <>
+          <button type="button" onClick={ask}>
+            Ask
+          </button>
+          {dialog}
+        </>
+      )
+    }
+
+    const user = userEvent.setup()
+    const onAnswer = vi.fn()
+    render(<TwoStep onAnswer={onAnswer} />)
+    await user.click(screen.getByRole("button", { name: "Ask" }))
+    await user.click(await screen.findByRole("button", { name: "Delete" }))
+
+    expect(await screen.findByRole("alertdialog", { name: "Also delete its items?" })).toBeInTheDocument()
+    // Give the first dialog's trailing close every chance to land on the second question.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+    expect(onAnswer).not.toHaveBeenCalled()
+    expect(screen.getByRole("alertdialog", { name: "Also delete its items?" })).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Delete items" }))
+    await waitFor(() => expect(onAnswer).toHaveBeenCalledWith(true))
+  })
 })

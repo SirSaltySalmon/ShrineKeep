@@ -101,6 +101,11 @@ export function ConfirmDialog({
   )
 }
 
+interface Question {
+  options: ConfirmOptions
+  resolve: (answer: boolean) => void
+}
+
 /**
  * Ask for confirmation with an `await`:
  *
@@ -113,36 +118,43 @@ export function ConfirmDialog({
  * button. Asking again while a question is open answers the first one false.
  */
 export function useConfirm(): { confirm: (options: ConfirmOptions) => Promise<boolean>; dialog: ReactNode } {
-  const [options, setOptions] = useState<ConfirmOptions | null>(null)
+  const [question, setQuestion] = useState<Question | null>(null)
   const [open, setOpen] = useState(false)
-  const resolver = useRef<((answer: boolean) => void) | null>(null)
+  // The question awaiting an answer. Each one answers once; a late close from an
+  // earlier question (the dialog closes itself after onConfirm) finds it gone.
+  const pending = useRef<Question | null>(null)
 
-  const settle = useCallback((answer: boolean) => {
-    resolver.current?.(answer)
-    resolver.current = null
+  const answer = useCallback((asked: Question, value: boolean) => {
+    if (pending.current !== asked) return
+    pending.current = null
+    asked.resolve(value)
     setOpen(false)
   }, [])
 
-  const confirm = useCallback((next: ConfirmOptions) => {
-    resolver.current?.(false)
-    setOptions(next)
-    setOpen(true)
-    return new Promise<boolean>((resolve) => {
-      resolver.current = resolve
-    })
-  }, [])
+  const confirm = useCallback(
+    (options: ConfirmOptions) =>
+      new Promise<boolean>((resolve) => {
+        if (pending.current) answer(pending.current, false)
+        const asked: Question = { options, resolve }
+        pending.current = asked
+        setQuestion(asked)
+        setOpen(true)
+      }),
+    [answer]
+  )
 
   // A question still open when the caller unmounts answers "no", so its `await` does not hang.
-  useEffect(() => () => resolver.current?.(false), [])
+  // Reading the ref at cleanup time is the point: it is whatever question is open then.
+  useEffect(() => () => pending.current?.resolve(false), [])
 
-  const dialog = options ? (
+  const dialog = question ? (
     <ConfirmDialog
-      {...options}
+      {...question.options}
       open={open}
       onOpenChange={(next) => {
-        if (!next) settle(false)
+        if (!next) answer(question, false)
       }}
-      onConfirm={() => settle(true)}
+      onConfirm={() => answer(question, true)}
     />
   ) : null
 
