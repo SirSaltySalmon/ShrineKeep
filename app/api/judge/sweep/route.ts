@@ -1,17 +1,20 @@
 import { NextResponse } from "next/server"
-import type { NextRequest } from "next/server"
 import { getDataBackend, graphMayDeleteStorage } from "@/lib/data/backend"
 import { getBackendRpc } from "@/lib/data/rpc"
 import { purgeQueuedAccount, readPurgeQueuePage, type PurgeQueueRow } from "@/lib/judge/purge-account"
 import { isGraphConfigured } from "@/lib/graph/driver"
 import { writeGraphHeartbeat } from "@/lib/graph/heartbeat"
+import { withCron } from "@/lib/http/route"
+import { captureRouteException } from "@/lib/monitoring/sentry"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
+import type { ServiceSupabase } from "@/lib/supabase/types"
 
 export const runtime = "nodejs"
 
 const TIME_BUDGET_MS = 20_000
 const PAGE_SIZE = 50
 const MAX_FAILURES_IN_A_ROW = 3
+const QUEUE_READ_FAILED = "Failed to read the purge queue"
 
 /**
  * GET /api/judge/sweep (cron, bearer `CRON_SECRET`)
@@ -31,13 +34,9 @@ const MAX_FAILURES_IN_A_ROW = 3
  * hours without activity (`lib/graph/heartbeat.ts`). A failed beat never fails
  * the sweep; the response says so.
  */
-export async function GET(request: NextRequest) {
-  const expected = process.env.CRON_SECRET
-  const header = request.headers.get("authorization")
-  if (!expected || header !== `Bearer ${expected}`) {
-    return new Response("Unauthorized", { status: 401 })
-  }
+export const GET = withCron(sweep, { area: "judge", route: "/api/judge/sweep", fallback: "Sweep failed" })
 
+async function sweep() {
   const heartbeatFailed = !(await beat())
   const service = createSupabaseServiceClient()
   const started = Date.now()
@@ -47,7 +46,7 @@ export async function GET(request: NextRequest) {
   let failed = 0
   let kept = 0
   let failedInARow = 0
-  let readError: string | null = null
+  let readFailed = false
   let cursor: PurgeQueueRow | null = null
 
   outer: for (;;) {
@@ -56,7 +55,8 @@ export async function GET(request: NextRequest) {
     try {
       rows = await readPurgeQueuePage(service, cursor, PAGE_SIZE, { graphPendingOnly })
     } catch (cause) {
-      readError = cause instanceof Error ? cause.message : String(cause)
+      captureRouteException(cause, { area: "judge", route: "/api/judge/sweep", tags: { operation: "read_queue" } })
+      readFailed = true
       break
     }
     for (let index = 0; index < rows.length; index++) {
@@ -81,10 +81,10 @@ export async function GET(request: NextRequest) {
 
   const retentionFailed = getDataBackend() === "neo4j" ? !(await retainSocialHistory(service)) : false
 
-  if (readError !== null) {
+  if (readFailed) {
     return NextResponse.json(
       {
-        error: readError,
+        error: QUEUE_READ_FAILED,
         purged,
         failed,
         ...(retentionFailed ? { retention_failed: true } : {}),
@@ -120,7 +120,7 @@ async function beat(): Promise<boolean> {
  * The graph port of `social_retain_history` has no scheduler of its own (the SQL one was meant
  * for pg_cron); this daily cron runs it once with the SQL default retention. Never fails the sweep.
  */
-async function retainSocialHistory(service: ReturnType<typeof createSupabaseServiceClient>): Promise<boolean> {
+async function retainSocialHistory(service: ServiceSupabase): Promise<boolean> {
   try {
     const { error } = await getBackendRpc(service)("social_retain_history", {})
     if (error) {

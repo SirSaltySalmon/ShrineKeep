@@ -15,6 +15,8 @@ import { describe, expect, it } from "vitest"
 /** A route is guarded when its source goes through one of these. */
 const GUARDS = [
   "requireMutableUser", // session routes
+  "withMutableUser", // lib/http/route.ts: requireMutableUser in a wrapper
+  "withMutableModerator", // lib/http/route.ts: requireModerator, then the freeze
   "writesFrozen", // routes that authenticate another way
   "handleSocialMutation", // lib/social/server/http.ts checks the freeze
   "handleSocialMarkRead",
