@@ -38,6 +38,7 @@ Collection manager web app for tracking items, value, spending, and wishlist pro
   - Auth,
   - Postgres (RLS-enabled),
   - Storage (`item-photos`, `avatars` buckets).
+- Neo4j (optional): with `DATA_BACKEND=neo4j`, domain data (boxes, items, tags, value history, social, sharing) is served from a Neo4j graph instead of Postgres. Auth, storage and billing stay on Supabase. See `docs/architecture.md` and `docs/neo4j-cutover.md`.
 - Next.js route handlers under `app/api/*` for server actions and integrations.
 
 ### Integrations
@@ -45,7 +46,6 @@ Collection manager web app for tracking items, value, spending, and wishlist pro
 - Stripe for subscriptions.
 - Resend for email and moderation notifications.
 - Cloudflare Turnstile for anti-abuse.
-- PostHog for analytics.
 - Sentry for monitoring.
 - SerpAPI for image search.
 
@@ -53,37 +53,50 @@ Collection manager web app for tracking items, value, spending, and wishlist pro
 
 - `app/` routes, pages, and API handlers.
 - `components/` UI and feature components.
-- `lib/api/` reusable domain/business logic for item/box operations.
+- `lib/api/`, `lib/services/` reusable domain/business logic for item/box operations.
+- `lib/data/` one implementation per data backend for each domain; `lib/graph/` the Neo4j driver and importer.
 - `lib/supabase/` server/client/service Supabase setup.
-- `docs/` project-level documentation.
-- Architecture reference: `docs/architecture.md`
-- Design system (token-based, user themes): `docs/DESIGN.md`
+- `docs/` project-level documentation (index below).
+
+### Documentation
+
+- [`docs/architecture.md`](docs/architecture.md) - layers, data backends, request flows
+- [`docs/coding-standards.md`](docs/coding-standards.md) - rules new code follows
+- [`docs/code-smells.md`](docs/code-smells.md) - patterns to avoid and why
+- [`docs/refactor-backlog.md`](docs/refactor-backlog.md) - the maintainability refactor and what it defers
+- [`docs/testing.md`](docs/testing.md) - test suites and how to run them
+- [`docs/DESIGN.md`](docs/DESIGN.md) - design system (token-based, user themes)
+- [`docs/neo4j-graph-model.md`](docs/neo4j-graph-model.md) - graph model and Cypher rules
+- [`docs/neo4j-cutover.md`](docs/neo4j-cutover.md) - runbook for switching domain data to Neo4j
+- [`docs/moderation.md`](docs/moderation.md) - moderator operations
+- [`docs/archive/`](docs/archive/README.md) - finished plans and logs, kept for history
 
 ## Tech stack
 
 - Next.js 16 + React 18 + TypeScript
-- Supabase
+- Supabase, optionally Neo4j
+- TanStack Query
 - Tailwind CSS + shadcn/ui
 - Stripe + Resend + Turnstile
-- Recharts, dnd-kit, zustand
-- PostHog + Sentry
+- Recharts, dnd-kit
+- Sentry
 
 ## Local development
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 22 (`nvm use 22`; CI uses 22)
 - npm
 - Supabase project
 
-Optional: Stripe, Resend, SerpAPI, Turnstile.
+Optional: Stripe, Resend, SerpAPI, Turnstile, Neo4j, Docker (for the graph tests).
 
 ### Quick start
 
 ```bash
 git clone https://github.com/SirSaltySalmon/ShrineKeep
 cd ShrineKeep
-npm install
+npm ci
 cp .env.local.example .env.local
 npm run dev
 ```
@@ -98,7 +111,7 @@ Minimum required for local app boot:
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY`
 
-Optional integrations require additional variables (Stripe, Resend, Turnstile, SerpAPI, Sentry). Use `.env.local.example` as the source of truth.
+Optional integrations require additional variables (Stripe, Resend, Turnstile, SerpAPI, Neo4j). Use `.env.local.example` as the source of truth.
 
 ## Quality workflow
 
@@ -110,29 +123,26 @@ Optional integrations require additional variables (Stripe, Resend, Turnstile, S
 - `npm run test` - unit tests (Vitest)
 - `npm run test:watch` - watch mode for unit tests
 - `npm run test:e2e` - Playwright smoke tests
-- `npm run check` - CI-safe unit test gate
+- `npm run test:graph` - graph integration tests (needs the Docker stack, see `docs/testing.md`)
+- `npm run check` - the gate to run before pushing (today the unit tests; the refactor is extending it to format check + lint + typecheck + unit tests)
 - `npm run check:full` - lint + typecheck + test (full quality pass)
 
 ### CI
 
-GitHub Actions workflow at `.github/workflows/ci.yml` runs:
+GitHub Actions workflow at `.github/workflows/ci.yml` runs four jobs on every pull request and on pushes to `main`:
 
-- unit tests
-
-on pushes to `main` and pull requests.
+- `typecheck`
+- `lint`
+- `unit` (`npm run check`)
+- `graph` (graph integration tests against a throwaway Postgres + PostgREST + Neo4j stack)
 
 ## Testing strategy
 
-Automated tests are now bootstrapped with Vitest and should be expanded in layers:
+- Vitest unit and route tests for `lib/*` and `app/api/*`.
+- Graph integration tests that compare the Neo4j and Supabase implementations against real databases.
+- Playwright smoke tests for core journeys (run by hand against a running app).
 
-1. Unit tests for pure logic in `lib/*`.
-2. Route handler tests for high-risk APIs (`/api/items/*`, `/api/boxes/*`, billing webhooks).
-3. E2E smoke tests for core journeys (auth, create/move item, wishlist acquisition flow).
-
-Current maintainability roadmap and execution details:
-
-- `docs/maintainability-plan.md`
-- `docs/testing.md`
+Details and commands: `docs/testing.md`. Rules for new tests: `docs/coding-standards.md`.
 
 ## Security model
 
@@ -156,7 +166,4 @@ Run `npm run check` before opening a PR, and `npm run check:full` when touching 
 
 ## Contributing
 
-1. Create a feature branch.
-2. Keep changes scoped and testable.
-3. Run `npm run check`.
-4. Open a PR with a concise change summary and test evidence.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md).

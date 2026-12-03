@@ -1073,4 +1073,4 @@ Documentation was consulted on 2026-09-07. Recheck version-specific CLI/runtime 
 - [PostgreSQL 17 function security](https://www.postgresql.org/docs/17/sql-createfunction.html): security context, safe search paths, and function privileges.
 - [Supabase scheduled functions](https://supabase.com/docs/guides/functions/schedule-functions) and [Cron](https://supabase.com/docs/guides/cron): durable scheduled wakeup options for bounded workers.
 
-Repository context: [architecture](architecture.md), [design system](DESIGN.md), [testing](testing.md), and [moderation](moderation.md).
+Repository context: [architecture](../architecture.md), [design system](../DESIGN.md), [testing](../testing.md), and [moderation](../moderation.md).
