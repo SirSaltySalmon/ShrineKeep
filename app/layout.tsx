@@ -24,6 +24,7 @@ import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import BoneyardRegistryLoader from "@/components/boneyard-registry-loader"
 import QueryProvider from "@/components/query-provider"
+import { Toaster } from "@/components/ui/toaster"
 import { AgentStagingProvider } from "@/lib/agent-staging-context"
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" })
@@ -96,6 +97,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Suspense fallback={null}>{children}</Suspense>
             </AgentStagingProvider>
           </QueryProvider>
+          <Toaster />
         </ThemeProvider>
       </body>
     </html>
