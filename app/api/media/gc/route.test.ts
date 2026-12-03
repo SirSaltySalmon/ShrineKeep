@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { GET, POST, maxDuration } from "./route"
 import { drainMediaGc } from "@/lib/media/server/gc-worker"
 import { createMediaGcDependencies } from "@/lib/media/server/gc-deps"
 import { reconcileMediaAssets, ReconcileBreakerError } from "@/lib/media/server/reconcile"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
+import { GET, POST, maxDuration } from "./route"
 
 const order = vi.hoisted(() => [] as string[])
 

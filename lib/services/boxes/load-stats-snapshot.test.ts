@@ -1,6 +1,4 @@
 import { describe, expect, it, vi } from "vitest"
-import { loadBoxStatsSeries, loadStatsSnapshot, ROOT_STATS_SCOPE } from "./load-box-stats"
-import { loadBoxSparklines } from "./load-box-sparklines"
 import {
   indexStatsSnapshot,
   snapshotEntryCount,
@@ -21,6 +19,8 @@ import {
   STRANGER,
 } from "@/lib/stats/testing/collection-fixture"
 import { createFakeSupabase, type FakeSupabaseOptions, type FakeTables } from "@/lib/stats/testing/fake-supabase"
+import { loadBoxSparklines } from "./load-box-sparklines"
+import { loadBoxStatsSeries, loadStatsSnapshot, ROOT_STATS_SCOPE } from "./load-box-stats"
 
 type Supabase = Parameters<typeof loadBoxStatsSeries>[0]
 

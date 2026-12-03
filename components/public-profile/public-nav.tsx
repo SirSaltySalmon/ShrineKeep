@@ -1,10 +1,10 @@
 "use client"
 
 import Link from "next/link"
+import { Package } from "lucide-react"
 import AppNav from "@/components/app-nav"
 import { Button } from "@/components/ui/button"
 import { SiteLogo, SITE_LOGO_STROKE_MATCH_LUCIDE } from "@/components/site-logo"
-import { Package } from "lucide-react"
 
 interface PublicNavProps {
   viewerName: string | null

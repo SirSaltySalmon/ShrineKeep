@@ -3,10 +3,12 @@
 import { useState, useEffect, useMemo, useCallback } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
+import { Search, Sword, Filter, Sparkle } from "lucide-react"
+import { DndContext } from "@dnd-kit/core"
 import { createSupabaseClient } from "@/lib/supabase/client"
 import { getClientDataBackend } from "@/lib/data/backend"
 import { getDashboardBrowserReads } from "@/lib/data/dashboard/client"
-import { Box, Item, Tag } from "@/lib/types"
+import type { Box, Item, Tag } from "@/lib/types"
 import { DEFAULT_SEARCH_FILTERS, hasAnySearchFilter, type SearchFiltersState } from "@/lib/types"
 import {
   buildSearchUrl,
@@ -28,8 +30,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Search, Sword, Filter, Sparkle } from "lucide-react"
-import { DndContext } from "@dnd-kit/core"
 import { dashboardDndCollisionDetection } from "@/lib/dashboard-dnd-collision"
 import { ITEM_DRAG_ID_PREFIX } from "@/lib/dashboard-drop-targets"
 import BoxGrid from "@/components/box-grid"

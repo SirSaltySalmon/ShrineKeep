@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { GET } from "./route"
 import {
   BOX,
   collectionFixture,
@@ -15,6 +14,7 @@ import {
   type FakeSupabaseOptions,
   type FakeTables,
 } from "@/lib/stats/testing/fake-supabase"
+import { GET } from "./route"
 
 const { mockCreateSupabaseServerClient } = vi.hoisted(() => ({
   mockCreateSupabaseServerClient: vi.fn(),

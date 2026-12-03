@@ -1,6 +1,6 @@
-import { requireMutableUser } from "@/lib/judge/require-mutable-user"
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
+import { requireMutableUser } from "@/lib/judge/require-mutable-user"
 import { startRouteSpan } from "@/lib/monitoring/sentry"
 import { moveBoxesForUser, type MoveBoxesRequestBody } from "@/lib/services/boxes/move-boxes"
 import { INVALID_BOX_ID } from "@/lib/data/boxes/types"

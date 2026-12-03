@@ -2,9 +2,9 @@
 
 import { useState, useMemo } from "react"
 import { useSearchParams } from "next/navigation"
+import Link from "next/link"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import Link from "next/link"
 import type { AuthEmailResponse } from "@/lib/auth-utils"
 import { SiteLogo } from "@/components/site-logo"
 

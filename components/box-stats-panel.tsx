@@ -2,9 +2,9 @@
 
 import { useState } from "react"
 import { Skeleton } from "boneyard-js/react"
+import { ChevronDown, ChevronUp, Loader2 } from "lucide-react"
 import panelBones from "@/app/bones/box-stats-panel.bones.json"
 import { Button } from "@/components/ui/button"
-import { ChevronDown, ChevronUp, Loader2 } from "lucide-react"
 import { useBoxStats } from "@/lib/hooks/use-box-stats"
 import { BoxStatsSummary, BoxStatsCharts } from "@/components/box-stats-content"
 import { DateRangeFilter } from "@/components/date-range-filter"

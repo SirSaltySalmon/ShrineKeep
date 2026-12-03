@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server"
+import type { NextRequest } from "next/server"
 import { handleSocialMutation, handleSocialRead } from "@/lib/social/server/http"
 
 export function GET(request: NextRequest) {

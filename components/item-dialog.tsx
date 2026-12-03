@@ -2,8 +2,10 @@
 
 import { useState, useEffect, useCallback, useRef } from "react"
 import * as Sentry from "@sentry/nextjs"
+import { Upload, Search as SearchIcon, Trash2, LayoutGrid, Plus, X, Link as LinkIcon } from "lucide-react"
 import { createSupabaseClient } from "@/lib/supabase/client"
-import { Item, Photo, Tag, TAG_COLORS, type TagColor } from "@/lib/types"
+import type { Item, Photo, Tag } from "@/lib/types"
+import { TAG_COLORS, type TagColor } from "@/lib/types"
 import { sortTagsByColorThenName, getTagChipStyle } from "@/lib/utils"
 import {
   Dialog,
@@ -16,18 +18,17 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Upload, Search as SearchIcon, Trash2, LayoutGrid, Plus, X, Link as LinkIcon } from "lucide-react"
-import ThumbnailImage from "./thumbnail-image"
 import { ownerPhotoSource } from "@/lib/media/presentation"
 import { uploadOwnedMedia, discardOwnedMedia } from "@/lib/media/upload-client"
+import { buildItemFormSnapshot, diffItemPatch, type ItemFormSnapshot } from "@/lib/item-patch"
+import { createTagInline, loadUserTags, loadWishlistTargetBoxName } from "@/lib/data/item-edit/client"
+import { useCollectionInvalidation } from "@/lib/dashboard/invalidate"
+import ThumbnailImage from "./thumbnail-image"
 import { ThumbnailBadge, ThumbnailActionButtons } from "./thumbnail-content"
 import ImageSearch from "./image-search"
 import ImageGalleryCarousel from "./image-gallery-carousel"
 import ValueGraph from "./value-graph"
 import BoxPickerDialog from "./box-picker-dialog"
-import { buildItemFormSnapshot, diffItemPatch, type ItemFormSnapshot } from "@/lib/item-patch"
-import { createTagInline, loadUserTags, loadWishlistTargetBoxName } from "@/lib/data/item-edit/client"
-import { useCollectionInvalidation } from "@/lib/dashboard/invalidate"
 
 const MAX_PHOTOS = 10
 

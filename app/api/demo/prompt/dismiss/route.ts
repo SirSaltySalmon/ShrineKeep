@@ -1,6 +1,6 @@
+import { NextResponse } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { requireMutableUser } from "@/lib/judge/require-mutable-user"
-import { NextResponse } from "next/server"
 import { setDashboardDemoPromptDismissed } from "@/lib/demo/set-demo-prompt-dismissed"
 
 export async function POST() {

@@ -1,9 +1,9 @@
 "use client"
 
+import Link from "next/link"
 import BoxStatsPanel from "@/components/box-stats-panel"
 import ValueGraph from "@/components/value-graph"
 import { BONEYARD_BOX_STATS_FIXTURE, BONEYARD_VALUE_GRAPH_HISTORY_FIXTURE } from "@/components/boneyard-stats-fixtures"
-import Link from "next/link"
 import BoneyardCardSections from "../card-sections"
 
 /**

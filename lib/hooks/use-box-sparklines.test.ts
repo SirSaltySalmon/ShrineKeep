@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { fetchBoxSparklines, sparklineIdsKey } from "./use-box-sparklines"
 import { BOX_SPARKLINE_MAX_BOXES, type BoxSparklineSeries } from "@/lib/stats/box-sparkline"
+import { fetchBoxSparklines, sparklineIdsKey } from "./use-box-sparklines"
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`
 

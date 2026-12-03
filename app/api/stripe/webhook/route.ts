@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
-import Stripe from "stripe"
+import type Stripe from "stripe"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 import { getStripeWebhookSecret, stripe } from "@/lib/stripe/server"
 import { captureRouteException, captureRouteMessage, startRouteSpan } from "@/lib/monitoring/sentry"

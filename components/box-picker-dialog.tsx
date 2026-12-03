@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { createSupabaseClient } from "@/lib/supabase/client"
 import { loadBoxPickerLevel } from "@/lib/data/boxes/client"
-import { Box } from "@/lib/types"
+import type { Box } from "@/lib/types"
 import Breadcrumbs from "@/components/breadcrumbs"
 import {
   Dialog,

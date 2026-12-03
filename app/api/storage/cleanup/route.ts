@@ -1,10 +1,10 @@
+import { NextResponse } from "next/server"
+import type { NextRequest } from "next/server"
 import { requireMutableUser } from "@/lib/judge/require-mutable-user"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 import { getDataBackend, graphMayDeleteStorage } from "@/lib/data/backend"
 import { ensureGraphUser } from "@/lib/graph/ensure-user"
 import { getBackendRpc } from "@/lib/data/rpc"
-import { NextResponse } from "next/server"
-import type { NextRequest } from "next/server"
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 

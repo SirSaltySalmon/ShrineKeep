@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { selectedItemContext } from "./selection-context"
 import type { Item } from "@/lib/types"
+import { selectedItemContext } from "./selection-context"
 
 const item = (id: string, wishlist = false): Item => ({
   id,

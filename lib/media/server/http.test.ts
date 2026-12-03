@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { NextRequest } from "next/server"
-import { publicMediaResponse, ownerMediaResponse } from "./http"
 import { GET } from "@/app/api/public/media/[kind]/[referenceId]/route"
 import { GET as ownerGET } from "@/app/api/media/[kind]/[referenceId]/route"
+import { publicMediaResponse, ownerMediaResponse } from "./http"
 
 const mocks = vi.hoisted(() => ({
   cookies: vi.fn(),

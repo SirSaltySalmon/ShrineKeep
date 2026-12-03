@@ -1,5 +1,5 @@
-import { GUEST_VIEWER, type OperationResult, type PublishedViewer } from "../contracts"
 import { readSessionUser, readTokenUser, type SessionAuth } from "@/lib/supabase/session"
+import { GUEST_VIEWER, type OperationResult, type PublishedViewer } from "../contracts"
 
 export interface ViewerAuth {
   getUser(token?: string): Promise<{ data: { user: { id: string } | null }; error: unknown }>

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
-import { createPublicReadCore } from "./read-core"
 import { publicStyleProperties } from "../presentation/style"
+import { createPublicReadCore } from "./read-core"
 
 const owner = "b1000000-0000-4000-8000-000000000001"
 const secret = "test-only-secret-at-least-thirty-two-bytes"

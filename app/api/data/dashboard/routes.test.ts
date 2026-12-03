@@ -1,11 +1,11 @@
 import { NextRequest } from "next/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { GraphProfileMissingError } from "@/lib/graph/ensure-user"
 import { GET as getBoxes } from "./boxes/route"
 import { GET as getItems } from "./items/route"
 import { GET as getPath } from "./path/route"
 import { GET as getTags } from "./tags/route"
 import { GET as getWishlist } from "./wishlist/route"
-import { GraphProfileMissingError } from "@/lib/graph/ensure-user"
 
 const { mockCreateSupabaseServerClient, mockGetDashboardData, reads } = vi.hoisted(() => ({
   mockCreateSupabaseServerClient: vi.fn(),

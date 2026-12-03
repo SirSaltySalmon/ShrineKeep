@@ -1,6 +1,6 @@
-import { requireMutableUser } from "@/lib/judge/require-mutable-user"
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
+import { requireMutableUser } from "@/lib/judge/require-mutable-user"
 import {
   createBoxesForUser,
   type BoxCreateRequest,

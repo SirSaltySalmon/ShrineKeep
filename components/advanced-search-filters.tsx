@@ -1,12 +1,13 @@
 "use client"
 
-import { Tag, TAG_COLORS, type SearchFiltersState, type TagColor } from "@/lib/types"
+import { X } from "lucide-react"
+import type { Tag } from "@/lib/types"
+import { TAG_COLORS, type SearchFiltersState, type TagColor } from "@/lib/types"
 import { getTagChipStyle } from "@/lib/utils"
 import { toggleIncludeTag } from "@/lib/tag-quick-filter"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { X } from "lucide-react"
 
 export interface AdvancedSearchFiltersProps {
   filters: SearchFiltersState

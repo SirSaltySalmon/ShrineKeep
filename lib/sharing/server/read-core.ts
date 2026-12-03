@@ -1,3 +1,5 @@
+import { FONT_OPTIONS, type FontFamilyId } from "@/lib/fonts"
+import { isThemeRadius, sanitizeTheme } from "@/lib/theme-colors"
 import type {
   CursorPage,
   OperationError,
@@ -15,8 +17,6 @@ import type {
   PublishedViewer,
 } from "../contracts"
 import { GUEST_VIEWER, SHARING_LIMITS } from "../contracts"
-import { FONT_OPTIONS, type FontFamilyId } from "@/lib/fonts"
-import { isThemeRadius, sanitizeTheme } from "@/lib/theme-colors"
 import { decodeCursor, encodeCursor, type CursorScope } from "./cursor"
 
 /** Server-only RPC transport. Supply the service client; never a browser client. */

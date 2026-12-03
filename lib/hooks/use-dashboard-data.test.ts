@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it, vi } from "vitest"
-import { fetchBoxTree } from "./use-dashboard-data"
 import type { BoxTree } from "@/lib/dashboard/box-tree"
 import type { Box } from "@/lib/types"
+import { fetchBoxTree } from "./use-dashboard-data"
 
 describe("dashboard folder load includes box editor sharing", () => {
   const src = readFileSync(fileURLToPath(new URL("./use-dashboard-data.ts", import.meta.url)), "utf8")

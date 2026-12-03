@@ -1,5 +1,6 @@
 import { cookies } from "next/headers"
-import { NextRequest, NextResponse } from "next/server"
+import type { NextRequest } from "next/server"
+import { NextResponse } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 import { getBackendRpc } from "@/lib/data/rpc"

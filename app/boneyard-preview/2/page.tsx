@@ -1,9 +1,9 @@
 "use client"
 
+import Link from "next/link"
 import BoxStatsDialog from "@/components/box-stats-dialog"
 import { BOX_SKELETON_FIXTURES } from "@/components/boneyard-fixtures"
 import { BONEYARD_BOX_STATS_FIXTURE } from "@/components/boneyard-stats-fixtures"
-import Link from "next/link"
 
 const previewBox = BOX_SKELETON_FIXTURES[0]!
 

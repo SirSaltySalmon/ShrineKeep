@@ -1,7 +1,7 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
 import { ImageIcon, Star, Trash2 } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 const BADGE_BASE = "bg-[hsl(var(--thumbnail-color))] text-[hsl(var(--thumbnail-foreground))] text-fluid-xs font-medium"

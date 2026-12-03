@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Item } from "@/lib/types"
+import type { Item } from "@/lib/types"
 import {
   Dialog,
   DialogContent,

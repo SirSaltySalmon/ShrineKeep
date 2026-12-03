@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { useAgentSuggestions } from "./use-agent-suggestions"
 import { buildApprovedCreatedItems, persistAgentReviewDraft, switchCreateItemKind } from "@/lib/webmcp/review"
 import type { AgentSuggestionBatch } from "@/lib/webmcp/types"
+import { useAgentSuggestions } from "./use-agent-suggestions"
 
 interface Tool {
   name: string

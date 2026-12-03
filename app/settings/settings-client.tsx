@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useQueryClient } from "@tanstack/react-query"
+import { Upload } from "lucide-react"
 import { invalidateCollectionCaches } from "@/lib/dashboard/invalidate"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -25,10 +26,9 @@ import {
 } from "@/lib/settings"
 import { DEFAULT_BODY_FONT_FAMILY, DEFAULT_HEADER_FONT_FAMILY, FONT_FAMILY_CSS } from "@/lib/fonts"
 import type { FontFamilyId } from "@/lib/fonts"
-import { UserSettings, Theme } from "@/lib/types"
+import type { UserSettings, Theme } from "@/lib/types"
 import { PRIVATE_SHARING_DEFAULTS, type SharingSettings } from "@/lib/sharing/contracts"
 import { publicNickname } from "@/lib/sharing/identity"
-import { Upload } from "lucide-react"
 
 const SETTINGS_TABS = ["personal", "theme", "options", "tags", "billing"] as const
 

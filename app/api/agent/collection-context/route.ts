@@ -1,11 +1,11 @@
+import { NextResponse } from "next/server"
+import type { NextRequest } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { readSessionUser } from "@/lib/supabase/session"
 import { getOwnedBoxIdSet } from "@/lib/api/validate-box-ownership"
 import { descriptionContext } from "@/lib/webmcp/description-context"
 import { getDataBackend } from "@/lib/data/backend"
 import { getWishlistData, isUuid } from "@/lib/data/wishlist"
-import { NextResponse } from "next/server"
-import type { NextRequest } from "next/server"
 
 const MAX_PAGE_SIZE = 25
 const MAX_RESOLVE_IDS = 100

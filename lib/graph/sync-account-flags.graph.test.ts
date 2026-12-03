@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { randomUUID } from "node:crypto"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { createParityWorld, type ParityWorld } from "@/lib/graph/testing/world"
 import { readRows } from "@/lib/graph/tx"
 import { syncAccountFlags } from "@/scripts/graph/sync-account-flags"

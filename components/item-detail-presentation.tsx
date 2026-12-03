@@ -1,15 +1,15 @@
 "use client"
 
-import { formatCurrency, formatDate } from "@/lib/utils"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import ThumbnailImage from "./thumbnail-image"
-import ImageGalleryCarousel from "./image-gallery-carousel"
 import { Image as ImageIcon } from "lucide-react"
 import { useState } from "react"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { formatCurrency, formatDate } from "@/lib/utils"
 import type { CollectionCapabilities } from "@/lib/sharing/presentation/capabilities"
 import { hasOwnerMutation } from "@/lib/sharing/presentation/capabilities"
 import { assertPublicCapabilities } from "@/lib/sharing/presentation/capabilities"
 import type { PresentedItemDetail } from "@/lib/sharing/presentation/models"
+import ImageGalleryCarousel from "./image-gallery-carousel"
+import ThumbnailImage from "./thumbnail-image"
 
 const VALUE_COLOR_STYLE = { color: "hsl(var(--value-color))" } as const
 const ACQUISITION_COLOR_STYLE = { color: "hsl(var(--acquisition-color))" } as const

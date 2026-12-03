@@ -1,7 +1,7 @@
 "use client"
 
-import { BoxStatsSummary, BoxStatsCharts } from "./box-stats-content"
 import type { PresentedBoxStats } from "@/lib/sharing/presentation/models"
+import { BoxStatsSummary, BoxStatsCharts } from "./box-stats-content"
 
 interface BoxStatsPresentationProps {
   stats: PresentedBoxStats

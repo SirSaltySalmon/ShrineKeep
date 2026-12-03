@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { loadBoxSparklines } from "./load-box-sparklines"
-import { collectSubtreeBoxIds } from "./load-box-stats"
 import {
   BOX,
   collectionFixture,
@@ -15,6 +13,8 @@ import {
   type FakeSupabaseOptions,
   type FakeTables,
 } from "@/lib/stats/testing/fake-supabase"
+import { loadBoxSparklines } from "./load-box-sparklines"
+import { collectSubtreeBoxIds } from "./load-box-stats"
 
 type Supabase = Parameters<typeof loadBoxSparklines>[0]
 

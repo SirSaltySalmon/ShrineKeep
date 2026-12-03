@@ -1,13 +1,10 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { Box } from "@/lib/types"
 import { Skeleton } from "boneyard-js/react"
-import { Button } from "@/components/ui/button"
 import { Plus, Grid3x3 } from "lucide-react"
-import DroppableBoxCard from "./droppable-box-card"
-import BoxCard from "./box-card"
-import { EmptyState } from "./empty-state"
+import { Button } from "@/components/ui/button"
+import type { Box } from "@/lib/types"
 import { BOX_SKELETON_FIXTURES } from "@/components/boneyard-fixtures"
 import { OWNER_CAPABILITIES, type CollectionCapabilities } from "@/lib/sharing/presentation/capabilities"
 import { presentOwnerBox } from "@/lib/sharing/presentation/adapters"
@@ -32,6 +29,9 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { EmptyState } from "./empty-state"
+import DroppableBoxCard from "./droppable-box-card"
+import BoxCard from "./box-card"
 
 const SKELETON_BOX_IDS: ReadonlySet<string> = new Set(BOX_SKELETON_FIXTURES.map((box) => box.id))
 

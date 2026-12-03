@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server"
+import type { NextRequest } from "next/server"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 import { getDataBackend, graphMayDeleteStorage } from "@/lib/data/backend"
 import { createMediaGcDependencies } from "@/lib/media/server/gc-deps"

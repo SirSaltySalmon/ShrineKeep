@@ -1,9 +1,10 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { Trash2 } from "lucide-react"
 import { createSupabaseClient } from "@/lib/supabase/client"
 import { updateBoxIdentity } from "@/lib/data/boxes/client"
-import { Box } from "@/lib/types"
+import type { Box } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import {
   Dialog,
@@ -16,7 +17,6 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Trash2 } from "lucide-react"
 import { ContainerAudienceFields } from "@/components/sharing/container-audience-fields"
 import { WishlistVisibilitySummary } from "@/components/sharing/wishlist-visibility-summary"
 import { PRIVATE_SHARING_DEFAULTS, type SharingSettings } from "@/lib/sharing/contracts"

@@ -2,6 +2,7 @@
 
 import { useState, useRef } from "react"
 import { useRouter } from "next/navigation"
+import { User } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -19,7 +20,6 @@ import { SHARING_LIMITS } from "@/lib/sharing/contracts"
 import { Textarea } from "@/components/ui/textarea"
 import TurnstileWidget, { type TurnstileWidgetRef } from "@/components/turnstile-widget"
 import { uploadOwnedMedia } from "@/lib/media/upload-client"
-import { User } from "lucide-react"
 
 const AVATAR_MAX_BYTES = 2 * 1024 * 1024 // 2MB
 const AVATAR_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"]

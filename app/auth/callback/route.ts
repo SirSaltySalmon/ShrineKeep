@@ -1,8 +1,8 @@
 import { createServerClient } from "@supabase/ssr"
 import type { CookieMethodsServer } from "@supabase/ssr"
-import { safePostLoginPath } from "@/lib/auth/safe-redirect"
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
+import { safePostLoginPath } from "@/lib/auth/safe-redirect"
 
 /**
  * Auth callback must set session cookies on the redirect response.

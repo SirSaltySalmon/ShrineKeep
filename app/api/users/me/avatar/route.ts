@@ -1,6 +1,6 @@
+import { NextResponse } from "next/server"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 import { requireMutableUser } from "@/lib/judge/require-mutable-user"
-import { NextResponse } from "next/server"
 import { getDataBackend } from "@/lib/data/backend"
 import { ensureGraphUser } from "@/lib/graph/ensure-user"
 import { mirrorAvatarCleared } from "@/lib/data/account"

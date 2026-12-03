@@ -1,4 +1,4 @@
-import { createSupabaseServerClient } from "@/lib/supabase/server"
+import type { createSupabaseServerClient } from "@/lib/supabase/server"
 import { getDataBackend } from "@/lib/data/backend"
 import { graphOwnedBoxIds } from "@/lib/data/boxes/neo4j"
 import { ensureGraphUser } from "@/lib/graph/ensure-user"

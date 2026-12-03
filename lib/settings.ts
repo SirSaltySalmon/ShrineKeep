@@ -1,4 +1,4 @@
-import { Theme } from "./types"
+import type { Theme } from "./types"
 import {
   DEFAULT_COLOR_SCHEME,
   DARK_COLOR_SCHEME,

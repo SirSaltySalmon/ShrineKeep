@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { ModerationClient } from "./moderation-client"
 import { isAllowedModeratorEmail, moderatorsConfigured } from "@/lib/moderation/moderators"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
+import { ModerationClient } from "./moderation-client"
 
 export const metadata: Metadata = {
   title: "Moderation",

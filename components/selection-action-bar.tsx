@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Box, Item } from "@/lib/types"
+import { Copy, ClipboardPaste, Trash2, X } from "lucide-react"
+import type { Box, Item } from "@/lib/types"
 import { useCopiedItem } from "@/lib/copied-item-context"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -14,7 +15,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Copy, ClipboardPaste, Trash2, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export interface PasteTarget {

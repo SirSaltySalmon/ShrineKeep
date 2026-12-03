@@ -1,8 +1,8 @@
 "use client"
 
+import { Package, Pencil, TrendingUp } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { formatCurrency } from "@/lib/utils"
-import { Package, Pencil, TrendingUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Selectable, CARD_HOVER_MOTION_CLASS } from "@/components/selectable"
 import { cn } from "@/lib/utils"

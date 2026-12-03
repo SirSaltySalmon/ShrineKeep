@@ -4,15 +4,14 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { createParityWorld, seedCollection, type ParityWorld, type SeededCollection } from "@/lib/graph/testing/world"
 import { applyGraphItemPatch } from "@/lib/data/item-edit/neo4j"
 import { listItemUpdatedAt } from "@/lib/data/item-edit"
+import { POST as postCollectionContext } from "@/app/api/agent/collection-context/route"
+import { POST as postWishlistContext } from "@/app/api/agent/wishlist-context/route"
 import { createGraphWishlistData } from "./neo4j"
 import { createSupabaseWishlistData, listSupabaseWishlistItems } from "./supabase"
 import type { CollectionContextPageScope, ServerSupabase, WishlistContextScope } from "./types"
 
 const { mockCreateSupabaseServerClient } = vi.hoisted(() => ({ mockCreateSupabaseServerClient: vi.fn() }))
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: mockCreateSupabaseServerClient }))
-
-import { POST as postCollectionContext } from "@/app/api/agent/collection-context/route"
-import { POST as postWishlistContext } from "@/app/api/agent/wishlist-context/route"
 
 type Row = Record<string, unknown>
 

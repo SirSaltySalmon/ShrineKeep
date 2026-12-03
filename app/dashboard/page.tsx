@@ -4,9 +4,9 @@ import { createSupabaseServiceClient } from "@/lib/supabase/service"
 import { getBackendRpc } from "@/lib/data/rpc"
 import { createSharingMutationCore } from "@/lib/sharing/server/mutation-core"
 import type { DashboardOwnerSharing } from "@/lib/sharing/box-editor"
-import DashboardClient from "./dashboard-client"
 import { getSubscriptionStatus, getItemCount, getEffectiveCap } from "@/lib/subscription"
 import { loadDashboardRootData } from "@/lib/services/dashboard/load-dashboard-root"
+import DashboardClient from "./dashboard-client"
 
 async function loadOwnerSharing(userId: string): Promise<DashboardOwnerSharing | undefined> {
   if (process.env.SOCIAL_SHARING_EDITS_ENABLED !== "true") return { available: false }

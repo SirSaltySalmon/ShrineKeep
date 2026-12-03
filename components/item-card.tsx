@@ -1,17 +1,17 @@
 "use client"
 
+import { Image as ImageIcon, Check } from "lucide-react"
+import type { DraggableAttributes } from "@dnd-kit/core"
 import { cn, getTagChipStyle, formatCurrency, formatDate } from "@/lib/utils"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Selectable, CARD_HOVER_MOTION_CLASS } from "@/components/selectable"
 import { Button } from "@/components/ui/button"
-import { Image as ImageIcon, Check } from "lucide-react"
-import ThumbnailImage from "./thumbnail-image"
 import type { CollectionCapabilities } from "@/lib/sharing/presentation/capabilities"
 import type { PresentedItem } from "@/lib/sharing/presentation/models"
 import { getPlaceholderTint } from "@/lib/placeholder-tint"
 import { DEFAULT_CARD_DENSITY, getItemCardMinHeightClass, type CardDensity } from "@/lib/card-density"
+import ThumbnailImage from "./thumbnail-image"
 import { CardStatLine } from "./card-stat-line"
-import type { DraggableAttributes } from "@dnd-kit/core"
 
 const VALUE_COLOR_STYLE = { color: "hsl(var(--value-color))" } as const
 const ACQUISITION_COLOR_STYLE = { color: "hsl(var(--acquisition-color))" } as const

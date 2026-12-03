@@ -1,9 +1,9 @@
+import { NextResponse } from "next/server"
+import type { NextRequest } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { readSessionUser } from "@/lib/supabase/session"
-import { NextResponse } from "next/server"
 import { getDataBackend } from "@/lib/data/backend"
 import { ensureGraphUser } from "@/lib/graph/ensure-user"
-import type { NextRequest } from "next/server"
 import { loadBoxStatsSeries, ROOT_STATS_SCOPE } from "@/lib/services/boxes/load-box-stats"
 import { filterBoxStatsByDateRange } from "@/lib/stats/box-stats-series"
 

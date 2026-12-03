@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import type { ComponentProps } from "react"
 import { usePathname } from "next/navigation"
 import { applyColorScheme, getDefaultColorScheme } from "@/lib/settings"
-import { Theme } from "@/lib/types"
+import type { Theme } from "@/lib/types"
 import { FONT_FAMILY_CSS, DEFAULT_BODY_FONT_FAMILY, DEFAULT_HEADER_FONT_FAMILY } from "@/lib/fonts"
 import type { FontFamilyId } from "@/lib/fonts"
 

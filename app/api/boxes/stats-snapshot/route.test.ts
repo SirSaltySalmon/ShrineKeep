@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { GET } from "./route"
 import { BOX, collectionFixture, FIXTURE_NOW, FIXTURE_TODAY, OWNER } from "@/lib/stats/testing/collection-fixture"
 import { createFakeSupabase, type FakeSupabaseOptions, type FakeTables } from "@/lib/stats/testing/fake-supabase"
 import { STATS_SNAPSHOT_MAX_ROWS } from "@/lib/stats/stats-snapshot"
+import { GET } from "./route"
 
 const { mockCreateSupabaseServerClient, mockEnsureGraphUser, mockLoadGraphStatsSnapshotRows } = vi.hoisted(() => ({
   mockCreateSupabaseServerClient: vi.fn(),

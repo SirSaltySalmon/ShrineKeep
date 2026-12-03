@@ -1,11 +1,11 @@
 "use client"
 
 import { useState, useEffect, useCallback, useRef } from "react"
+import { Search as SearchIcon, Loader2, ImageOff } from "lucide-react"
+import Image from "next/image"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { Search as SearchIcon, Loader2, ImageOff } from "lucide-react"
-import Image from "next/image"
 
 interface ImageSearchProps {
   open: boolean
