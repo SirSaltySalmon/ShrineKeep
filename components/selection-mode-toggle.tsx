@@ -44,15 +44,15 @@ export function SelectionModeToggle({
   if (selectionMode) {
     return (
       <div className={cn("fixed z-30 flex flex-col items-end", className)} style={{ right: 24, bottom: bottomOffset }}>
-        <div className="min-w-[220px] rounded-2xl sk-outline bg-card/95 backdrop-blur sk-raised-xl overflow-hidden transition-all duration-200 py-2.5 px-3">
-          <p className="text-xs text-muted-foreground text-center mb-2">Tap items or boxes to select</p>
+        <div className="sk-outline sk-raised-xl min-w-[220px] overflow-hidden rounded-2xl bg-card/95 px-3 py-2.5 backdrop-blur transition-all duration-200">
+          <p className="mb-2 text-center text-xs text-muted-foreground">Tap items or boxes to select</p>
           <div className="flex flex-col gap-0.5">
             {typeof onSelectAllItems === "function" && itemCount > 0 && (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="justify-start gap-2 rounded-xl h-9 text-sm font-normal"
+                className="h-9 justify-start gap-2 rounded-xl text-sm font-normal"
                 onClick={onSelectAllItems}
               >
                 <LayoutGrid className="h-4 w-4 shrink-0 opacity-70" />
@@ -64,7 +64,7 @@ export function SelectionModeToggle({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="justify-start gap-2 rounded-xl h-9 text-sm font-normal"
+                className="h-9 justify-start gap-2 rounded-xl text-sm font-normal"
                 onClick={onSelectAllBoxes}
               >
                 <Package className="h-4 w-4 shrink-0 opacity-70" />
@@ -75,7 +75,7 @@ export function SelectionModeToggle({
               type="button"
               variant="secondary"
               size="sm"
-              className="rounded-xl h-9 gap-2 mt-1.5 w-full"
+              className="mt-1.5 h-9 w-full gap-2 rounded-xl"
               onClick={onExitSelectionMode}
             >
               <X className="h-4 w-4 shrink-0" />
@@ -94,8 +94,8 @@ export function SelectionModeToggle({
         variant="secondary"
         size="icon"
         className={cn(
-          "h-12 w-12 rounded-2xl sk-outline bg-card/95 backdrop-blur sk-raised-lg transition-all duration-200",
-          "hover:scale-105 sk-raised-hover-xl hover:bg-card",
+          "sk-outline sk-raised-lg h-12 w-12 rounded-2xl bg-card/95 backdrop-blur transition-all duration-200",
+          "sk-raised-hover-xl hover:scale-105 hover:bg-card",
           "opacity-90 hover:opacity-100"
         )}
         onClick={onEnterSelectionMode}

@@ -130,7 +130,7 @@ export default function BoxCard({
     // item count, so a card half as wide still shows the name and both figures in full.
     <Card className={getBoxCardMinHeightClass(density, hasSparklineRow)}>
       <CardHeader className="p-3 pb-1.5">
-        <div className="flex items-center gap-1.5 min-w-0">
+        <div className="flex min-w-0 items-center gap-1.5">
           {/* Two columns on a phone leave about 100px for the name: it needs the icon's share. */}
           <Package className="hidden h-4 w-4 shrink-0 text-muted-foreground sm:block" />
           <CardTitle className="text-fluid-base min-w-0" title={box.name}>
@@ -139,10 +139,10 @@ export default function BoxCard({
         </div>
       </CardHeader>
       <CardContent className="p-3 pt-0">
-        <div className="text-fluid-sm leading-snug text-muted-foreground layout-shrink-visible">
+        <div className="text-fluid-sm layout-shrink-visible leading-snug text-muted-foreground">
           {totals}
           {(box.itemCount !== undefined || hasActions) && (
-            <div className="flex items-center justify-between gap-1 min-w-0">
+            <div className="flex min-w-0 items-center justify-between gap-1">
               <span className="min-w-0 truncate">{box.itemCount !== undefined ? `${box.itemCount} items` : null}</span>
               {hasActions ? actions : null}
             </div>
@@ -154,9 +154,9 @@ export default function BoxCard({
   ) : (
     <Card className={getBoxCardMinHeightClass(density, hasSparklineRow)}>
       <CardHeader>
-        <div className="flex items-center justify-between gap-2 min-w-0">
-          <div className="flex items-center space-x-2 layout-shrink-visible">
-            <Package className="h-4 w-4 sm:h-5 sm:w-5 shrink-0 text-muted-foreground" />
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <div className="layout-shrink-visible flex items-center space-x-2">
+            <Package className="h-4 w-4 shrink-0 text-muted-foreground sm:h-5 sm:w-5" />
             <CardTitle className="text-fluid-lg min-w-0" title={box.name}>
               {box.name}
             </CardTitle>
@@ -166,7 +166,7 @@ export default function BoxCard({
         {box.description && <CardDescription className="line-clamp-2">{box.description}</CardDescription>}
       </CardHeader>
       <CardContent>
-        <div className="space-y-1 text-fluid-sm text-muted-foreground layout-shrink-visible">
+        <div className="text-fluid-sm layout-shrink-visible space-y-1 text-muted-foreground">
           {totals}
           {box.itemCount !== undefined && <div className="truncate">{box.itemCount} items</div>}
         </div>

@@ -109,8 +109,8 @@ function CurrencyLineChart<T extends { date: string }>({
   if (data.length === 0) {
     return (
       <div>
-        <h3 className="text-sm font-semibold mb-2">{title}</h3>
-        <p className="text-sm text-muted-foreground py-4">{emptyMessage}</p>
+        <h3 className="mb-2 text-sm font-semibold">{title}</h3>
+        <p className="py-4 text-sm text-muted-foreground">{emptyMessage}</p>
       </div>
     )
   }
@@ -120,7 +120,7 @@ function CurrencyLineChart<T extends { date: string }>({
   }))
   return (
     <div>
-      <h3 className="text-sm font-semibold mb-2">{title}</h3>
+      <h3 className="mb-2 text-sm font-semibold">{title}</h3>
       <ChartContainer config={chartConfig} className="w-full" style={{ height }}>
         <LineChart data={dataWithMs}>
           <CartesianGrid strokeDasharray="3 3" />

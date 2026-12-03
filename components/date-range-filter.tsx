@@ -30,7 +30,7 @@ export function DateRangeFilter({ fromDate, toDate, onApplyRange, onReset, class
   return (
     <div className={className}>
       <div className="flex flex-wrap items-end gap-3">
-        <div className="space-y-1.5 layout-shrink-visible w-[140px] shrink-0">
+        <div className="layout-shrink-visible w-[140px] shrink-0 space-y-1.5">
           <Label htmlFor="date-range-from" className="text-fluid-xs text-muted-foreground">
             From
           </Label>
@@ -39,10 +39,10 @@ export function DateRangeFilter({ fromDate, toDate, onApplyRange, onReset, class
             type="date"
             value={draftFrom}
             onChange={(e) => setDraftFrom(e.target.value)}
-            className="graph-date-input h-9 bg-background text-foreground border-border w-[140px] min-w-[140px] shrink-0"
+            className="graph-date-input h-9 w-[140px] min-w-[140px] shrink-0 border-border bg-background text-foreground"
           />
         </div>
-        <div className="space-y-1.5 layout-shrink-visible w-[140px] shrink-0">
+        <div className="layout-shrink-visible w-[140px] shrink-0 space-y-1.5">
           <Label htmlFor="date-range-to" className="text-fluid-xs text-muted-foreground">
             To
           </Label>
@@ -51,7 +51,7 @@ export function DateRangeFilter({ fromDate, toDate, onApplyRange, onReset, class
             type="date"
             value={draftTo}
             onChange={(e) => setDraftTo(e.target.value)}
-            className="graph-date-input h-9 bg-background text-foreground border-border w-[140px] min-w-[140px] shrink-0"
+            className="graph-date-input h-9 w-[140px] min-w-[140px] shrink-0 border-border bg-background text-foreground"
           />
         </div>
         <Button

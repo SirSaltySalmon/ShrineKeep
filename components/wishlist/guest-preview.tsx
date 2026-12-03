@@ -36,11 +36,11 @@ export function GuestWishlistPreview({
   })
   const entries = list.data?.entries ?? []
   const previewBody = (
-    <div className="rounded-md sk-outline bg-light-muted p-4 space-y-4">
+    <div className="sk-outline space-y-4 rounded-md bg-light-muted p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-fluid-xl font-semibold flex items-center">
-            <Sparkle className="h-4 w-4 sm:h-5 sm:w-5 mr-2 shrink-0" />
+          <h2 className="text-fluid-xl flex items-center font-semibold">
+            <Sparkle className="mr-2 h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
             Public preview
           </h2>
           <p className="text-fluid-sm text-muted-foreground">
@@ -60,7 +60,7 @@ export function GuestWishlistPreview({
         formatError={publicErrorMessage}
         onRetry={() => void list.refetch()}
       >
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {entries.map((item) => (
             <ItemCard
               key={item.id}

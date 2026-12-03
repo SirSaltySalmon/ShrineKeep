@@ -18,7 +18,7 @@ export function PublicBreadcrumbs({
   onSelect: (index: number) => void
 }) {
   return (
-    <nav className="flex items-center space-x-1 text-fluid-sm layout-shrink-visible min-w-0">
+    <nav className="text-fluid-sm layout-shrink-visible flex min-w-0 items-center space-x-1">
       <Button
         type="button"
         variant="ghost"
@@ -39,7 +39,7 @@ export function PublicBreadcrumbs({
             className="h-8 min-w-0 max-w-full overflow-hidden"
             onClick={() => onSelect(index)}
           >
-            <span className="block min-w-0 truncate-line text-left">{box.name}</span>
+            <span className="truncate-line block min-w-0 text-left">{box.name}</span>
           </Button>
         </div>
       ))}

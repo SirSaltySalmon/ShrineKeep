@@ -31,13 +31,13 @@ export default function ItemDetailPresentation({ detail, variant, capabilities }
 
   return (
     <Card>
-      <div className="relative w-full h-56 bg-muted rounded-t-lg overflow-hidden">
+      <div className="relative h-56 w-full overflow-hidden rounded-t-lg bg-muted">
         {item.thumbnailUrl ? (
           <button type="button" className="h-full w-full" onClick={() => photos.length > 0 && setGalleryOpen(true)}>
             <ThumbnailImage src={item.thumbnailUrl} alt={item.name} className="object-cover" />
           </button>
         ) : (
-          <div className="flex items-center justify-center h-full">
+          <div className="flex h-full items-center justify-center">
             <ImageIcon className="h-12 w-12 text-muted-foreground" />
           </div>
         )}
@@ -46,7 +46,7 @@ export default function ItemDetailPresentation({ detail, variant, capabilities }
         <CardTitle className="text-fluid-lg">{item.name}</CardTitle>
         {item.description ? <CardDescription>{item.description}</CardDescription> : null}
       </CardHeader>
-      <CardContent className="space-y-2 text-fluid-sm">
+      <CardContent className="text-fluid-sm space-y-2">
         {item.currentValue !== null && (
           <div className="font-medium" style={VALUE_COLOR_STYLE}>
             Value: {formatCurrency(item.currentValue)}
@@ -58,13 +58,13 @@ export default function ItemDetailPresentation({ detail, variant, capabilities }
           </div>
         )}
         {isCollection && item.acquisitionDate ? (
-          <div className="text-muted-foreground text-fluid-xs">{formatDate(item.acquisitionDate)}</div>
+          <div className="text-fluid-xs text-muted-foreground">{formatDate(item.acquisitionDate)}</div>
         ) : null}
         {!isCollection && item.visibleTargetName ? (
-          <div className="text-muted-foreground text-fluid-xs">For {item.visibleTargetName}</div>
+          <div className="text-fluid-xs text-muted-foreground">For {item.visibleTargetName}</div>
         ) : null}
         {showTags ? (
-          <p className="text-muted-foreground text-fluid-xs">{item.tags.map((tag) => tag.name).join(", ")}</p>
+          <p className="text-fluid-xs text-muted-foreground">{item.tags.map((tag) => tag.name).join(", ")}</p>
         ) : null}
       </CardContent>
       {photos.length > 0 ? (

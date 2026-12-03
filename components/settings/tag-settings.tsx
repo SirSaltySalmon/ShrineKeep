@@ -107,10 +107,10 @@ export default function TagSettings() {
   }
 
   return (
-    <div className="space-y-6 min-w-0">
+    <div className="min-w-0 space-y-6">
       <div>
-        <h2 className="text-fluid-xl font-semibold mb-2">Tags</h2>
-        <p className="text-fluid-sm text-muted-foreground mb-4">
+        <h2 className="text-fluid-xl mb-2 font-semibold">Tags</h2>
+        <p className="text-fluid-sm mb-4 text-muted-foreground">
           Manage your tags: rename, change color, or delete. Deleting a tag removes it from all items. You can have up
           to {MAX_TAGS_PER_USER} tags.
         </p>
@@ -120,19 +120,19 @@ export default function TagSettings() {
         <Label className="text-fluid-sm">Your tags ({tags.length})</Label>
         <ul className="space-y-2">
           {tags.map((tag) => (
-            <li key={tag.id} className="flex flex-wrap items-center gap-2 rounded-lg sk-outline p-3 min-w-0">
+            <li key={tag.id} className="sk-outline flex min-w-0 flex-wrap items-center gap-2 rounded-lg p-3">
               {editingId === tag.id ? (
                 <>
                   <Input
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
                     placeholder="Tag name"
-                    className="flex-1 min-w-[120px]"
+                    className="min-w-[120px] flex-1"
                   />
                   <select
                     value={editColor}
                     onChange={(e) => setEditColor(e.target.value as TagColor)}
-                    className="h-9 rounded-md sk-outline-control bg-background px-3 py-1 text-fluid-sm min-w-[100px]"
+                    className="sk-outline-control text-fluid-sm h-9 min-w-[100px] rounded-md bg-background px-3 py-1"
                   >
                     {TAG_COLORS.map((c) => (
                       <option key={c} value={c}>
@@ -150,7 +150,7 @@ export default function TagSettings() {
               ) : (
                 <>
                   <span
-                    className="rounded-md px-2 py-0.5 text-fluid-sm font-medium shrink-0"
+                    className="text-fluid-sm shrink-0 rounded-md px-2 py-0.5 font-medium"
                     style={getTagChipStyle((tag as Tag).color ?? "blue")}
                   >
                     {tag.name}
@@ -182,9 +182,9 @@ export default function TagSettings() {
       </div>
 
       {showCreate ? (
-        <div className="rounded-lg sk-outline p-4 space-y-2 bg-light-muted">
+        <div className="sk-outline space-y-2 rounded-lg bg-light-muted p-4">
           <Label className="text-fluid-sm">New tag</Label>
-          <div className="flex flex-wrap gap-2 items-end">
+          <div className="flex flex-wrap items-end gap-2">
             <Input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
@@ -194,7 +194,7 @@ export default function TagSettings() {
             <select
               value={newColor}
               onChange={(e) => setNewColor(e.target.value as TagColor)}
-              className="h-9 rounded-md sk-outline-control bg-background px-3 py-1 text-fluid-sm min-w-[100px]"
+              className="sk-outline-control text-fluid-sm h-9 min-w-[100px] rounded-md bg-background px-3 py-1"
             >
               {TAG_COLORS.map((c) => (
                 <option key={c} value={c}>
@@ -228,7 +228,7 @@ export default function TagSettings() {
           onClick={() => setShowCreate(true)}
           disabled={tags.length >= MAX_TAGS_PER_USER}
         >
-          <Plus className="h-4 w-4 mr-2" />
+          <Plus className="mr-2 h-4 w-4" />
           Create new tag
         </Button>
       )}

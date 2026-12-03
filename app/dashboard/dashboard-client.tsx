@@ -591,11 +591,11 @@ export default function DashboardClient({
       No items in this box match your search.{" "}
       <Link
         href={localSearchEmptyCopy.href}
-        className="text-primary font-medium underline underline-offset-2 hover:no-underline"
+        className="font-medium text-primary underline underline-offset-2 hover:no-underline"
       >
         Search all items
       </Link>
-      <span className="block mt-3">Or press Enter in the search box to see all matching items.</span>
+      <span className="mt-3 block">Or press Enter in the search box to see all matching items.</span>
     </>
   ) : undefined
   // Known for a view already on screen (a refetch, or a search in the same box); a box being
@@ -615,8 +615,8 @@ export default function DashboardClient({
       />
     ) : undefined
   const tabbedItemsHeader = (
-    <div className="flex items-center gap-2 min-w-0">
-      <ActiveItemsIcon className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+    <div className="flex min-w-0 items-center gap-2">
+      <ActiveItemsIcon className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
       <TabsList>
         <TabsTrigger value="items">Items</TabsTrigger>
         <TabsTrigger value="unacquired">Wishlist</TabsTrigger>
@@ -633,7 +633,7 @@ export default function DashboardClient({
         }}
       >
         <DialogContent
-          className="sm:max-w-md min-w-0 [&>button]:hidden"
+          className="min-w-0 sm:max-w-md [&>button]:hidden"
           onPointerDownOutside={(e) => e.preventDefault()}
           onEscapeKeyDown={(e) => e.preventDefault()}
         >
@@ -646,7 +646,7 @@ export default function DashboardClient({
             </DialogDescription>
           </DialogHeader>
           {demoSeedError ? (
-            <p className="text-fluid-sm text-destructive layout-shrink-visible" role="alert">
+            <p className="text-fluid-sm layout-shrink-visible text-destructive" role="alert">
               {demoSeedError}
             </p>
           ) : null}
@@ -663,7 +663,7 @@ export default function DashboardClient({
 
       {/* Post-payment confirmation banner */}
       {showUpgradedBanner && (
-        <div className="bg-[hsl(var(--value-color)/0.1)] border-b border-[hsl(var(--value-color)/0.2)] px-4 py-3 flex items-center justify-between text-fluid-sm text-[hsl(var(--value-color))]">
+        <div className="text-fluid-sm flex items-center justify-between border-b border-[hsl(var(--value-color)/0.2)] bg-[hsl(var(--value-color)/0.1)] px-4 py-3 text-[hsl(var(--value-color))]">
           <span>You&apos;re now Pro. Add unlimited items.</span>
           <button
             onClick={() => {
@@ -680,7 +680,7 @@ export default function DashboardClient({
 
       {/* past_due warning banner */}
       {liveSubscriptionStatus === "past_due" && (
-        <div className="bg-destructive/10 sk-rule-b border-destructive/20 px-4 py-3 text-fluid-sm text-destructive">
+        <div className="sk-rule-b text-fluid-sm border-destructive/20 bg-destructive/10 px-4 py-3 text-destructive">
           {livePastDueGraceEndsAt ? (
             liveIsPro ? (
               <>
@@ -698,7 +698,7 @@ export default function DashboardClient({
                   })}
                 </strong>
                 . Please update your payment method in{" "}
-                <Link href="/settings?tab=billing" className="underline font-medium">
+                <Link href="/settings?tab=billing" className="font-medium underline">
                   Settings → Billing
                 </Link>
                 .
@@ -715,7 +715,7 @@ export default function DashboardClient({
                   })}
                 </strong>
                 . Update your payment method in{" "}
-                <Link href="/settings?tab=billing" className="underline font-medium">
+                <Link href="/settings?tab=billing" className="font-medium underline">
                   Settings → Billing
                 </Link>{" "}
                 to restore Pro.
@@ -728,7 +728,7 @@ export default function DashboardClient({
                 {pastDueGraceDays} {pastDueGraceDays === 1 ? "day" : "days"}
               </strong>{" "}
               after your billing period ends — please update your payment method in{" "}
-              <Link href="/settings?tab=billing" className="underline font-medium">
+              <Link href="/settings?tab=billing" className="font-medium underline">
                 Settings → Billing
               </Link>
               .
@@ -738,7 +738,7 @@ export default function DashboardClient({
       )}
 
       <main
-        className="container mx-auto px-4 py-8 layout-shrink-visible overscroll-y-contain"
+        className="layout-shrink-visible container mx-auto overscroll-y-contain px-4 py-8"
         onMouseDown={handleMouseDown}
       >
         <DndContext
@@ -753,8 +753,8 @@ export default function DashboardClient({
           onDragCancel={() => setDndActiveId(null)}
         >
           <FolderPrefetchProvider prefetch={prefetchFolder} enabled={!selectionMode && !contentSkeletonLoading}>
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-4 min-w-0">
-              <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <div className="mb-6 flex min-w-0 flex-wrap items-center justify-between gap-4">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <Breadcrumbs
                   currentBoxId={currentBoxId}
                   onBoxClick={handleBoxClick}
@@ -766,13 +766,13 @@ export default function DashboardClient({
                 />
               </div>
               <div
-                className={`flex flex-col gap-2 min-w-0 w-full ${
+                className={`flex w-full min-w-0 flex-col gap-2 ${
                   itemDragActive ? "pointer-events-none touch-none" : ""
                 }`}
               >
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex min-w-0 items-center gap-2">
                   <div className="relative min-w-0 flex-1">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground shrink-0" />
+                    <Search className="absolute left-3 top-1/2 h-4 w-4 shrink-0 -translate-y-1/2 transform text-muted-foreground" />
                     <Input
                       placeholder="Search items..."
                       value={searchQuery}
@@ -783,7 +783,7 @@ export default function DashboardClient({
                           router.push(buildSearchUrl(searchQuery.trim(), searchFilters))
                         }
                       }}
-                      className="pl-10 w-full min-w-0"
+                      className="w-full min-w-0 pl-10"
                     />
                   </div>
                   <Button
@@ -893,7 +893,7 @@ export default function DashboardClient({
             />
             {/* In every box, from the first frame: it does not wait for the box to load. */}
             {currentBoxId != null && (
-              <div className="mb-6 sk-fade-in">
+              <div className="sk-fade-in mb-6">
                 <MoveToParentZone isRoot={openBox != null && !openBox.parent_box_id} parentBoxName={parentBoxName} />
               </div>
             )}

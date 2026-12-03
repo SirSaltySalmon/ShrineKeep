@@ -387,16 +387,16 @@ function DemoItemCard({ item }: { item: DemoItem }) {
     >
       <ItemTile item={item} />
       <div className="space-y-0.5 p-2.5">
-        <h4 className="truncate text-fluid-sm font-semibold" title={item.name}>
+        <h4 className="text-fluid-sm truncate font-semibold" title={item.name}>
           {item.name}
         </h4>
-        <p className="truncate text-fluid-xs font-medium" style={{ color: "hsl(var(--value-color))" }}>
+        <p className="text-fluid-xs truncate font-medium" style={{ color: "hsl(var(--value-color))" }}>
           Value: {formatCurrency(item.value)}
         </p>
-        <p className="truncate text-fluid-xs" style={{ color: "hsl(var(--acquisition-color))" }}>
+        <p className="text-fluid-xs truncate" style={{ color: "hsl(var(--acquisition-color))" }}>
           Acquired for: {formatCurrency(item.price)}
         </p>
-        <p className="truncate text-fluid-xs text-muted-foreground">{item.date}</p>
+        <p className="text-fluid-xs truncate text-muted-foreground">{item.date}</p>
         <div className="flex flex-wrap gap-1 pt-1">
           {item.tags.map((t) => (
             <span
@@ -467,9 +467,9 @@ function DemoBoxCard({
     >
       <span className="flex items-center gap-1.5">
         <Package className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-        <span className="truncate font-heading text-fluid-sm font-semibold">{box.name}</span>
+        <span className="text-fluid-sm truncate font-heading font-semibold">{box.name}</span>
       </span>
-      <span className="mt-1 block truncate text-fluid-xs text-muted-foreground">
+      <span className="text-fluid-xs mt-1 block truncate text-muted-foreground">
         {/* A drop changes what a box holds: its count and total fade to the new figures. */}
         <FadeOnChange signal={`${itemCount}:${totalValue}`}>
           {itemCount} {itemCount === 1 ? "item" : "items"} · {formatCurrency(totalValue)}
@@ -534,7 +534,7 @@ function MoveToParentZone({ label }: { label: string }) {
     >
       <ArrowUpToLine className="h-4 w-4 shrink-0" aria-hidden />
       {/* Size on the label, not the merged class list above (see the nav tabs). */}
-      <span className="min-w-0 truncate text-fluid-sm">{label}</span>
+      <span className="text-fluid-sm min-w-0 truncate">{label}</span>
     </div>
   )
 }
@@ -777,12 +777,12 @@ export function MockDashboard() {
             ))}
           </div>
           <div
-            className="min-w-0 flex-1 truncate rounded-md border border-border bg-background px-2.5 py-0.5 text-fluid-xs text-muted-foreground"
+            className="text-fluid-xs min-w-0 flex-1 truncate rounded-md border border-border bg-background px-2.5 py-0.5 text-muted-foreground"
             style={{ fontFamily: LANDING_FONT.mono }}
           >
             shrinekeep.com/{view}
           </div>
-          <span className="hidden text-fluid-xs font-medium text-muted-foreground sm:block">Live demo</span>
+          <span className="text-fluid-xs hidden font-medium text-muted-foreground sm:block">Live demo</span>
         </div>
 
         <div
@@ -790,7 +790,7 @@ export function MockDashboard() {
           className="bg-background text-foreground transition-colors duration-300 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
           data-demo-theme={theme.id}
         >
-          <div className="flex items-center gap-2 overflow-x-auto sk-rule-b px-3 py-2 text-fluid-sm sm:gap-3 sm:px-4">
+          <div className="sk-rule-b text-fluid-sm flex items-center gap-2 overflow-x-auto px-3 py-2 sm:gap-3 sm:px-4">
             <span className="flex shrink-0 items-center gap-1 font-heading font-semibold">
               <SiteLogoMark className="h-6 w-6" />
               ShrineKeep
@@ -820,7 +820,7 @@ export function MockDashboard() {
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <nav
                     aria-label="Demo breadcrumb"
-                    className="flex min-w-0 flex-wrap items-center gap-0.5 text-fluid-sm"
+                    className="text-fluid-sm flex min-w-0 flex-wrap items-center gap-0.5"
                   >
                     <DropCrumb
                       dropId="crumb-root"
@@ -858,21 +858,21 @@ export function MockDashboard() {
                   <button
                     type="button"
                     onClick={resetDemo}
-                    className="flex items-center gap-1 rounded-md px-1.5 py-1 text-fluid-xs text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="text-fluid-xs flex items-center gap-1 rounded-md px-1.5 py-1 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden />
                     Reset demo
                   </button>
                 </div>
 
-                <div className="rounded-lg sk-outline bg-card p-3 text-card-foreground">
+                <div className="sk-outline rounded-lg bg-card p-3 text-card-foreground">
                   <MoneyStats value={totalValue} spent={totalSpend} size="sm" />
                   <div ref={chartRef} className="mt-2">
                     <MiniChart items={subtreeItems} />
                   </div>
                 </div>
 
-                <p className="min-h-[1.25rem] text-fluid-xs text-muted-foreground" aria-live="polite">
+                <p className="text-fluid-xs min-h-[1.25rem] text-muted-foreground" aria-live="polite">
                   <FadeOnChange signal={notice}>
                     {notice ?? (
                       <>
@@ -921,7 +921,7 @@ export function MockDashboard() {
                             aria-pressed={active}
                             onClick={() => setTag(active ? null : t.name)}
                             className={cn(
-                              "rounded-md border-2 px-1.5 py-0.5 text-fluid-xs font-medium transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                              "text-fluid-xs rounded-md border-2 px-1.5 py-0.5 font-medium transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                               activeTag && !active && "opacity-45"
                             )}
                             style={
@@ -939,7 +939,7 @@ export function MockDashboard() {
 
                   <div ref={itemsRef}>
                     {visibleItems.length === 0 ? (
-                      <p className="rounded-lg border-dashed sk-outline p-6 text-center text-fluid-sm text-muted-foreground">
+                      <p className="sk-outline text-fluid-sm rounded-lg border-dashed p-6 text-center text-muted-foreground">
                         {activeBox
                           ? childBoxes.length > 0
                             ? `No loose items in ${activeBox.name}. They are all in the boxes above.`
@@ -990,17 +990,17 @@ export function MockDashboard() {
                     {wishlist.map((item) => (
                       <article
                         key={item.id}
-                        className="min-w-0 overflow-hidden rounded-lg sk-outline-strong bg-card text-card-foreground"
+                        className="sk-outline-strong min-w-0 overflow-hidden rounded-lg bg-card text-card-foreground"
                       >
                         <ItemTile item={item} />
                         <div className="space-y-1 p-2.5">
-                          <h4 className="truncate text-fluid-sm font-semibold" title={item.name}>
+                          <h4 className="text-fluid-sm truncate font-semibold" title={item.name}>
                             {item.name}
                           </h4>
-                          <p className="truncate text-fluid-xs" style={{ color: "hsl(var(--acquisition-color))" }}>
+                          <p className="text-fluid-xs truncate" style={{ color: "hsl(var(--acquisition-color))" }}>
                             Expected: {formatCurrency(item.price)}
                           </p>
-                          <p className="truncate text-fluid-xs text-muted-foreground">For {boxName(item.boxId)}</p>
+                          <p className="text-fluid-xs truncate text-muted-foreground">For {boxName(item.boxId)}</p>
                           <Button
                             size="sm"
                             className="mt-1 h-8 w-full text-xs"
@@ -1139,7 +1139,7 @@ export function MockDashboard() {
   "body_font_family": "${theme.body}"
 }`}
           </pre>
-          <p className="mt-2 text-fluid-xs text-muted-foreground">
+          <p className="text-fluid-xs mt-2 text-muted-foreground">
             A real theme file carries every colour in the app. Export yours, import a friend&apos;s.
           </p>
         </div>

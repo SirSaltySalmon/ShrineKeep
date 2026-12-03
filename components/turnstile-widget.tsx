@@ -34,7 +34,7 @@ const TurnstileWidget = forwardRef<TurnstileWidgetRef, TurnstileWidgetProps>(fun
   if (!siteKey) return null
 
   return (
-    <div className="overflow-x-auto flex justify-center">
+    <div className="flex justify-center overflow-x-auto">
       <Turnstile
         ref={ref}
         siteKey={siteKey}
@@ -44,7 +44,7 @@ const TurnstileWidget = forwardRef<TurnstileWidgetRef, TurnstileWidgetProps>(fun
           setErrorMessage(CAPTCHA_ERROR_MESSAGE)
         }}
       />
-      {errorMessage && <div className="w-full form-error-message">{errorMessage}</div>}
+      {errorMessage && <div className="form-error-message w-full">{errorMessage}</div>}
     </div>
   )
 })

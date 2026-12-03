@@ -66,8 +66,8 @@ export default function AdvancedSearchFilters({
 
   return (
     <div className={className}>
-      <div className="rounded-lg sk-outline bg-light-muted p-4 space-y-4 min-w-0">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="sk-outline min-w-0 space-y-4 rounded-lg bg-light-muted p-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <Label className="text-fluid-xs">Value min</Label>
             <Input
@@ -139,13 +139,13 @@ export default function AdvancedSearchFilters({
         </div>
         <div>
           <Label className="text-fluid-xs">Include tags (item has any)</Label>
-          <div className="flex flex-wrap gap-1 mt-1">
+          <div className="mt-1 flex flex-wrap gap-1">
             {userTags.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => handleToggleIncludeTag(t.id)}
-                className={`rounded-md px-2 py-0.5 text-fluid-xs font-medium ${filters.includeTags.includes(t.id) ? "ring-2 ring-primary" : ""}`}
+                className={`text-fluid-xs rounded-md px-2 py-0.5 font-medium ${filters.includeTags.includes(t.id) ? "ring-2 ring-primary" : ""}`}
                 style={getTagChipStyle(t.color ?? "blue")}
               >
                 {t.name}
@@ -155,13 +155,13 @@ export default function AdvancedSearchFilters({
         </div>
         <div>
           <Label className="text-fluid-xs">Exclude tags (item has none)</Label>
-          <div className="flex flex-wrap gap-1 mt-1">
+          <div className="mt-1 flex flex-wrap gap-1">
             {userTags.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => toggleExcludeTag(t.id)}
-                className={`rounded-md px-2 py-0.5 text-fluid-xs font-medium sk-outline ${filters.excludeTags.includes(t.id) ? "ring-2 ring-destructive" : ""}`}
+                className={`text-fluid-xs sk-outline rounded-md px-2 py-0.5 font-medium ${filters.excludeTags.includes(t.id) ? "ring-2 ring-destructive" : ""}`}
                 style={{ borderColor: `hsl(var(--tag-${t.color ?? "blue"}))` }}
               >
                 {t.name}
@@ -171,13 +171,13 @@ export default function AdvancedSearchFilters({
         </div>
         <div>
           <Label className="text-fluid-xs">Tag colors (item has a tag of this color)</Label>
-          <div className="flex flex-wrap gap-2 mt-1">
+          <div className="mt-1 flex flex-wrap gap-2">
             {(TAG_COLORS as readonly string[]).map((c) => (
               <button
                 key={c}
                 type="button"
                 onClick={() => toggleTagColor(c)}
-                className={`rounded-md px-2 py-1 text-fluid-xs font-medium ${filters.tagColors.includes(c) ? "ring-2 ring-primary" : ""}`}
+                className={`text-fluid-xs rounded-md px-2 py-1 font-medium ${filters.tagColors.includes(c) ? "ring-2 ring-primary" : ""}`}
                 style={getTagChipStyle(c as TagColor)}
               >
                 {c.charAt(0).toUpperCase() + c.slice(1)}
@@ -186,9 +186,9 @@ export default function AdvancedSearchFilters({
           </div>
         </div>
         {showClear && onClear && (
-          <div className="pt-2 sk-rule-t">
+          <div className="sk-rule-t pt-2">
             <Button variant="ghost" size="sm" onClick={onClear}>
-              <X className="h-4 w-4 mr-1" />
+              <X className="mr-1 h-4 w-4" />
               Clear filters
             </Button>
           </div>

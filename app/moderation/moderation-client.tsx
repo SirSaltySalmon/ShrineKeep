@@ -173,11 +173,11 @@ export function ModerationClient() {
     <div className="mx-auto max-w-lg space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Moderation</h1>
-        <p className="text-muted-foreground mt-1 text-sm">
-          Signed in as a moderator on <span className="text-foreground font-mono text-xs">{clientOrigin ?? "—"}</span>.
+        <p className="mt-1 text-sm text-muted-foreground">
+          Signed in as a moderator on <span className="font-mono text-xs text-foreground">{clientOrigin ?? "—"}</span>.
           Look up a user by Supabase Auth user id (UUID) or email, verify their details, then run individual actions or
           full ban. Requests use your session cookie; the server checks your email against{" "}
-          <code className="text-foreground rounded bg-muted px-1 py-0.5 text-xs">MODERATOR_EMAILS</code>.
+          <code className="rounded bg-muted px-1 py-0.5 text-xs text-foreground">MODERATOR_EMAILS</code>.
         </p>
       </div>
 
@@ -198,7 +198,7 @@ export function ModerationClient() {
             />
           </div>
           {lookupError && (
-            <p className="text-destructive text-sm" role="alert">
+            <p className="text-sm text-destructive" role="alert">
               {lookupError}
             </p>
           )}
@@ -221,7 +221,7 @@ export function ModerationClient() {
           <CardContent className="space-y-3 text-sm">
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
               <dt className="text-muted-foreground">User id</dt>
-              <dd className="font-mono text-xs break-all">{user.id}</dd>
+              <dd className="break-all font-mono text-xs">{user.id}</dd>
               <dt className="text-muted-foreground">Email</dt>
               <dd>{user.email ?? "—"}</dd>
               <dt className="text-muted-foreground">Username</dt>
@@ -242,14 +242,14 @@ export function ModerationClient() {
                 type="checkbox"
                 checked={verified}
                 onChange={(e) => setVerified(e.target.checked)}
-                className="border-input mt-1 h-4 w-4 rounded"
+                className="mt-1 h-4 w-4 rounded border-input"
               />
               <span>I confirm this is the correct user and I understand these actions are destructive.</span>
             </label>
           </CardContent>
           <CardFooter className="flex flex-col items-stretch gap-3">
             {actionError && (
-              <p className="text-destructive text-sm" role="alert">
+              <p className="text-sm text-destructive" role="alert">
                 {actionError}
               </p>
             )}

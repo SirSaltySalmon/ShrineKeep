@@ -33,26 +33,26 @@ export default function VerifyEmailContent() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 p-4">
-      <Card className="w-full max-w-md min-w-0 overflow-hidden">
-        <CardHeader className="space-y-3 min-w-0">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4 dark:from-gray-900 dark:to-gray-800">
+      <Card className="w-full min-w-0 max-w-md overflow-hidden">
+        <CardHeader className="min-w-0 space-y-3">
           <SiteLogo
             href="/landing"
-            className="justify-center w-full hover:opacity-90"
+            className="w-full justify-center hover:opacity-90"
             iconClassName="h-9 w-9"
             textClassName="text-fluid-xl font-semibold"
           />
-          <CardTitle className="text-fluid-2xl font-bold text-center min-w-0">Verify Your Email</CardTitle>
-          <CardDescription className="text-center min-w-0">
+          <CardTitle className="text-fluid-2xl min-w-0 text-center font-bold">Verify Your Email</CardTitle>
+          <CardDescription className="min-w-0 text-center">
             Please check your email for a verification link, then click below to log in again.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4 layout-shrink-visible text-center">
+        <CardContent className="layout-shrink-visible space-y-4 text-center">
           <Button asChild className="w-full">
             <Link href="/auth/login">Sign In</Link>
           </Button>
           <div className="space-y-2">
-            <p className="text-fluid-sm text-muted-foreground min-w-0">Didn&apos;t receive the email?</p>
+            <p className="text-fluid-sm min-w-0 text-muted-foreground">Didn&apos;t receive the email?</p>
             <Button type="button" variant="outline" className="w-full" onClick={handleResend} disabled={resendLoading}>
               {resendLoading ? "Sending…" : "Resend verification email"}
             </Button>
@@ -66,7 +66,7 @@ export default function VerifyEmailContent() {
               </p>
             )}
             {resendResult?.ok && (
-              <p className="text-fluid-sm text-green-600 dark:text-green-400 min-w-0">
+              <p className="text-fluid-sm min-w-0 text-green-600 dark:text-green-400">
                 Verification email sent. Check your inbox.
               </p>
             )}

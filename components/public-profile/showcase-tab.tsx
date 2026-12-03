@@ -151,11 +151,11 @@ export function ShowcaseTab({ ownerId, viewer, enabled }: ShowcaseTabProps) {
         <div className="space-y-6">
           {boxEntries.length > 0 ? (
             <section className="space-y-3">
-              <h2 className="text-fluid-lg font-semibold flex items-center gap-2">
+              <h2 className="text-fluid-lg flex items-center gap-2 font-semibold">
                 <Package className="h-4 w-4" />
                 Boxes
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {boxEntries.map((box) => (
                   <BoxCard
                     key={box.id}
@@ -184,11 +184,11 @@ export function ShowcaseTab({ ownerId, viewer, enabled }: ShowcaseTabProps) {
 
           {itemEntries.length > 0 ? (
             <section className="space-y-3">
-              <h2 className="text-fluid-lg font-semibold flex items-center gap-2">
+              <h2 className="text-fluid-lg flex items-center gap-2 font-semibold">
                 <Sparkle className="h-4 w-4" />
                 Items
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {itemEntries.map((item) => (
                   <ItemCard
                     key={item.id}

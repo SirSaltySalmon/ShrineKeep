@@ -30,7 +30,7 @@ export function FriendRow({
         ]}
       >
         <NicknameMark nickname={entry.profile.nickname} />
-        <Link href={href} className="min-w-0 flex-1 truncate-line text-fluid-sm text-foreground hover:underline">
+        <Link href={href} className="truncate-line text-fluid-sm min-w-0 flex-1 text-foreground hover:underline">
           {entry.profile.nickname}
         </Link>
       </RelationshipMenu>
@@ -66,7 +66,7 @@ export function RequestRow({
         <div className="min-w-0 flex-1">
           <RelationshipMenu profileHref={href} label={entry.profile.nickname} disabled={disabled} actions={actions}>
             <NicknameMark nickname={entry.profile.nickname} />
-            <Link href={href} className="min-w-0 flex-1 truncate-line text-fluid-sm text-foreground hover:underline">
+            <Link href={href} className="truncate-line text-fluid-sm min-w-0 flex-1 text-foreground hover:underline">
               {entry.profile.nickname}
             </Link>
           </RelationshipMenu>

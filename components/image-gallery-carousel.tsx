@@ -77,7 +77,7 @@ export default function ImageGalleryCarousel({
 
   const content = (
     <div
-      className="fixed inset-0 flex flex-col bg-black/95 pointer-events-auto"
+      className="pointer-events-auto fixed inset-0 flex flex-col bg-black/95"
       style={{ zIndex: 9999 }}
       role="dialog"
       aria-modal="true"
@@ -93,7 +93,7 @@ export default function ImageGalleryCarousel({
           type="button"
           variant="ghost"
           size="icon"
-          className="relative z-20 h-10 w-10 rounded-full text-white hover:bg-white/20 pointer-events-auto"
+          className="pointer-events-auto relative z-20 h-10 w-10 rounded-full text-white hover:bg-white/20"
           onClick={() => onOpenChange(false)}
           aria-label="Close gallery"
           data-gallery-control
@@ -102,13 +102,13 @@ export default function ImageGalleryCarousel({
         </Button>
       </div>
 
-      <div className="relative flex flex-1 min-h-0 items-center justify-center p-4">
+      <div className="relative flex min-h-0 flex-1 items-center justify-center p-4">
         {hasMultiple && (
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="absolute left-2 top-1/2 z-20 -translate-y-1/2 h-12 w-12 shrink-0 rounded-full text-white hover:bg-white/20 pointer-events-auto"
+            className="pointer-events-auto absolute left-2 top-1/2 z-20 h-12 w-12 shrink-0 -translate-y-1/2 rounded-full text-white hover:bg-white/20"
             onClick={goPrev}
             data-gallery-control
             aria-label="Previous image"
@@ -117,9 +117,9 @@ export default function ImageGalleryCarousel({
           </Button>
         )}
 
-        <div className="relative z-0 w-full max-w-5xl aspect-square max-h-[85vh] flex items-center justify-center pointer-events-none">
+        <div className="pointer-events-none relative z-0 flex aspect-square max-h-[85vh] w-full max-w-5xl items-center justify-center">
           {current && (
-            <div className="relative w-full h-full min-h-[300px]">
+            <div className="relative h-full min-h-[300px] w-full">
               <ThumbnailImage src={current.url} alt={current.alt ?? `Image ${index + 1}`} className="object-contain" />
             </div>
           )}
@@ -130,7 +130,7 @@ export default function ImageGalleryCarousel({
             type="button"
             variant="ghost"
             size="icon"
-            className="absolute right-2 top-1/2 z-20 -translate-y-1/2 h-12 w-12 shrink-0 rounded-full text-white hover:bg-white/20 pointer-events-auto"
+            className="pointer-events-auto absolute right-2 top-1/2 z-20 h-12 w-12 shrink-0 -translate-y-1/2 rounded-full text-white hover:bg-white/20"
             onClick={goNext}
             aria-label="Next image"
             data-gallery-control
@@ -141,7 +141,7 @@ export default function ImageGalleryCarousel({
       </div>
 
       {hasMultiple && (
-        <div className="flex justify-center gap-1.5 pb-6 pt-2 shrink-0 pointer-events-auto" data-gallery-control>
+        <div className="pointer-events-auto flex shrink-0 justify-center gap-1.5 pb-6 pt-2" data-gallery-control>
           {images.slice(0, MAX_IMAGES).map((img, i) => (
             <button
               key={i}

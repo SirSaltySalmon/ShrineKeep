@@ -13,7 +13,7 @@ const TRASH_BUTTON =
 /** Thumbnail label badge using theme CSS variables. Use className for layout (e.g. absolute positioning). */
 export function ThumbnailBadge({ className }: { className?: string }) {
   return (
-    <span className={cn(BADGE_BASE, "px-2 py-0.5 rounded", className)} aria-hidden>
+    <span className={cn(BADGE_BASE, "rounded px-2 py-0.5", className)} aria-hidden>
       Thumbnail
     </span>
   )
@@ -80,8 +80,8 @@ export function ThumbnailActionButtons({
 /** Inline preview of thumbnail badge + actions (for theme editor). */
 export function ThumbnailPreview() {
   return (
-    <div className="flex items-center gap-2 flex-wrap">
-      <div className="flex items-center gap-1.5 group/thumb">
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="group/thumb flex items-center gap-1.5">
         <ThumbnailBadge />
       </div>
       <ThumbnailActionButtons isThumbnail preview />

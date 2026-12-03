@@ -135,7 +135,7 @@ function ToolStatusDot({ status }: { status: WebMcpToolStatus }) {
             ? "Disabled"
             : "Connecting"
   return (
-    <span className="inline-flex items-center gap-1.5 text-fluid-xs text-muted-foreground">
+    <span className="text-fluid-xs inline-flex items-center gap-1.5 text-muted-foreground">
       <span
         className={cn(
           "h-1.5 w-1.5 rounded-full",
@@ -156,20 +156,20 @@ function ToolStatusDot({ status }: { status: WebMcpToolStatus }) {
 function ActivityStatus({ item }: { item: WebMcpActivityItem }) {
   if (item.status === "running")
     return (
-      <span className="inline-flex items-center gap-1 text-fluid-xs text-primary">
+      <span className="text-fluid-xs inline-flex items-center gap-1 text-primary">
         <Loader2 className="h-3.5 w-3.5 animate-spin" />
         Running
       </span>
     )
   if (item.status === "failed")
     return (
-      <span className="inline-flex items-center gap-1 text-fluid-xs text-destructive">
+      <span className="text-fluid-xs inline-flex items-center gap-1 text-destructive">
         <XCircle className="h-3.5 w-3.5" />
         Failed
       </span>
     )
   return (
-    <span className="inline-flex items-center gap-1 text-fluid-xs text-primary">
+    <span className="text-fluid-xs inline-flex items-center gap-1 text-primary">
       <Check className="h-3.5 w-3.5" />
       Completed
     </span>
@@ -253,20 +253,20 @@ export default function WebMcpStatusPanel({
       <section
         onMouseDown={(event) => event.stopPropagation()}
         className={cn(
-          "mb-6 overflow-hidden rounded-lg sk-outline bg-card text-card-foreground sk-flat-sm",
+          "sk-outline sk-flat-sm mb-6 overflow-hidden rounded-lg bg-card text-card-foreground",
           spotlight && "relative z-50"
         )}
       >
-        <div className="p-4 sm:p-5 layout-shrink-visible">
-          <div className="flex flex-wrap items-center justify-between gap-4 min-w-0">
+        <div className="layout-shrink-visible p-4 sm:p-5">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-4">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="flex min-w-0 items-center font-heading text-fluid-xl font-semibold">
+                <h2 className="text-fluid-xl flex min-w-0 items-center font-heading font-semibold">
                   <Sparkles className="mr-2 h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
                   Use AI with ShrineKeep
                 </h2>
                 {coach ? (
-                  <span className="rounded-full sk-outline border-primary/25 bg-primary/10 px-1.5 py-px text-[10px] font-medium uppercase tracking-wide text-primary">
+                  <span className="sk-outline rounded-full border-primary/25 bg-primary/10 px-1.5 py-px text-[10px] font-medium uppercase tracking-wide text-primary">
                     Tutorial
                   </span>
                 ) : null}
@@ -297,7 +297,7 @@ export default function WebMcpStatusPanel({
                   {friendlyStatus(status)}
                 </span>
               </div>
-              <p className="mt-1 max-w-3xl text-fluid-sm leading-relaxed text-muted-foreground">
+              <p className="text-fluid-sm mt-1 max-w-3xl leading-relaxed text-muted-foreground">
                 ShrineKeep uses WebMCP to allow AI agents to help.{" "}
                 <a
                   href="https://webmcp.com/ecosystem-tracker"
@@ -339,8 +339,8 @@ export default function WebMcpStatusPanel({
             </div>
           ) : null}
           {completionNotice ? (
-            <div className="mt-4 flex items-start justify-between gap-3 rounded-md sk-outline border-primary/25 bg-primary/5 p-3 sm:p-4">
-              <p className="min-w-0 text-fluid-sm font-medium text-foreground">
+            <div className="sk-outline mt-4 flex items-start justify-between gap-3 rounded-md border-primary/25 bg-primary/5 p-3 sm:p-4">
+              <p className="text-fluid-sm min-w-0 font-medium text-foreground">
                 You completed the tutorial. You can keep using this panel with your agent anytime.
               </p>
               <Button type="button" variant="ghost" size="sm" className="shrink-0" onClick={onDismissCompletion}>
@@ -351,14 +351,14 @@ export default function WebMcpStatusPanel({
         </div>
 
         {expanded && !coach && (
-          <div id="agent-feature-details" className="space-y-4 sk-rule-t bg-light-muted px-4 py-4 sm:px-5">
+          <div id="agent-feature-details" className="sk-rule-t space-y-4 bg-light-muted px-4 py-4 sm:px-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <div className="flex items-center gap-2 text-fluid-sm font-semibold">
+                <div className="text-fluid-sm flex items-center gap-2 font-semibold">
                   <MessageSquareText className="h-4 w-4 text-primary" />
                   Try asking, &quot;Via ShrineKeep WebMCP in this browser...&quot;
                 </div>
-                <p className="mt-1 text-fluid-xs text-muted-foreground">
+                <p className="text-fluid-xs mt-1 text-muted-foreground">
                   Suggested changes always wait for your approval.
                 </p>
               </div>
@@ -375,12 +375,12 @@ export default function WebMcpStatusPanel({
             </div>
             <div className={cn("grid items-start gap-2", prompts.length > 1 && "md:grid-cols-2 xl:grid-cols-4")}>
               {prompts.map((prompt) => (
-                <details key={prompt.title} className="group overflow-hidden rounded-md sk-outline bg-card">
+                <details key={prompt.title} className="sk-outline group overflow-hidden rounded-md bg-card">
                   <summary className="flex cursor-pointer list-none items-start gap-2 px-3 py-2.5 marker:content-none">
-                    <span className="min-w-0 flex-1 text-fluid-sm font-medium leading-snug">“{prompt.title}”</span>
+                    <span className="text-fluid-sm min-w-0 flex-1 font-medium leading-snug">“{prompt.title}”</span>
                     <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
                   </summary>
-                  <p className="sk-rule-t px-3 py-2.5 text-fluid-xs leading-relaxed text-muted-foreground">
+                  <p className="sk-rule-t text-fluid-xs px-3 py-2.5 leading-relaxed text-muted-foreground">
                     {prompt.detail}
                   </p>
                 </details>
@@ -431,8 +431,8 @@ export default function WebMcpStatusPanel({
       </Dialog>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="left-auto right-0 top-0 flex h-[100dvh] w-full max-w-md translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-y-0 border-r-0 p-0 data-[state=open]:!slide-in-from-right-full data-[state=open]:!slide-in-from-top-0 data-[state=open]:!zoom-in-100 data-[state=closed]:!slide-out-to-right-full data-[state=closed]:!slide-out-to-top-0 data-[state=closed]:!zoom-out-100 sm:w-[28rem] sm:rounded-none">
-          <DialogHeader className="shrink-0 sk-rule-b px-5 py-5 pr-12 text-left">
+        <DialogContent className="left-auto right-0 top-0 flex h-[100dvh] w-full max-w-md translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-y-0 border-r-0 p-0 data-[state=closed]:!zoom-out-100 data-[state=open]:!zoom-in-100 data-[state=closed]:!slide-out-to-right-full data-[state=closed]:!slide-out-to-top-0 data-[state=open]:!slide-in-from-right-full data-[state=open]:!slide-in-from-top-0 sm:w-[28rem] sm:rounded-none">
+          <DialogHeader className="sk-rule-b shrink-0 px-5 py-5 pr-12 text-left">
             <div className="flex items-start gap-3">
               <span className="rounded-md bg-muted p-2 text-primary">
                 <Bot className="h-4 w-4" />
@@ -446,7 +446,7 @@ export default function WebMcpStatusPanel({
             </div>
             <div
               className={cn(
-                "mt-4 flex items-start gap-2 rounded-lg sk-outline p-3 text-fluid-sm",
+                "sk-outline text-fluid-sm mt-4 flex items-start gap-2 rounded-lg p-3",
                 ready
                   ? "border-primary/25 bg-primary/5"
                   : status === "error"
@@ -481,7 +481,7 @@ export default function WebMcpStatusPanel({
             <TabsContent value="tools" className="min-h-0 flex-1 overflow-y-auto pr-1">
               <div className="space-y-3 py-2">
                 {tools.map((tool) => (
-                  <article key={tool.name} className="rounded-lg sk-outline bg-card p-3.5">
+                  <article key={tool.name} className="sk-outline rounded-lg bg-card p-3.5">
                     <div className="flex items-start gap-3">
                       <span className="mt-0.5 rounded-md bg-muted p-2 text-muted-foreground">
                         {tool.readOnly ? <Eye className="h-4 w-4" /> : <PencilLine className="h-4 w-4" />}
@@ -492,8 +492,8 @@ export default function WebMcpStatusPanel({
                           <ToolStatusDot status={tool.status} />
                         </div>
                         <code className="mt-1 block break-all text-[11px] text-primary">{tool.name}</code>
-                        <p className="mt-2 text-fluid-sm leading-relaxed text-muted-foreground">{tool.description}</p>
-                        <span className="mt-2 inline-flex rounded-full sk-outline px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                        <p className="text-fluid-sm mt-2 leading-relaxed text-muted-foreground">{tool.description}</p>
+                        <span className="sk-outline mt-2 inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                           {tool.readOnly ? "Read only" : "Stages for review"}
                         </span>
                       </div>
@@ -502,22 +502,22 @@ export default function WebMcpStatusPanel({
                 ))}
               </div>
 
-              <details className="group mt-3 rounded-lg sk-outline bg-light-muted">
-                <summary className="flex cursor-pointer list-none items-center gap-2 px-3.5 py-3 text-fluid-sm font-semibold marker:content-none">
+              <details className="sk-outline group mt-3 rounded-lg bg-light-muted">
+                <summary className="text-fluid-sm flex cursor-pointer list-none items-center gap-2 px-3.5 py-3 font-semibold marker:content-none">
                   <MessageSquareText className="h-4 w-4 text-primary" />
                   Try these prompts
                   <ChevronDown className="ml-auto h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />
                 </summary>
-                <div className="space-y-2 sk-rule-t p-3">
+                <div className="sk-rule-t space-y-2 p-3">
                   {prompts.map((prompt) => (
                     <div key={prompt.title} className="rounded-md bg-card p-3">
                       <p className="text-fluid-sm font-medium">“{prompt.title}”</p>
-                      <p className="mt-1 text-fluid-xs leading-relaxed text-muted-foreground">{prompt.detail}</p>
+                      <p className="text-fluid-xs mt-1 leading-relaxed text-muted-foreground">{prompt.detail}</p>
                     </div>
                   ))}
                 </div>
               </details>
-              <p className="px-1 pb-1 pt-3 text-fluid-xs leading-relaxed text-muted-foreground">
+              <p className="text-fluid-xs px-1 pb-1 pt-3 leading-relaxed text-muted-foreground">
                 Tools that write only create a review stage. Your collection does not change until you approve it in
                 ShrineKeep.
               </p>
@@ -529,15 +529,15 @@ export default function WebMcpStatusPanel({
                   <span className="rounded-full bg-muted p-3 text-muted-foreground">
                     <Activity className="h-5 w-5" />
                   </span>
-                  <h3 className="mt-3 text-fluid-sm font-semibold">No agent activity yet</h3>
-                  <p className="mt-1 max-w-xs text-fluid-sm leading-relaxed text-muted-foreground">
+                  <h3 className="text-fluid-sm mt-3 font-semibold">No agent activity yet</h3>
+                  <p className="text-fluid-sm mt-1 max-w-xs leading-relaxed text-muted-foreground">
                     Calls made through ShrineKeep’s WebMCP tools will appear here while this page is open.
                   </p>
                 </div>
               ) : (
                 <div className="space-y-2 py-2">
                   {activity.map((item) => (
-                    <article key={item.id} className="rounded-lg sk-outline bg-card p-3.5">
+                    <article key={item.id} className="sk-outline rounded-lg bg-card p-3.5">
                       <div className="flex items-start gap-3">
                         <span className="mt-0.5 rounded-md bg-muted p-2 text-muted-foreground">
                           <Bot className="h-4 w-4" />
@@ -548,12 +548,12 @@ export default function WebMcpStatusPanel({
                             <ActivityStatus item={item} />
                           </div>
                           <code className="mt-1 block break-all text-[11px] text-primary">{item.toolName}</code>
-                          <p className="mt-2 flex items-center gap-1.5 text-fluid-xs text-muted-foreground">
+                          <p className="text-fluid-xs mt-2 flex items-center gap-1.5 text-muted-foreground">
                             <Clock3 className="h-3.5 w-3.5" />
                             {formatActivityTime(item.startedAt)}
                           </p>
                           {item.error && (
-                            <p className="mt-2 rounded-md bg-destructive/10 px-2.5 py-2 text-fluid-xs text-destructive">
+                            <p className="text-fluid-xs mt-2 rounded-md bg-destructive/10 px-2.5 py-2 text-destructive">
                               {item.error}
                             </p>
                           )}
@@ -564,7 +564,7 @@ export default function WebMcpStatusPanel({
                 </div>
               )}
               {lastInvokedAt && (
-                <p className="px-1 pb-1 pt-3 text-fluid-xs text-muted-foreground">
+                <p className="text-fluid-xs px-1 pb-1 pt-3 text-muted-foreground">
                   Latest activity at {formatActivityTime(lastInvokedAt)}. This session keeps the 30 most recent events.
                 </p>
               )}
@@ -601,7 +601,7 @@ function CoachSteps({ coach }: { coach: NonNullable<Props["coach"]> }) {
   }
 
   return (
-    <div className="mt-4 space-y-3 rounded-md sk-outline bg-light-muted p-3 sm:p-4">
+    <div className="sk-outline mt-4 space-y-3 rounded-md bg-light-muted p-3 sm:p-4">
       <p className="text-fluid-xs font-medium uppercase tracking-wide text-primary">Follow these steps</p>
       {webMcpAvailable ? (
         <>
@@ -635,7 +635,7 @@ function CoachSteps({ coach }: { coach: NonNullable<Props["coach"]> }) {
                   ? "Paste this into your agent, confirm the match in chat, then wait here."
                   : "Paste this into your agent, approve the valuation suggestions, then wait here."}
               </p>
-              <pre className="overflow-x-auto whitespace-pre-wrap rounded-md bg-card p-3 text-fluid-xs leading-relaxed">
+              <pre className="text-fluid-xs overflow-x-auto whitespace-pre-wrap rounded-md bg-card p-3 leading-relaxed">
                 {prompt}
               </pre>
               <Button type="button" className="min-h-11" onClick={() => void copy()}>

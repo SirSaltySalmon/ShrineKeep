@@ -57,7 +57,7 @@ export function SiteLogo({
       */}
       <span
         className={cn(
-          "truncate-line min-w-0 font-heading font-semibold text-fluid-sm hover:underline flex items-center space-x-1 whitespace-nowrap",
+          "truncate-line text-fluid-sm flex min-w-0 items-center space-x-1 whitespace-nowrap font-heading font-semibold hover:underline",
           textClassName
         )}
       >
@@ -68,7 +68,7 @@ export function SiteLogo({
 
   // Match nav links: flex + gap-1 + leading-none; typography on the link (not only the label) for correct line-box alignment.
   const combined = cn(
-    "flex items-center gap-1 min-w-0 whitespace-nowrap leading-none text-foreground",
+    "flex min-w-0 items-center gap-1 whitespace-nowrap leading-none text-foreground",
     textClassName,
     className
   )

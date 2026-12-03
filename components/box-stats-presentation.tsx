@@ -22,7 +22,7 @@ export function BoxStatsPresentation({
   toDate,
 }: BoxStatsPresentationProps) {
   return (
-    <div className="space-y-4 min-w-0">
+    <div className="min-w-0 space-y-4">
       <BoxStatsSummary
         currentValue={stats.currentValue}
         totalAcquisition={stats.totalAcquisition}

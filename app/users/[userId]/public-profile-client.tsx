@@ -45,7 +45,7 @@ export default function PublicProfileClient({
         sandbox={sandbox}
         loginHref={`/auth/login?next=${encodeURIComponent(`/users/${profile.id}`)}`}
       />
-      <main className="container mx-auto px-4 py-8 min-w-0 space-y-6">
+      <main className="container mx-auto min-w-0 space-y-6 px-4 py-8">
         <ProfileHeader
           profile={profile}
           viewer={viewer}

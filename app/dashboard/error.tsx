@@ -23,19 +23,19 @@ export default function DashboardError({ error, retry }: { error: unknown; retry
 
   return (
     <main className="flex min-h-[60vh] items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md min-w-0 overflow-hidden">
-        <CardHeader className="space-y-3 min-w-0">
-          <CardTitle className="text-fluid-2xl font-bold text-center min-w-0">This page could not load</CardTitle>
-          <CardDescription className="text-center min-w-0">
+      <Card className="w-full min-w-0 max-w-md overflow-hidden">
+        <CardHeader className="min-w-0 space-y-3">
+          <CardTitle className="text-fluid-2xl min-w-0 text-center font-bold">This page could not load</CardTitle>
+          <CardDescription className="min-w-0 text-center">
             Something went wrong while loading it. Your saved collection is not affected by this error. Try again in a
             moment.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3 layout-shrink-visible text-center">
+        <CardContent className="layout-shrink-visible space-y-3 text-center">
           <Button className="w-full" onClick={() => retry()}>
             Try again
           </Button>
-          {digest ? <p className="text-fluid-sm text-muted-foreground min-w-0 break-all">Reference: {digest}</p> : null}
+          {digest ? <p className="text-fluid-sm min-w-0 break-all text-muted-foreground">Reference: {digest}</p> : null}
         </CardContent>
       </Card>
     </main>

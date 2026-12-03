@@ -57,13 +57,13 @@ export default function BoxStatsPanel({
   const panelContent = (
     <div
       className={cn(
-        "rounded-lg sk-outline bg-card mb-6 overflow-visible min-w-0",
+        "sk-outline mb-6 min-w-0 overflow-visible rounded-lg bg-card",
         seenLoading && !panelLoading && LOADED_FADE_CLASS
       )}
     >
-      <div className="p-4 layout-shrink-visible">
-        <div className="flex flex-wrap items-center justify-between gap-4 min-w-0">
-          <div className="flex flex-wrap items-center gap-4 sm:gap-6 min-w-0 overflow-x-auto overflow-y-hidden">
+      <div className="layout-shrink-visible p-4">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-4 overflow-x-auto overflow-y-hidden sm:gap-6">
             <BoxStatsSummary
               currentValue={currentValueDisplay}
               totalAcquisition={totalAcquisitionDisplay}
@@ -74,12 +74,12 @@ export default function BoxStatsPanel({
           <Button variant="ghost" size="sm" onClick={() => setExpanded((e) => !e)} className="shrink-0">
             {expanded ? (
               <>
-                <ChevronUp className="h-4 w-4 mr-1" />
+                <ChevronUp className="mr-1 h-4 w-4" />
                 Collapse
               </>
             ) : (
               <>
-                <ChevronDown className="h-4 w-4 mr-1" />
+                <ChevronDown className="mr-1 h-4 w-4" />
                 Expand
               </>
             )}
@@ -88,7 +88,7 @@ export default function BoxStatsPanel({
       </div>
 
       {expanded && (
-        <div className="sk-rule-t bg-light-muted px-4 py-4 space-y-4">
+        <div className="sk-rule-t space-y-4 bg-light-muted px-4 py-4">
           <DateRangeFilter
             fromDate={fromDate}
             toDate={toDate}
@@ -103,10 +103,10 @@ export default function BoxStatsPanel({
           />
           {isRefreshingDisplay && (
             <p
-              className="flex items-center gap-2 text-fluid-xs text-muted-foreground min-h-[1.25rem]"
+              className="text-fluid-xs flex min-h-[1.25rem] items-center gap-2 text-muted-foreground"
               aria-live="polite"
             >
-              <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden />
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden />
               Updating…
             </p>
           )}

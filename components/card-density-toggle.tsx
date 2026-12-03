@@ -36,7 +36,7 @@ export default function CardDensityToggle({ className }: { className?: string })
             className={cn(
               "inline-flex h-7 w-8 items-center justify-center rounded-sm transition-colors",
               FOCUS_RING_CLASS,
-              pressed ? "bg-background text-foreground sk-flat-sm" : "text-muted-foreground hover:text-foreground"
+              pressed ? "sk-flat-sm bg-background text-foreground" : "text-muted-foreground hover:text-foreground"
             )}
           >
             <Icon className="h-4 w-4" aria-hidden />

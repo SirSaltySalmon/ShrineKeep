@@ -8,7 +8,7 @@ import { publicStyleProperties } from "@/lib/sharing/presentation/style"
 export function PublicTheme({ style, children }: { style: PublicStyle | null; children: ReactNode }) {
   const properties = publicStyleProperties(style)
   return (
-    <div className="min-h-screen bg-background min-w-0" style={Object.keys(properties).length ? properties : undefined}>
+    <div className="min-h-screen min-w-0 bg-background" style={Object.keys(properties).length ? properties : undefined}>
       {children}
     </div>
   )

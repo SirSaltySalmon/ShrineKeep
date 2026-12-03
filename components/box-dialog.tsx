@@ -190,7 +190,7 @@ export default function BoxDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto min-w-0">
+      <DialogContent className="max-h-[90vh] min-w-0 max-w-2xl overflow-y-auto">
         <DialogHeader className="min-w-0">
           <DialogTitle>{confirmingDelete ? "Delete Box" : "Edit Box"}</DialogTitle>
           <DialogDescription>
@@ -201,18 +201,18 @@ export default function BoxDialog({
         </DialogHeader>
 
         {confirmingDelete ? (
-          <div className="space-y-4 py-4 layout-shrink-visible">
+          <div className="layout-shrink-visible space-y-4 py-4">
             <div className="space-y-2">
               <button
                 type="button"
                 onClick={() => setDeleteMode("delete-all")}
                 className={cn(
-                  "w-full rounded-md sk-outline-control bg-background p-3 text-left transition-colors hover:bg-accent",
+                  "sk-outline-control w-full rounded-md bg-background p-3 text-left transition-colors hover:bg-accent",
                   deleteMode === "delete-all" && "ring-2 ring-inset ring-primary"
                 )}
               >
                 <div className="text-fluid-sm font-medium">Delete all</div>
-                <p className="text-fluid-xs text-muted-foreground mt-1 break-words">
+                <p className="text-fluid-xs mt-1 break-words text-muted-foreground">
                   Permanently delete this box and all child items, sub-boxes, and their data (value history, photos,
                   etc.).
                 </p>
@@ -221,12 +221,12 @@ export default function BoxDialog({
                 type="button"
                 onClick={() => setDeleteMode("move-up")}
                 className={cn(
-                  "w-full rounded-md sk-outline-control bg-background p-3 text-left transition-colors hover:bg-accent",
+                  "sk-outline-control w-full rounded-md bg-background p-3 text-left transition-colors hover:bg-accent",
                   deleteMode === "move-up" && "ring-2 ring-inset ring-primary"
                 )}
               >
                 <div className="text-fluid-sm font-medium">Move contents up</div>
-                <p className="text-fluid-xs text-muted-foreground mt-1 break-words">
+                <p className="text-fluid-xs mt-1 break-words text-muted-foreground">
                   Move this box&apos;s items and sub-boxes {moveUpCopy}, then delete this box. Anything inside will
                   follow the parent&apos;s sharing settings, which may make it visible to more people.
                 </p>
@@ -247,7 +247,7 @@ export default function BoxDialog({
             )}
           </div>
         ) : (
-          <div className="space-y-4 py-4 layout-shrink-visible">
+          <div className="layout-shrink-visible space-y-4 py-4">
             <div className="min-w-0">
               <Label htmlFor="box-dialog-name">Name *</Label>
               <Input
@@ -267,7 +267,7 @@ export default function BoxDialog({
               />
             </div>
             {ownerSharing?.available && box && (
-              <div className="sk-rule-t pt-4 space-y-4">
+              <div className="sk-rule-t space-y-4 pt-4">
                 <ContainerAudienceFields
                   containerLabel={box.name}
                   value={sharing}
@@ -305,7 +305,7 @@ export default function BoxDialog({
                 onClick={handleDelete}
                 disabled={deleting || deleteMode == null || deleteConfirmName.trim() !== (box?.name ?? "")}
               >
-                <Trash2 className="h-4 w-4 mr-2" />
+                <Trash2 className="mr-2 h-4 w-4" />
                 {deleting ? "Deleting..." : "Confirm delete"}
               </Button>
             </>
@@ -317,7 +317,7 @@ export default function BoxDialog({
                 disabled={saving || deleting}
                 className="mr-auto"
               >
-                <Trash2 className="h-4 w-4 mr-2" />
+                <Trash2 className="mr-2 h-4 w-4" />
                 Delete
               </Button>
               <Button variant="outline" onClick={() => handleOpenChange(false)} disabled={saving || deleting}>

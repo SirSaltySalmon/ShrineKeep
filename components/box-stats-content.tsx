@@ -25,33 +25,33 @@ export function BoxStatsSummary({ currentValue, totalAcquisition, profit, varian
   if (variant === "cards") {
     return (
       <>
-        <div className="grid grid-cols-2 gap-4 min-w-0 overflow-x-auto overflow-y-hidden">
-          <div className="rounded-lg sk-outline p-4 text-center layout-shrink-visible">
-            <div className="text-[clamp(0.65rem,2vw,0.875rem)] font-medium text-muted-foreground mb-1">
+        <div className="grid min-w-0 grid-cols-2 gap-4 overflow-x-auto overflow-y-hidden">
+          <div className="sk-outline layout-shrink-visible rounded-lg p-4 text-center">
+            <div className="mb-1 text-[clamp(0.65rem,2vw,0.875rem)] font-medium text-muted-foreground">
               Current value
             </div>
             <div
-              className="text-nowrap text-[clamp(0.75rem,4vw,1.5rem)] font-bold leading-tight layout-shrink-visible"
+              className="layout-shrink-visible text-nowrap text-[clamp(0.75rem,4vw,1.5rem)] font-bold leading-tight"
               style={{ color: VALUE_COLOR }}
             >
               <Figure amount={currentValue} />
             </div>
           </div>
-          <div className="rounded-lg sk-outline p-4 text-center layout-shrink-visible">
-            <div className="text-[clamp(0.65rem,2vw,0.875rem)] font-medium text-muted-foreground mb-1">
+          <div className="sk-outline layout-shrink-visible rounded-lg p-4 text-center">
+            <div className="mb-1 text-[clamp(0.65rem,2vw,0.875rem)] font-medium text-muted-foreground">
               Acquisition cost
             </div>
             <div
-              className="text-nowrap text-[clamp(0.75rem,4vw,1.5rem)] font-bold leading-tight layout-shrink-visible"
+              className="layout-shrink-visible text-nowrap text-[clamp(0.75rem,4vw,1.5rem)] font-bold leading-tight"
               style={{ color: ACQUISITION_COLOR }}
             >
               <Figure amount={totalAcquisition} />
             </div>
           </div>
         </div>
-        <div className="rounded-lg sk-outline-muted bg-light-muted p-3 text-center layout-shrink-visible">
-          <div className="text-[clamp(0.6rem,1.5vw,0.75rem)] font-medium text-muted-foreground mb-0.5">Profit</div>
-          <div className="text-nowrap text-[clamp(0.7rem,3vw,1.125rem)] font-semibold text-foreground leading-tight layout-shrink-visible">
+        <div className="sk-outline-muted layout-shrink-visible rounded-lg bg-light-muted p-3 text-center">
+          <div className="mb-0.5 text-[clamp(0.6rem,1.5vw,0.75rem)] font-medium text-muted-foreground">Profit</div>
+          <div className="layout-shrink-visible text-nowrap text-[clamp(0.7rem,3vw,1.125rem)] font-semibold leading-tight text-foreground">
             <Figure amount={profit} />
           </div>
         </div>
@@ -60,22 +60,22 @@ export function BoxStatsSummary({ currentValue, totalAcquisition, profit, varian
   }
 
   return (
-    <div className="flex items-center gap-10 min-w-0 overflow-x-auto overflow-y-hidden">
+    <div className="flex min-w-0 items-center gap-10 overflow-x-auto overflow-y-hidden">
       <div className="flex flex-col gap-0.5">
-        <span className="text-xs text-muted-foreground leading-none">Value</span>
+        <span className="text-xs leading-none text-muted-foreground">Value</span>
         <span className="text-base font-bold leading-tight" style={{ color: VALUE_COLOR }}>
           <Figure amount={currentValue} />
         </span>
       </div>
       <div className="flex flex-col gap-0.5">
-        <span className="text-xs text-muted-foreground leading-none">Cost</span>
+        <span className="text-xs leading-none text-muted-foreground">Cost</span>
         <span className="text-base font-bold leading-tight" style={{ color: ACQUISITION_COLOR }}>
           <Figure amount={totalAcquisition} />
         </span>
       </div>
       <div className="flex flex-col gap-0.5">
-        <span className="text-xs text-muted-foreground leading-none">Profit</span>
-        <span className="text-base font-bold text-foreground leading-tight">
+        <span className="text-xs leading-none text-muted-foreground">Profit</span>
+        <span className="text-base font-bold leading-tight text-foreground">
           <Figure amount={profit} />
         </span>
       </div>

@@ -250,8 +250,8 @@ export default function SettingsClient({ initialSettings, initialProfile }: Sett
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 py-8 max-w-4xl">
-        <h1 className="text-fluid-3xl font-bold mb-8">Settings</h1>
+      <div className="container mx-auto max-w-4xl px-4 py-8">
+        <h1 className="text-fluid-3xl mb-8 font-bold">Settings</h1>
 
         <Tabs
           value={activeTab}
@@ -264,25 +264,25 @@ export default function SettingsClient({ initialSettings, initialProfile }: Sett
         >
           <div className="mb-6 min-w-0 overflow-x-auto overflow-y-hidden rounded-md">
             <TabsList className="flex w-max min-w-full shrink-0 justify-center gap-1 overflow-visible">
-              <TabsTrigger value="personal" className="whitespace-nowrap shrink-0">
+              <TabsTrigger value="personal" className="shrink-0 whitespace-nowrap">
                 Personal
               </TabsTrigger>
-              <TabsTrigger value="theme" className="whitespace-nowrap shrink-0">
+              <TabsTrigger value="theme" className="shrink-0 whitespace-nowrap">
                 Theme
               </TabsTrigger>
-              <TabsTrigger value="options" className="whitespace-nowrap shrink-0">
+              <TabsTrigger value="options" className="shrink-0 whitespace-nowrap">
                 Options
               </TabsTrigger>
-              <TabsTrigger value="tags" className="whitespace-nowrap shrink-0">
+              <TabsTrigger value="tags" className="shrink-0 whitespace-nowrap">
                 Tags
               </TabsTrigger>
-              <TabsTrigger value="billing" className="whitespace-nowrap shrink-0">
+              <TabsTrigger value="billing" className="shrink-0 whitespace-nowrap">
                 Billing
               </TabsTrigger>
             </TabsList>
           </div>
 
-          <TabsContent value="personal" className="space-y-6 mt-6 min-w-0">
+          <TabsContent value="personal" className="mt-6 min-w-0 space-y-6">
             <PersonalSettings
               aiWidgetVisible={initialSettings?.ai_widget_visible ?? true}
               displayName={displayName}
@@ -309,19 +309,19 @@ export default function SettingsClient({ initialSettings, initialProfile }: Sett
             />
           </TabsContent>
 
-          <TabsContent value="theme" className="space-y-6 mt-6 min-w-0">
+          <TabsContent value="theme" className="mt-6 min-w-0 space-y-6">
             <div>
-              <h2 className="text-fluid-xl font-semibold mb-2">Theme</h2>
-              <p className="text-fluid-sm text-muted-foreground mb-4">
+              <h2 className="text-fluid-xl mb-2 font-semibold">Theme</h2>
+              <p className="text-fluid-sm mb-4 text-muted-foreground">
                 Customize the appearance of your ShrineKeep interface. Changes are applied immediately for preview.
               </p>
             </div>
 
             <div className="space-y-2">
               <Label>Theme preset</Label>
-              <div className="flex gap-2 items-center">
+              <div className="flex items-center gap-2">
                 <Select value={selectedPreset} onValueChange={(value) => handlePresetChange(value as ThemePreset)}>
-                  <SelectTrigger className="flex-1 min-w-0">
+                  <SelectTrigger className="min-w-0 flex-1">
                     <SelectValue placeholder="Select preset" />
                   </SelectTrigger>
                   <SelectContent>
@@ -333,7 +333,7 @@ export default function SettingsClient({ initialSettings, initialProfile }: Sett
                   </SelectContent>
                 </Select>
                 <Button type="button" variant="outline" onClick={handleImportTheme} className="shrink-0">
-                  <Upload className="h-4 w-4 mr-2" />
+                  <Upload className="mr-2 h-4 w-4" />
                   Import
                 </Button>
                 <Button type="button" variant="outline" onClick={handleExportTheme} className="shrink-0">

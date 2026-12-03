@@ -87,21 +87,21 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 p-4">
-      <Card className="w-full max-w-md min-w-0 overflow-hidden">
-        <CardHeader className="space-y-3 min-w-0">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4 dark:from-gray-900 dark:to-gray-800">
+      <Card className="w-full min-w-0 max-w-md overflow-hidden">
+        <CardHeader className="min-w-0 space-y-3">
           <SiteLogo
             href="/landing"
-            className="justify-center w-full hover:opacity-90"
+            className="w-full justify-center hover:opacity-90"
             iconClassName="h-9 w-9"
             textClassName="text-fluid-xl font-semibold"
           />
-          <CardTitle className="text-fluid-2xl font-bold text-center min-w-0">Create an Account</CardTitle>
-          <CardDescription className="text-center min-w-0">Sign up to start tracking your collections</CardDescription>
+          <CardTitle className="text-fluid-2xl min-w-0 text-center font-bold">Create an Account</CardTitle>
+          <CardDescription className="min-w-0 text-center">Sign up to start tracking your collections</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4 min-w-0 overflow-hidden">
-          <form onSubmit={handleSignup} className="space-y-4 layout-shrink-visible">
-            <div className="space-y-2 min-w-0">
+        <CardContent className="min-w-0 space-y-4 overflow-hidden">
+          <form onSubmit={handleSignup} className="layout-shrink-visible space-y-4">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="name">Name</Label>
               <Input
                 id="name"
@@ -112,7 +112,7 @@ export default function SignupPage() {
                 maxLength={NAME_MAX_LENGTH}
               />
             </div>
-            <div className="space-y-2 min-w-0">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
@@ -123,7 +123,7 @@ export default function SignupPage() {
                 required
               />
             </div>
-            <div className="space-y-2 min-w-0">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="password">Password</Label>
               <Input
                 id="password"
@@ -135,7 +135,7 @@ export default function SignupPage() {
                 maxLength={PASSWORD_MAX_LENGTH}
               />
             </div>
-            <div className="space-y-2 min-w-0">
+            <div className="min-w-0 space-y-2">
               <TurnstileWidget onSuccess={setCaptchaToken} />
             </div>
             {error && <div className="form-error-message">{error}</div>}
@@ -158,7 +158,7 @@ export default function SignupPage() {
             <div className="absolute inset-0 flex items-center">
               <span className="w-full border-t" />
             </div>
-            <div className="relative flex justify-center text-fluid-xs uppercase">
+            <div className="text-fluid-xs relative flex justify-center uppercase">
               <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
             </div>
           </div>
@@ -184,8 +184,8 @@ export default function SignupPage() {
             Google
           </Button>
         </CardContent>
-        <CardFooter className="flex flex-col space-y-2 min-w-0 overflow-hidden">
-          <div className="text-fluid-sm text-center text-muted-foreground min-w-0">
+        <CardFooter className="flex min-w-0 flex-col space-y-2 overflow-hidden">
+          <div className="text-fluid-sm min-w-0 text-center text-muted-foreground">
             Already have an account?{" "}
             <Link href="/auth/login" className="text-primary hover:underline">
               Sign in

@@ -45,7 +45,7 @@ export default function BoxSparkline({
       viewBox={`0 0 ${VIEW_WIDTH} ${height}`}
       preserveAspectRatio="none"
       // The series arrives after the card, into the row kept for it: fade it in, it cannot shift anything.
-      className={cn("block w-full overflow-visible sk-fade-in", className)}
+      className={cn("sk-fade-in block w-full overflow-visible", className)}
       style={{ height }}
       fill="none"
       {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}

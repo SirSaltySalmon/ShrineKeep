@@ -67,7 +67,7 @@ export function ScrollReveal({
       className={cn(
         "transition-[opacity,transform] duration-700 ease-out will-change-transform",
         "motion-reduce:transition-opacity",
-        revealed ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6 motion-reduce:translate-y-0",
+        revealed ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0 motion-reduce:translate-y-0",
         className
       )}
       style={{ transitionDelay: `${delayMs}ms` }}

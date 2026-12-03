@@ -73,7 +73,7 @@ function Sources({ sources }: { sources: Array<{ url: string }> }) {
           href={source.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 rounded-md sk-outline px-2 py-1 text-fluid-xs text-primary hover:bg-accent"
+          className="sk-outline text-fluid-xs inline-flex items-center gap-1 rounded-md px-2 py-1 text-primary hover:bg-accent"
         >
           Evidence {index + 1} <ExternalLink className="h-3 w-3" />
         </a>
@@ -245,7 +245,7 @@ export default function AgentSuggestionReviewDialog({
         </DialogHeader>
         {batch && (
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
-            <div className="rounded-lg sk-outline bg-light-muted p-3 text-fluid-sm">
+            <div className="sk-outline text-fluid-sm rounded-lg bg-light-muted p-3">
               {batch.kind === "create_items" ? (
                 <div className="space-y-1">
                   <p>
@@ -278,7 +278,7 @@ export default function AgentSuggestionReviewDialog({
               )}
             </div>
             {batch.kind === "create_items" && (
-              <label className="flex items-start gap-3 rounded-lg sk-outline bg-light-muted p-3 text-fluid-sm">
+              <label className="sk-outline text-fluid-sm flex items-start gap-3 rounded-lg bg-light-muted p-3">
                 <Check
                   checked={useFirstImageAsThumbnail}
                   onChange={setImageSearchOverride}
@@ -287,11 +287,11 @@ export default function AgentSuggestionReviewDialog({
                 <span>
                   <span className="font-medium">Use first image found based on item title to set as thumbnail</span>
                   {largeImageSearchBatch && (
-                    <span className="ml-1.5 text-fluid-xs font-normal text-muted-foreground">
+                    <span className="text-fluid-xs ml-1.5 font-normal text-muted-foreground">
                       Off by default for 30 or more images.
                     </span>
                   )}
-                  <span className="mt-0.5 block text-fluid-xs text-muted-foreground">
+                  <span className="text-fluid-xs mt-0.5 block text-muted-foreground">
                     ShrineKeep will search for each selected item when you approve this stage.
                   </span>
                 </span>
@@ -320,7 +320,7 @@ export default function AgentSuggestionReviewDialog({
 
             {batch.kind === "item_edits" &&
               itemDrafts.map((entry, index) => (
-                <div key={entry.key} className="space-y-3 rounded-lg sk-outline p-4">
+                <div key={entry.key} className="sk-outline space-y-3 rounded-lg p-4">
                   <div className="flex items-start gap-3">
                     <Check
                       checked={selected.has(entry.key)}
@@ -329,7 +329,7 @@ export default function AgentSuggestionReviewDialog({
                     />
                     <div className="min-w-0 flex-1">
                       <h3 className="font-medium">{entry.proposedName ?? entry.itemName}</h3>
-                      {entry.rationale && <p className="mt-1 text-fluid-sm text-muted-foreground">{entry.rationale}</p>}
+                      {entry.rationale && <p className="text-fluid-sm mt-1 text-muted-foreground">{entry.rationale}</p>}
                     </div>
                   </div>
                   {(entry.proposedName !== undefined || entry.proposedDescription !== undefined) && (
@@ -337,7 +337,7 @@ export default function AgentSuggestionReviewDialog({
                       {entry.proposedName !== undefined && (
                         <div>
                           <Label>Name</Label>
-                          <p className="mb-1 text-fluid-xs text-muted-foreground">Before: {entry.itemName}</p>
+                          <p className="text-fluid-xs mb-1 text-muted-foreground">Before: {entry.itemName}</p>
                           <Input
                             value={entry.proposedName}
                             maxLength={200}
@@ -354,7 +354,7 @@ export default function AgentSuggestionReviewDialog({
                       {entry.proposedDescription !== undefined && (
                         <div className={entry.proposedName === undefined ? "sm:col-span-2" : undefined}>
                           <Label>Description</Label>
-                          <p className="mb-1 text-fluid-xs text-muted-foreground">
+                          <p className="text-fluid-xs mb-1 text-muted-foreground">
                             Before: {entry.beforeDescription || "Not set"}
                           </p>
                           <Textarea
@@ -376,7 +376,7 @@ export default function AgentSuggestionReviewDialog({
                     {entry.proposedCurrentValue !== undefined && (
                       <div>
                         <Label>Current value</Label>
-                        <p className="mb-1 text-fluid-xs text-muted-foreground">
+                        <p className="text-fluid-xs mb-1 text-muted-foreground">
                           Before:{" "}
                           {entry.beforeCurrentValue == null ? "Not set" : formatCurrency(entry.beforeCurrentValue)}
                         </p>
@@ -398,7 +398,7 @@ export default function AgentSuggestionReviewDialog({
                     {entry.proposedAcquisitionPrice !== undefined && (
                       <div>
                         <Label>Acquisition estimate</Label>
-                        <p className="mb-1 text-fluid-xs text-muted-foreground">
+                        <p className="text-fluid-xs mb-1 text-muted-foreground">
                           Before:{" "}
                           {entry.beforeAcquisitionPrice == null
                             ? "Not set"
@@ -428,7 +428,7 @@ export default function AgentSuggestionReviewDialog({
 
             {batch.kind === "create_items" &&
               createDrafts.map((entry, index) => (
-                <div key={entry.key} className="space-y-3 rounded-lg sk-outline p-4">
+                <div key={entry.key} className="sk-outline space-y-3 rounded-lg p-4">
                   <div className="flex items-start gap-3">
                     <Check
                       checked={selected.has(entry.key)}
@@ -446,7 +446,7 @@ export default function AgentSuggestionReviewDialog({
                         }
                       />
                       {entry.existingMatch && (
-                        <p className="mt-1 text-fluid-xs font-medium text-amber-700 dark:text-amber-300">
+                        <p className="text-fluid-xs mt-1 font-medium text-amber-700 dark:text-amber-300">
                           A matching {entry.existingMatch} item exists. Unselected by default.
                         </p>
                       )}
@@ -561,13 +561,13 @@ export default function AgentSuggestionReviewDialog({
                           )
                         }
                       />
-                      <p className="mt-1 text-fluid-xs text-muted-foreground">
+                      <p className="text-fluid-xs mt-1 text-muted-foreground">
                         Saved with this item for future research. Edit or clear before approving.
                       </p>
                     </div>
                   )}
                   {(entry.rationale || entry.sources.length > 0) && (
-                    <div className="space-y-2 pl-7 text-fluid-sm text-muted-foreground">
+                    <div className="text-fluid-sm space-y-2 pl-7 text-muted-foreground">
                       {entry.rationale && <p>{entry.rationale}</p>}
                       <Sources sources={entry.sources} />
                     </div>
@@ -577,7 +577,7 @@ export default function AgentSuggestionReviewDialog({
 
             {batch.kind === "wishlist_price_edits" &&
               wishlistDrafts.map((entry, index) => (
-                <div key={entry.key} className="space-y-3 rounded-lg sk-outline p-4">
+                <div key={entry.key} className="sk-outline space-y-3 rounded-lg p-4">
                   <div className="flex items-start gap-3">
                     <Check
                       checked={selected.has(entry.key)}
@@ -587,7 +587,7 @@ export default function AgentSuggestionReviewDialog({
                     <div className="min-w-0 flex-1">
                       <h3 className="font-medium">{entry.proposedName ?? entry.itemName}</h3>
                       <p className="text-fluid-xs text-muted-foreground">Collection: {entry.boxName}</p>
-                      {entry.rationale && <p className="mt-1 text-fluid-sm text-muted-foreground">{entry.rationale}</p>}
+                      {entry.rationale && <p className="text-fluid-sm mt-1 text-muted-foreground">{entry.rationale}</p>}
                     </div>
                   </div>
                   {(entry.proposedName !== undefined || entry.proposedDescription !== undefined) && (
@@ -595,7 +595,7 @@ export default function AgentSuggestionReviewDialog({
                       {entry.proposedName !== undefined && (
                         <div>
                           <Label>Name</Label>
-                          <p className="mb-1 text-fluid-xs text-muted-foreground">Before: {entry.itemName}</p>
+                          <p className="text-fluid-xs mb-1 text-muted-foreground">Before: {entry.itemName}</p>
                           <Input
                             value={entry.proposedName}
                             maxLength={200}
@@ -612,7 +612,7 @@ export default function AgentSuggestionReviewDialog({
                       {entry.proposedDescription !== undefined && (
                         <div className={entry.proposedName === undefined ? "sm:col-span-2" : undefined}>
                           <Label>Description</Label>
-                          <p className="mb-1 text-fluid-xs text-muted-foreground">
+                          <p className="text-fluid-xs mb-1 text-muted-foreground">
                             Before: {entry.beforeDescription || "Not set"}
                           </p>
                           <Textarea
@@ -634,7 +634,7 @@ export default function AgentSuggestionReviewDialog({
                     {entry.proposedCurrentValue !== undefined && (
                       <div>
                         <Label>Valuation</Label>
-                        <p className="mb-1 text-fluid-xs text-muted-foreground">
+                        <p className="text-fluid-xs mb-1 text-muted-foreground">
                           Before:{" "}
                           {entry.beforeCurrentValue == null ? "Not set" : formatCurrency(entry.beforeCurrentValue)}
                         </p>
@@ -656,7 +656,7 @@ export default function AgentSuggestionReviewDialog({
                     {entry.proposedExpectedPrice !== undefined && (
                       <div>
                         <Label>Expected price</Label>
-                        <p className="mb-1 text-fluid-xs text-muted-foreground">
+                        <p className="text-fluid-xs mb-1 text-muted-foreground">
                           Before:{" "}
                           {entry.beforeExpectedPrice == null ? "Not set" : formatCurrency(entry.beforeExpectedPrice)}
                         </p>
@@ -686,7 +686,7 @@ export default function AgentSuggestionReviewDialog({
         {error && (
           <div
             role="alert"
-            className="rounded-md sk-outline border-destructive/40 bg-destructive/10 p-3 text-fluid-sm text-destructive"
+            className="sk-outline text-fluid-sm rounded-md border-destructive/40 bg-destructive/10 p-3 text-destructive"
           >
             {error}
           </div>

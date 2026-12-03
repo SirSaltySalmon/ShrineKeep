@@ -14,8 +14,8 @@ export const dynamic = "force-dynamic"
 export default async function ModerationPage() {
   if (!moderatorsConfigured()) {
     return (
-      <div className="bg-background flex min-h-screen flex-col items-center justify-center gap-4 p-6">
-        <p className="text-muted-foreground text-sm">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background p-6">
+        <p className="text-sm text-muted-foreground">
           Moderation is not configured. Set <code className="text-foreground">MODERATOR_EMAILS</code> on the server.
         </p>
       </div>
@@ -29,11 +29,11 @@ export default async function ModerationPage() {
 
   if (!user || !isAllowedModeratorEmail(user.email)) {
     return (
-      <div className="bg-background flex min-h-screen flex-col items-center justify-center gap-4 p-6">
-        <p className="text-muted-foreground text-sm">Unauthorized.</p>
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background p-6">
+        <p className="text-sm text-muted-foreground">Unauthorized.</p>
         <Link
           href="/auth/login?next=/moderation"
-          className="text-primary text-sm underline underline-offset-4 hover:no-underline"
+          className="text-sm text-primary underline underline-offset-4 hover:no-underline"
         >
           Sign in
         </Link>

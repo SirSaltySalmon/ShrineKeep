@@ -51,19 +51,19 @@ export default function MarkAcquiredDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px] min-w-0">
+      <DialogContent className="min-w-0 sm:max-w-[425px]">
         <DialogHeader className="min-w-0">
           <DialogTitle>Mark as Acquired</DialogTitle>
           <DialogDescription>
             {item ? `Enter acquisition details for "${item.name}". The item will move out of your wishlist.` : ""}
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4 py-4 layout-shrink-visible">
-          <div className="grid gap-2 min-w-0">
+        <div className="layout-shrink-visible grid gap-4 py-4">
+          <div className="grid min-w-0 gap-2">
             <Label>Acquisition date</Label>
             <Input type="date" value={acquisitionDate} onChange={(e) => setAcquisitionDate(e.target.value)} />
           </div>
-          <div className="grid gap-2 min-w-0">
+          <div className="grid min-w-0 gap-2">
             <Label>Acquisition price</Label>
             <Input
               type="number"

@@ -308,23 +308,23 @@ export default function SearchResultsClient({
   )
 
   return (
-    <main className="container mx-auto px-4 py-8 layout-shrink-visible">
+    <main className="layout-shrink-visible container mx-auto px-4 py-8">
       <Link
         href="/dashboard"
-        className="inline-flex items-center text-fluid-sm text-muted-foreground hover:text-foreground mb-6 min-w-0"
+        className="text-fluid-sm mb-6 inline-flex min-w-0 items-center text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4 mr-1 shrink-0" />
+        <ArrowLeft className="mr-1 h-4 w-4 shrink-0" />
         Back to Collections
       </Link>
-      <div className="flex flex-wrap items-center gap-4 mb-4 min-w-0">
-        <h1 className="text-fluid-2xl font-semibold truncate min-w-0">{q?.trim() ? `Search: "${q}"` : "Search"}</h1>
+      <div className="mb-4 flex min-w-0 flex-wrap items-center gap-4">
+        <h1 className="text-fluid-2xl min-w-0 truncate font-semibold">{q?.trim() ? `Search: "${q}"` : "Search"}</h1>
         <Button variant="outline" size="sm" onClick={() => setShowFilters((v) => !v)}>
-          <Filter className="h-4 w-4 mr-1" />
+          <Filter className="mr-1 h-4 w-4" />
           Filters {hasAnyFilter ? `(${filterCount})` : ""}
         </Button>
         {hasAnyFilter && (
           <Button variant="ghost" size="sm" onClick={clearFilters}>
-            <X className="h-4 w-4 mr-1" />
+            <X className="mr-1 h-4 w-4" />
             Clear filters
           </Button>
         )}
@@ -342,7 +342,7 @@ export default function SearchResultsClient({
         />
       )}
 
-      <p className="text-fluid-sm text-muted-foreground mb-4 min-w-0">
+      <p className="text-fluid-sm mb-4 min-w-0 text-muted-foreground">
         {loading
           ? "Loading..."
           : items.length === 0
@@ -362,9 +362,9 @@ export default function SearchResultsClient({
               color="hsl(var(--muted))"
               darkColor="hsl(var(--muted))"
               fallback={
-                <div className="rounded-lg sk-outline bg-card overflow-hidden animate-pulse">
+                <div className="sk-outline animate-pulse overflow-hidden rounded-lg bg-card">
                   <div className={cn("bg-muted", density === "compact" ? "h-24" : "h-48")} />
-                  <div className="p-4 space-y-3">
+                  <div className="space-y-3 p-4">
                     <div className="h-5 w-2/3 rounded-md bg-muted" />
                     <div className="h-4 w-5/6 rounded-md bg-muted" />
                     <div className="h-4 w-1/2 rounded-md bg-muted" />
@@ -392,7 +392,7 @@ export default function SearchResultsClient({
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="text-center py-12 text-fluid-sm text-muted-foreground min-w-0">No items match your search.</div>
+        <div className="text-fluid-sm min-w-0 py-12 text-center text-muted-foreground">No items match your search.</div>
       ) : (
         <>
           <div className={gridClass}>
@@ -410,7 +410,7 @@ export default function SearchResultsClient({
           </div>
           {totalPages > 1 && (
             <nav
-              className="flex flex-wrap items-center justify-center gap-3 py-4 sk-rule-t min-w-0"
+              className="sk-rule-t flex min-w-0 flex-wrap items-center justify-center gap-3 py-4"
               aria-label="Pagination"
             >
               <Button
@@ -421,10 +421,10 @@ export default function SearchResultsClient({
                 disabled={currentPage <= 1}
                 className="shrink-0"
               >
-                <ChevronLeft className="h-4 w-4 mr-1" />
+                <ChevronLeft className="mr-1 h-4 w-4" />
                 Previous
               </Button>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex shrink-0 items-center gap-2">
                 <span className="text-fluid-sm text-muted-foreground">Page</span>
                 <Input
                   type="number"
@@ -444,7 +444,7 @@ export default function SearchResultsClient({
                       setPageInputValue("")
                     }
                   }}
-                  className="w-14 text-center text-fluid-sm"
+                  className="text-fluid-sm w-14 text-center"
                   aria-label="Page number"
                 />
                 <span className="text-fluid-sm text-muted-foreground">of {totalPages}</span>
@@ -458,7 +458,7 @@ export default function SearchResultsClient({
                 className="shrink-0"
               >
                 Next
-                <ChevronRight className="h-4 w-4 ml-1" />
+                <ChevronRight className="ml-1 h-4 w-4" />
               </Button>
             </nav>
           )}

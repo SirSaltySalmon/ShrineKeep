@@ -103,13 +103,13 @@ export default function LandingPage() {
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-5">
             <a
               href="#demo"
-              className="hidden text-fluid-base text-muted-foreground transition-colors hover:text-foreground md:block"
+              className="text-fluid-base hidden text-muted-foreground transition-colors hover:text-foreground md:block"
             >
               Demo
             </a>
             <a
               href="#blind-box"
-              className="hidden text-fluid-base text-muted-foreground transition-colors hover:text-foreground md:block"
+              className="text-fluid-base hidden text-muted-foreground transition-colors hover:text-foreground md:block"
             >
               Game
             </a>
@@ -148,7 +148,7 @@ export default function LandingPage() {
             the trimmed padding, the gap and the pitch row. Below lg the fold is lost anyway past a
             48rem floor; from lg the floor is 32rem, for very short windows.
           */}
-          <div className="container mx-auto px-4 pb-12 pt-24 sm:pb-16 sm:pt-28 lg:pb-8 lg:pt-[5.5rem] [--sk-hero-poster:max(48rem,calc((100svh_-_19.5rem)_*_1.89))] lg:[--sk-hero-poster:max(32rem,calc((100svh_-_20.5rem)_*_1.887))]">
+          <div className="container mx-auto px-4 pb-12 pt-24 [--sk-hero-poster:max(48rem,calc((100svh_-_19.5rem)_*_1.89))] sm:pb-16 sm:pt-28 lg:pb-8 lg:pt-[5.5rem] lg:[--sk-hero-poster:max(32rem,calc((100svh_-_20.5rem)_*_1.887))]">
             {/* The hero fades up on load as the sections below do on scroll; the pitch follows. */}
             <div className="sk-landing-rise mx-auto w-full max-w-[var(--sk-hero-poster)]">
               <HeroMotto freeItemCap={FREE_TIER_CAP} />
@@ -164,7 +164,7 @@ export default function LandingPage() {
               style={{ "--sk-rise-delay": "120ms" } as React.CSSProperties}
             >
               <div className="mt-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-6 sm:mt-10 lg:mt-8">
-                <p className="max-w-xl flex-1 basis-[24rem] text-fluid-lg text-foreground sm:text-fluid-xl">
+                <p className="text-fluid-lg sm:text-fluid-xl max-w-xl flex-1 basis-[24rem] text-foreground">
                   ShrineKeep is THE collection manager for people who drop big money into their hobby. Powerful file
                   system-inspired organization, finances, shareables, and agentic assistance. All in your favorite
                   color.
@@ -236,7 +236,7 @@ export default function LandingPage() {
                 <span style={{ fontFamily: FONT.roboto, fontWeight: 700 }}> a </span>
                 <span style={{ fontFamily: FONT.bebas, fontSize: "1.2em", letterSpacing: "0.01em" }}>SCREENSHOT.</span>
               </h2>
-              <p className="mt-4 max-w-2xl text-fluid-lg text-muted-foreground">
+              <p className="text-fluid-lg mt-4 max-w-2xl text-muted-foreground">
                 Interact freely and watch your money move. Available in Comic Sans!
               </p>
             </ScrollReveal>
@@ -279,7 +279,7 @@ export default function LandingPage() {
                     <h3 className="mt-4 text-2xl leading-tight text-foreground sm:text-3xl">
                       <span style={feature.font}>{feature.title}</span>
                     </h3>
-                    <p className="mt-2 text-fluid-base text-muted-foreground">{feature.body}</p>
+                    <p className="text-fluid-base mt-2 text-muted-foreground">{feature.body}</p>
                   </li>
                 ))}
               </ol>
@@ -303,7 +303,7 @@ export default function LandingPage() {
                 </span>
                 <span style={{ fontFamily: FONT.playfairItalic, fontStyle: "italic", fontWeight: 900 }}>pull...</span>
               </h2>
-              <p className="mt-4 max-w-2xl text-fluid-lg text-foreground/80">
+              <p className="text-fluid-lg mt-4 max-w-2xl text-foreground/80">
                 We love gambling. Complete the set before your wallet runs dry!
               </p>
             </ScrollReveal>
@@ -324,7 +324,7 @@ export default function LandingPage() {
                   get ORGANIZED{" "}
                 </span>
               </h2>
-              <p className="mt-5 max-w-xl text-fluid-lg text-background/75">
+              <p className="text-fluid-lg mt-5 max-w-xl text-background/75">
                 Rather not spend time making an account yet? Open the sandbox and poke around, no sign up required.
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
@@ -413,7 +413,7 @@ export default function LandingPage() {
                   <span style={{ fontFamily: FONT.bebas, fontSize: "1.2em", letterSpacing: "0.01em" }}>A DUDE</span>
                 </h2>
               </div>
-              <dl className="space-y-2 text-fluid-base text-foreground" style={{ fontFamily: FONT.mono }}>
+              <dl className="text-fluid-base space-y-2 text-foreground" style={{ fontFamily: FONT.mono }}>
                 <div className="flex flex-wrap gap-x-3 border-b border-border pb-2">
                   <dt className="w-20 text-muted-foreground">Who</dt>
                   <dd>Binh-Khang Nguyen</dd>
@@ -454,7 +454,7 @@ export default function LandingPage() {
       </main>
 
       <footer className="border-t-2 border-foreground bg-background">
-        <div className="container mx-auto flex flex-col gap-3 px-4 py-6 text-fluid-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        <div className="text-fluid-sm container mx-auto flex flex-col gap-3 px-4 py-6 text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} ShrineKeep</p>
           <a href="#top" className="hidden items-center gap-1 hover:text-foreground sm:flex">
             <ArrowUp className="h-3.5 w-3.5" aria-hidden />

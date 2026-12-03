@@ -40,7 +40,7 @@ export default function AgentStagingInbox({
         onMouseDown={(event) => event.stopPropagation()}
         onClick={() => onExpandedChange(true)}
         aria-label={`Open agent staging, ${batches.length} stages`}
-        className="fixed left-6 z-30 flex h-12 w-12 items-center justify-center rounded-2xl sk-outline bg-primary text-primary-foreground opacity-90 backdrop-blur sk-raised-lg transition-all duration-200 hover:scale-105 hover:opacity-100 sk-raised-hover-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="sk-outline sk-raised-lg sk-raised-hover-xl fixed left-6 z-30 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground opacity-90 backdrop-blur transition-all duration-200 hover:scale-105 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         style={{ bottom }}
       >
         <Layers3 className="h-5 w-5" />
@@ -53,11 +53,11 @@ export default function AgentStagingInbox({
   return (
     <section
       onMouseDown={(event) => event.stopPropagation()}
-      className="fixed left-6 z-30 w-[min(22rem,calc(100vw-3rem))] overflow-hidden rounded-lg sk-outline bg-card text-card-foreground sk-raised-lg"
+      className="sk-outline sk-raised-lg fixed left-6 z-30 w-[min(22rem,calc(100vw-3rem))] overflow-hidden rounded-lg bg-card text-card-foreground"
       style={{ bottom }}
       aria-label="Agent staging inbox"
     >
-      <header className="flex items-center gap-3 sk-rule-b px-4 py-3">
+      <header className="sk-rule-b flex items-center gap-3 px-4 py-3">
         <div className="rounded-md bg-primary/10 p-2 text-primary">
           <Bot className="h-4 w-4" />
         </div>
@@ -80,10 +80,10 @@ export default function AgentStagingInbox({
       </header>
       <div className="max-h-[22rem] space-y-2 overflow-y-auto p-3">
         {batches.map((batch) => (
-          <article key={batch.id} className="rounded-md sk-outline bg-background p-3">
+          <article key={batch.id} className="sk-outline rounded-md bg-background p-3">
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-fluid-sm font-medium">{batch.title}</p>
+                <p className="text-fluid-sm truncate font-medium">{batch.title}</p>
                 <p className="text-fluid-xs text-muted-foreground">
                   {kindLabel(batch)} · {batch.entries.length} {batch.entries.length === 1 ? "item" : "items"}
                 </p>

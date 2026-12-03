@@ -9,7 +9,7 @@ const previewBox = BOX_SKELETON_FIXTURES[0]!
 
 export default function BoneyardPreviewBoxStatsDialogPage() {
   return (
-    <main className="container mx-auto px-4 py-8 space-y-8">
+    <main className="container mx-auto space-y-8 px-4 py-8">
       <h1 className="text-2xl font-semibold">Boneyard Preview — Box stats dialog</h1>
       <p className="text-sm text-muted-foreground">
         Dialog stays open with local demo stats so the boneyard crawler can capture{" "}

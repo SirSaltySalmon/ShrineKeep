@@ -63,7 +63,7 @@ export default function ItemCard({
     <Card className={itemMinHeightClass}>
       <div
         className={cn(
-          "relative w-full rounded-t-lg overflow-hidden",
+          "relative w-full overflow-hidden rounded-t-lg",
           compact ? "h-24" : "h-48",
           !placeholderTint && "bg-muted"
         )}
@@ -72,7 +72,7 @@ export default function ItemCard({
         {thumbnailSource ? (
           <ThumbnailImage src={thumbnailSource} alt={item.name} className="object-cover" />
         ) : (
-          <div className="flex items-center justify-center h-full">
+          <div className="flex h-full items-center justify-center">
             <ImageIcon
               className={cn(compact ? "h-8 w-8" : "h-12 w-12", !placeholderTint && "text-muted-foreground")}
               style={placeholderTint ? { color: placeholderTint.color } : undefined}
@@ -106,10 +106,10 @@ export default function ItemCard({
             />
           )}
           {isCollection && item.acquisitionDate && (
-            <div className="text-muted-foreground text-fluid-xs truncate">{formatDate(item.acquisitionDate)}</div>
+            <div className="text-fluid-xs truncate text-muted-foreground">{formatDate(item.acquisitionDate)}</div>
           )}
           {!isCollection && item.visibleTargetName && (
-            <div className="text-muted-foreground text-fluid-xs truncate">For {item.visibleTargetName}</div>
+            <div className="text-fluid-xs truncate text-muted-foreground">For {item.visibleTargetName}</div>
           )}
         </div>
         {showTags && (
@@ -117,7 +117,7 @@ export default function ItemCard({
             {item.tags.map((tag) => (
               <span
                 key={tag.id}
-                className="rounded-md px-1.5 py-0.5 text-fluid-xs font-medium"
+                className="text-fluid-xs rounded-md px-1.5 py-0.5 font-medium"
                 style={getTagChipStyle(tag.color ?? "blue")}
               >
                 {tag.name}
@@ -128,7 +128,7 @@ export default function ItemCard({
         {showAcquire && (
           <Button
             size="sm"
-            className={compact ? "w-full mt-2 h-8 px-2" : "w-full mt-3"}
+            className={compact ? "mt-2 h-8 w-full px-2" : "mt-3 w-full"}
             // The compact label is the short form; keep the full one as the accessible name.
             aria-label={compact ? "Mark as Acquired" : undefined}
             title={compact ? "Mark as Acquired" : undefined}
@@ -139,12 +139,12 @@ export default function ItemCard({
           >
             {compact ? (
               <>
-                <Check className="h-4 w-4 mr-1.5 shrink-0" />
+                <Check className="mr-1.5 h-4 w-4 shrink-0" />
                 <span className="truncate">Acquired</span>
               </>
             ) : (
               <>
-                <Check className="h-4 w-4 mr-2" />
+                <Check className="mr-2 h-4 w-4" />
                 Mark as Acquired
               </>
             )}

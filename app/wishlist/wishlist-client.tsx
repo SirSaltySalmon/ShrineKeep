@@ -212,9 +212,9 @@ export default function WishlistClient({
   }
 
   return (
-    <div className="min-h-screen bg-background min-w-0 overflow-hidden">
+    <div className="min-h-screen min-w-0 overflow-hidden bg-background">
       <main
-        className="container mx-auto px-4 py-8 min-w-0 overflow-hidden layout-shrink-visible"
+        className="layout-shrink-visible container mx-auto min-w-0 overflow-hidden px-4 py-8"
         onMouseDown={previewing ? undefined : handleGridMouseDown}
       >
         <h1 className="sr-only">Wishlist</h1>
@@ -326,8 +326,8 @@ export default function WishlistClient({
         )}
 
         {!loading && (
-          <div className="mt-8 w-full flex justify-center">
-            <div className="mt-8 w-full max-w-2xl mx-auto">
+          <div className="mt-8 flex w-full justify-center">
+            <div className="mx-auto mt-8 w-full max-w-2xl">
               <WishlistSharingPanel
                 layout="card"
                 wishlistLinkEnabled={wishlistLinkEnabled}

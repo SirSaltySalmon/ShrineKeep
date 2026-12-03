@@ -37,8 +37,8 @@ export function ContainerAudienceFields({
   const draft = { ...value, wishlistEdited: true, applyToDescendants: true }
 
   return (
-    <div className="space-y-4 min-w-0">
-      <p className="text-fluid-xs text-muted-foreground break-words">
+    <div className="min-w-0 space-y-4">
+      <p className="text-fluid-xs break-words text-muted-foreground">
         {containerLabel
           ? `Collection and wishlist visibility for ${containerLabel} are independent.`
           : "Collection and wishlist visibility are independent."}{" "}
@@ -81,7 +81,7 @@ export function ContainerAudienceFields({
       />
 
       <div className="flex items-center justify-between gap-4">
-        <div className="space-y-0.5 min-w-0">
+        <div className="min-w-0 space-y-0.5">
           <Label htmlFor={`${idPrefix}-share-financials`}>Share collection finances</Label>
           <p className="text-fluid-xs text-muted-foreground">
             Show acquisition cost and current value for collection items in this container. Totals can still include
@@ -122,7 +122,7 @@ function AudienceSelect({
   onValueChange: (audience: Audience) => void
 }) {
   return (
-    <div className="space-y-2 min-w-0">
+    <div className="min-w-0 space-y-2">
       <Label htmlFor={id}>{label}</Label>
       <Select value={value} disabled={disabled} onValueChange={(next) => onValueChange(next as Audience)}>
         <SelectTrigger id={id} className="w-full min-w-0">
@@ -136,7 +136,7 @@ function AudienceSelect({
           ))}
         </SelectContent>
       </Select>
-      <p className="text-fluid-xs text-muted-foreground break-words">{hint}</p>
+      <p className="text-fluid-xs break-words text-muted-foreground">{hint}</p>
     </div>
   )
 }

@@ -87,7 +87,7 @@ export function HeroMotto({ freeItemCap }: { freeItemCap: number }) {
               <span className="w-0 shrink-0" style={{ height: `${baseline}cqw`, marginRight: `-${WORD_GAP}cqw` }} />
               {line === 1 && (
                 <span
-                  className="mr-auto hidden self-center text-[2.1cqw] italic leading-none text-muted-foreground sm:block -rotate-6"
+                  className="mr-auto hidden -rotate-6 self-center text-[2.1cqw] italic leading-none text-muted-foreground sm:block"
                   style={{ fontFamily: LANDING_FONT.sourceItalic }}
                 >
                   (finally)
@@ -204,7 +204,7 @@ export function HeroMotto({ freeItemCap }: { freeItemCap: number }) {
         </div>
 
         <div
-          className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-fluid-xs uppercase tracking-wider text-muted-foreground"
+          className="text-fluid-xs mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 uppercase tracking-wider text-muted-foreground"
           style={{ fontFamily: LANDING_FONT.mono }}
         >
           <p>
@@ -217,7 +217,7 @@ export function HeroMotto({ freeItemCap }: { freeItemCap: number }) {
             <button
               type="button"
               onClick={() => setFontIds((current) => pickFonts(current))}
-              className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground bg-background px-2.5 py-1 font-semibold uppercase tracking-wider text-foreground transition-transform motion-safe:hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground bg-background px-2.5 py-1 font-semibold uppercase tracking-wider text-foreground transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-safe:hover:-translate-y-0.5"
             >
               <Shuffle className="h-3.5 w-3.5" aria-hidden />
               Shuffle fonts
@@ -225,7 +225,7 @@ export function HeroMotto({ freeItemCap }: { freeItemCap: number }) {
             <button
               type="button"
               onClick={() => setMode(messy ? "tidy" : "messy")}
-              className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground bg-foreground px-2.5 py-1 font-semibold uppercase tracking-wider text-background transition-transform motion-safe:hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground bg-foreground px-2.5 py-1 font-semibold uppercase tracking-wider text-background transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-safe:hover:-translate-y-0.5"
             >
               {messy ? <Sparkles className="h-3.5 w-3.5" aria-hidden /> : <Wind className="h-3.5 w-3.5" aria-hidden />}
               {messy ? "Organize it" : "Mess it up"}

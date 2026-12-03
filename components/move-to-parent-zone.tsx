@@ -37,11 +37,11 @@ export default function MoveToParentZone({ isRoot, parentBoxName }: MoveToParent
   return (
     <div
       ref={setNodeRef}
-      className={`flex items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-3 text-fluid-sm transition-colors layout-shrink-visible ${stateClass}`}
+      className={`text-fluid-sm layout-shrink-visible flex items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-3 transition-colors ${stateClass}`}
     >
       <ArrowUpToLine className="h-4 w-4 shrink-0" />
       {/* The label is the only part that depends on the view, so it is the only part that fades. */}
-      <FadeOnChange signal={label} className="truncate min-w-0">
+      <FadeOnChange signal={label} className="min-w-0 truncate">
         {label}
       </FadeOnChange>
     </div>

@@ -117,7 +117,7 @@ function PublicItemFields({
   secondaryPrice: number | null
 }) {
   return (
-    <div className="space-y-1 text-fluid-sm">
+    <div className="text-fluid-sm space-y-1">
       {item.currentValue !== null ? (
         <p className="font-medium" style={VALUE_COLOR_STYLE}>
           Value: {formatCurrency(item.currentValue)}
@@ -129,10 +129,10 @@ function PublicItemFields({
         </p>
       ) : null}
       {item.acquisitionDate ? (
-        <p className="text-muted-foreground text-fluid-xs">{formatDate(item.acquisitionDate)}</p>
+        <p className="text-fluid-xs text-muted-foreground">{formatDate(item.acquisitionDate)}</p>
       ) : null}
       {item.visibleTargetName ? (
-        <p className="text-muted-foreground text-fluid-xs">For {item.visibleTargetName}</p>
+        <p className="text-fluid-xs text-muted-foreground">For {item.visibleTargetName}</p>
       ) : null}
     </div>
   )

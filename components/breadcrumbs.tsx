@@ -81,7 +81,7 @@ function DroppableHomeCrumb({
     <div
       ref={setNodeRef}
       className={cn(
-        "flex min-h-11 min-w-11 items-center justify-center rounded-md p-2 transition-colors shrink-0 touch-none",
+        "flex min-h-11 min-w-11 shrink-0 touch-none items-center justify-center rounded-md p-2 transition-colors",
         dragActive && !dropDisabled && !isOver && CRUMB_DROP_CUE_CLASS,
         isOver && CRUMB_OVER_CLASS
       )}
@@ -129,16 +129,16 @@ function DroppableBoxCrumb({
   })
 
   return (
-    <div className={cn("flex items-center layout-shrink-visible min-w-0", isLast && "flex-1")}>
+    <div className={cn("layout-shrink-visible flex min-w-0 items-center", isLast && "flex-1")}>
       <div
         ref={setNodeRef}
         className={cn(
-          "flex min-h-11 min-w-0 max-w-full items-center rounded-md px-2 py-1 transition-colors touch-none",
+          "flex min-h-11 min-w-0 max-w-full touch-none items-center rounded-md px-2 py-1 transition-colors",
           dragActive && !dropDisabled && !isOver && CRUMB_DROP_CUE_CLASS,
           isOver && CRUMB_OVER_CLASS
         )}
       >
-        <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
         <CrumbButton
           folderId={box.id}
           dragActive={dragActive}
@@ -151,7 +151,7 @@ function DroppableBoxCrumb({
           }}
           className={cn("h-8 min-w-0 max-w-full overflow-hidden", isOver && "text-primary")}
         >
-          <span className="block min-w-0 truncate-line text-left">{box.name}</span>
+          <span className="truncate-line block min-w-0 text-left">{box.name}</span>
         </CrumbButton>
       </div>
     </div>
@@ -203,11 +203,11 @@ export default function Breadcrumbs({
   }, [currentBoxId, onPathChange, pathGiven])
 
   return (
-    <nav className="flex items-center space-x-2 text-fluid-sm layout-shrink-visible">
+    <nav className="text-fluid-sm layout-shrink-visible flex items-center space-x-2">
       {enableDropTargets ? (
         <DroppableHomeCrumb onNavigate={() => onBoxClick(null)} dropDisabled={!currentBoxId} dragActive={dragActive} />
       ) : (
-        <div className="flex min-h-11 min-w-11 items-center justify-center rounded-md p-2 shrink-0 touch-none">
+        <div className="flex min-h-11 min-w-11 shrink-0 touch-none items-center justify-center rounded-md p-2">
           <Button variant="ghost" size="sm" type="button" onClick={() => onBoxClick(null)} className="h-8 shrink-0">
             <Home className="h-4 w-4" />
           </Button>
@@ -218,9 +218,9 @@ export default function Breadcrumbs({
           const isLast = index === path.length - 1
           if (enableDropTargets && isLast) {
             return (
-              <div key={box.id} className={cn("flex items-center layout-shrink-visible min-w-0 flex-1")}>
-                <div className="flex min-h-11 min-w-0 max-w-full items-center rounded-md px-2 py-1 touch-none">
-                  <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+              <div key={box.id} className={cn("layout-shrink-visible flex min-w-0 flex-1 items-center")}>
+                <div className="flex min-h-11 min-w-0 max-w-full touch-none items-center rounded-md px-2 py-1">
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                   <Button
                     variant="ghost"
                     size="sm"
@@ -231,7 +231,7 @@ export default function Breadcrumbs({
                     }}
                     className="h-8 min-w-0 max-w-full overflow-hidden"
                   >
-                    <span className="block min-w-0 truncate-line text-left">{box.name}</span>
+                    <span className="truncate-line block min-w-0 text-left">{box.name}</span>
                   </Button>
                 </div>
               </div>
@@ -250,9 +250,9 @@ export default function Breadcrumbs({
             )
           }
           return (
-            <div key={box.id} className={cn("flex items-center layout-shrink-visible", isLast && "min-w-0 flex-1")}>
-              <div className="flex min-h-11 min-w-0 max-w-full items-center rounded-md px-2 py-1 touch-none">
-                <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+            <div key={box.id} className={cn("layout-shrink-visible flex items-center", isLast && "min-w-0 flex-1")}>
+              <div className="flex min-h-11 min-w-0 max-w-full touch-none items-center rounded-md px-2 py-1">
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <Button
                   variant="ghost"
                   size="sm"
@@ -260,7 +260,7 @@ export default function Breadcrumbs({
                   onClick={() => onBoxClick(box)}
                   className="h-8 min-w-0 max-w-full overflow-hidden"
                 >
-                  <span className="block min-w-0 truncate-line text-left">{box.name}</span>
+                  <span className="truncate-line block min-w-0 text-left">{box.name}</span>
                 </Button>
               </div>
             </div>

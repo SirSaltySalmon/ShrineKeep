@@ -177,7 +177,7 @@ export default function ItemGrid({
 
   const addButton = (
     <Button onClick={handleNewItem}>
-      <Plus className="h-4 w-4 mr-2" />
+      <Plus className="mr-2 h-4 w-4" />
       {addButtonLabel}
     </Button>
   )
@@ -212,11 +212,11 @@ export default function ItemGrid({
 
   return (
     <>
-      <div className="rounded-md sk-outline bg-light-muted p-4">
+      <div className="sk-outline rounded-md bg-light-muted p-4">
         <div
           className={
             sectionTitle || headerContent
-              ? "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-4 min-w-0"
+              ? "mb-4 flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2"
               : "mb-4 min-w-0"
           }
         >
@@ -225,8 +225,8 @@ export default function ItemGrid({
               {headerContent ? (
                 <div className="min-w-0">{headerContent}</div>
               ) : (
-                <h2 className="text-fluid-xl font-semibold flex items-center min-w-0 truncate">
-                  <SectionIcon className="h-4 w-4 sm:h-5 sm:w-5 mr-2 shrink-0" />
+                <h2 className="text-fluid-xl flex min-w-0 items-center truncate font-semibold">
+                  <SectionIcon className="mr-2 h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
                   {sectionTitle}
                 </h2>
               )}
@@ -328,7 +328,7 @@ export default function ItemGrid({
           )}
         </div>
         {showUsageStatus && (
-          <div className="mt-4 text-fluid-xs text-muted-foreground" role="status">
+          <div className="text-fluid-xs mt-4 text-muted-foreground" role="status">
             <FadeOnChange signal={totalItemCount}>{totalItemCount}</FadeOnChange> of {itemCap} items used
             {nearCap && remainingItems !== null && remainingItems > 0 && (
               <span className="ml-2">

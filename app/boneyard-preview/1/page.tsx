@@ -12,7 +12,7 @@ import BoneyardCardSections from "../card-sections"
  */
 export default function BoneyardPreviewPage() {
   return (
-    <main className="container mx-auto px-4 py-8 space-y-8">
+    <main className="container mx-auto space-y-8 px-4 py-8">
       <h1 className="text-2xl font-semibold">Boneyard Preview — Comfortable cards</h1>
       <BoxStatsPanel boxId="root" boxName="Root" previewData={BONEYARD_BOX_STATS_FIXTURE} />
       <BoneyardCardSections density="comfortable" />

@@ -6,7 +6,7 @@ import { createSupabaseClient } from "@/lib/supabase/client"
 import { addValuePoint, deleteValuePoint, listValueHistory, updateValuePointDate } from "@/lib/data/stats/client"
 import { ValueHistory } from "@/lib/types"
 import { LineChart, Line, XAxis, YAxis, CartesianGrid } from "recharts"
-import { formatCurrency } from "@/lib/utils"
+import { cn, formatCurrency } from "@/lib/utils"
 import { format } from "date-fns"
 import { Calendar, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -120,23 +120,23 @@ export default function ValueGraph({
     historyData.length === 0 ? (
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-fluid-lg font-semibold min-w-0">Value History</h3>
+          <h3 className="text-fluid-lg min-w-0 font-semibold">Value History</h3>
           <Button type="button" variant="outline" size="sm" onClick={addRecordNow} className="shrink-0">
-            <Plus className="h-4 w-4 mr-1" />
+            <Plus className="mr-1 h-4 w-4" />
             Record current value
           </Button>
         </div>
-        <p className="text-center py-6 text-muted-foreground">
+        <p className="py-6 text-center text-muted-foreground">
           No value history yet. Enter a value above and click &quot;Record current value&quot; or save the item to add a
           record.
         </p>
       </div>
     ) : (
       <div className="space-y-4">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <h3 className="text-fluid-lg font-semibold min-w-0">Value History</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-fluid-lg min-w-0 font-semibold">Value History</h3>
           <Button type="button" variant="outline" size="sm" onClick={addRecordNow} className="shrink-0">
-            <Plus className="h-4 w-4 mr-1" />
+            <Plus className="mr-1 h-4 w-4" />
             Record current value
           </Button>
         </div>
@@ -159,10 +159,10 @@ export default function ValueGraph({
         </ChartContainer>
         <div className="space-y-2">
           {historyData.map((record) => (
-            <div key={record.id} className="flex flex-wrap items-center gap-2 p-2 sk-outline rounded">
+            <div key={record.id} className="sk-outline flex flex-wrap items-center gap-2 rounded p-2">
               <div className="shrink-0">
                 <div className="font-medium">{formatCurrency(parseFloat(record.value.toString()))}</div>
-                <Label className="text-fluid-xs text-muted-foreground block mt-1">Date & time</Label>
+                <Label className="text-fluid-xs mt-1 block text-muted-foreground">Date & time</Label>
                 <div className="mt-0.5 flex items-center gap-1">
                   <Input
                     key={`${record.id}-${record.recorded_at}`}
@@ -182,7 +182,7 @@ export default function ValueGraph({
                       variant="outline"
                       size="icon"
                       onClick={() => setRecordToAcquisitionDate(record.id)}
-                      className="shrink-0 h-9 w-9"
+                      className="h-9 w-9 shrink-0"
                       title="Set date & time to acquisition date"
                       aria-label="Set date & time to acquisition date"
                     >
@@ -191,11 +191,13 @@ export default function ValueGraph({
                   )}
                 </div>
               </div>
-              <div className="flex-1 min-w-2" aria-hidden />
+              <div className="min-w-2 flex-1" aria-hidden />
               <Button
                 type="button"
                 variant="link"
-                className="text-destructive hover:underline text-fluid-sm shrink-0 p-0 h-auto"
+                // Two arguments keep tailwind-merge's pre-sorting result: it reads text-fluid-sm as a
+                // text colour, so the later text-fluid-sm still wins over text-destructive.
+                className={cn("text-destructive hover:underline", "text-fluid-sm h-auto shrink-0 p-0")}
                 onClick={() => deleteRecord(record.id)}
               >
                 Delete

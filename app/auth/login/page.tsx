@@ -80,18 +80,18 @@ function LoginForm() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 p-4">
-      <Card className="w-full max-w-md min-w-0 overflow-hidden">
-        <CardHeader className="space-y-1 min-w-0">
-          <CardTitle className="text-fluid-2xl font-bold text-center min-w-0 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-            <SiteLogoMark className="h-9 w-9 sm:h-10 sm:w-10 text-foreground shrink-0" />
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4 dark:from-gray-900 dark:to-gray-800">
+      <Card className="w-full min-w-0 max-w-md overflow-hidden">
+        <CardHeader className="min-w-0 space-y-1">
+          <CardTitle className="text-fluid-2xl flex min-w-0 flex-wrap items-center justify-center gap-2 text-center font-bold sm:gap-3">
+            <SiteLogoMark className="h-9 w-9 shrink-0 text-foreground sm:h-10 sm:w-10" />
             <span className="min-w-0 text-center leading-tight">Welcome to ShrineKeep</span>
           </CardTitle>
-          <CardDescription className="text-center min-w-0">Sign in to your account to continue</CardDescription>
+          <CardDescription className="min-w-0 text-center">Sign in to your account to continue</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4 layout-shrink-visible">
-          <form onSubmit={handleEmailLogin} className="space-y-4 layout-shrink-visible">
-            <div className="space-y-2 min-w-0">
+        <CardContent className="layout-shrink-visible space-y-4">
+          <form onSubmit={handleEmailLogin} className="layout-shrink-visible space-y-4">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
@@ -102,7 +102,7 @@ function LoginForm() {
                 required
               />
             </div>
-            <div className="space-y-2 min-w-0">
+            <div className="min-w-0 space-y-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="password">Password</Label>
                 <Link href="/auth/forgot-password" className="text-fluid-xs text-primary hover:underline">
@@ -117,14 +117,14 @@ function LoginForm() {
                 required
               />
             </div>
-            <div className="space-y-2 min-w-0">
+            <div className="min-w-0 space-y-2">
               <TurnstileWidget ref={turnstileRef} onSuccess={setCaptchaToken} />
             </div>
             {error && (
-              <div className="space-y-1 form-error-message">
+              <div className="form-error-message space-y-1">
                 <p>{error}</p>
                 {error !== "Please complete the captcha verification." && (
-                  <p className="text-muted-foreground text-fluid-xs">
+                  <p className="text-fluid-xs text-muted-foreground">
                     Complete the captcha again to try another password.
                   </p>
                 )}
@@ -149,7 +149,7 @@ function LoginForm() {
             <div className="absolute inset-0 flex items-center">
               <span className="w-full border-t" />
             </div>
-            <div className="relative flex justify-center text-fluid-xs uppercase">
+            <div className="text-fluid-xs relative flex justify-center uppercase">
               <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
             </div>
           </div>
@@ -175,8 +175,8 @@ function LoginForm() {
             Google
           </Button>
         </CardContent>
-        <CardFooter className="flex flex-col space-y-2 min-w-0 overflow-hidden">
-          <div className="text-fluid-sm text-center text-muted-foreground min-w-0">
+        <CardFooter className="flex min-w-0 flex-col space-y-2 overflow-hidden">
+          <div className="text-fluid-sm min-w-0 text-center text-muted-foreground">
             Don&apos;t have an account?{" "}
             <Link href="/auth/signup" className="text-primary hover:underline">
               Sign up

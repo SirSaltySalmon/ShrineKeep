@@ -73,7 +73,7 @@ export default function JudgeEntryClient({ kind, expiredNotice }: { kind: Kind; 
         title="You're already signed in"
         description="This judge link creates a throwaway account. Use your dashboard instead."
       >
-        <Button asChild className="w-full min-h-11">
+        <Button asChild className="min-h-11 w-full">
           <Link href="/dashboard">Go to dashboard</Link>
         </Button>
       </JudgeShell>
@@ -94,7 +94,7 @@ export default function JudgeEntryClient({ kind, expiredNotice }: { kind: Kind; 
         ) : null}
         {kind === "sandbox" ? (
           <div className="flex flex-col gap-2">
-            <Button asChild className="w-full min-h-11">
+            <Button asChild className="min-h-11 w-full">
               <Link href="/dashboard">Continue</Link>
             </Button>
             <TurnstileWidget ref={turnstileRef} onSuccess={setCaptchaToken} />
@@ -102,7 +102,7 @@ export default function JudgeEntryClient({ kind, expiredNotice }: { kind: Kind; 
             <Button
               type="button"
               variant="outline"
-              className="w-full min-h-11"
+              className="min-h-11 w-full"
               disabled={loading || !captchaToken}
               onClick={() => setConfirmRestart(true)}
             >
@@ -114,7 +114,7 @@ export default function JudgeEntryClient({ kind, expiredNotice }: { kind: Kind; 
             <TurnstileWidget ref={turnstileRef} onSuccess={setCaptchaToken} />
             {error ? <p className="form-error-message">{error}</p> : null}
             <Button
-              className="w-full min-h-11"
+              className="min-h-11 w-full"
               disabled={loading || !captchaToken}
               onClick={() => void run("/api/judge/enter")}
             >
@@ -164,9 +164,9 @@ function JudgeShell({
 }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md min-w-0 overflow-hidden">
-        <CardHeader className="space-y-1 min-w-0">
-          <CardTitle className="flex flex-wrap items-center justify-center gap-2 text-center font-heading text-fluid-2xl font-bold">
+      <Card className="w-full min-w-0 max-w-md overflow-hidden">
+        <CardHeader className="min-w-0 space-y-1">
+          <CardTitle className="text-fluid-2xl flex flex-wrap items-center justify-center gap-2 text-center font-heading font-bold">
             <SiteLogoMark className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
             <span className="min-w-0 leading-tight">{title}</span>
           </CardTitle>
