@@ -1,14 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { cronRequest, routeMocks } from "@/lib/testing/route-mocks"
 import { GET } from "./route"
 
-const { mockCreateSupabaseServiceClient, mockDeleteUserStorage, mockPurgeAccountGraph, mockBackendRpc } = vi.hoisted(
-  () => ({
-    mockCreateSupabaseServiceClient: vi.fn(),
-    mockDeleteUserStorage: vi.fn(),
-    mockPurgeAccountGraph: vi.fn(),
-    mockBackendRpc: vi.fn(),
-  })
-)
+const { mockDeleteUserStorage, mockPurgeAccountGraph, mockBackendRpc } = vi.hoisted(() => ({
+  mockDeleteUserStorage: vi.fn(),
+  mockPurgeAccountGraph: vi.fn(),
+  mockBackendRpc: vi.fn(),
+}))
 const { mockGraphConfigured, mockHeartbeat } = vi.hoisted(() => ({
   mockGraphConfigured: vi.fn(() => false),
   mockHeartbeat: vi.fn(),
@@ -16,7 +14,8 @@ const { mockGraphConfigured, mockHeartbeat } = vi.hoisted(() => ({
 vi.mock("@/lib/graph/driver", () => ({ isGraphConfigured: mockGraphConfigured }))
 vi.mock("@/lib/graph/heartbeat", () => ({ writeGraphHeartbeat: mockHeartbeat }))
 
-vi.mock("@/lib/supabase/service", () => ({ createSupabaseServiceClient: mockCreateSupabaseServiceClient }))
+vi.mock("@/lib/supabase/service", async () => (await import("@/lib/testing/route-mocks")).supabaseServiceModule())
+vi.mock("@/lib/monitoring/sentry", async () => (await import("@/lib/testing/route-mocks")).sentryModule())
 vi.mock("@/lib/moderation/delete-user-storage", () => ({ deleteUserStorage: mockDeleteUserStorage }))
 vi.mock("@/lib/data/account", () => ({ purgeAccountGraph: mockPurgeAccountGraph }))
 vi.mock("@/lib/data/rpc", () => ({ getBackendRpc: () => mockBackendRpc }))
@@ -52,7 +51,7 @@ function queue(pages: (Row[] | Error)[]) {
     calls.push(`queue:${id}`)
     return { error: null }
   })
-  mockCreateSupabaseServiceClient.mockReturnValue({
+  routeMocks.createSupabaseServiceClient.mockReturnValue({
     from: vi.fn(() => ({
       ...builder,
       delete: vi.fn(() => ({ eq })),
@@ -80,8 +79,11 @@ function queue(pages: (Row[] | Error)[]) {
   return { calls, filters, isFilters, eq }
 }
 
-function sweep() {
-  return GET(new Request("http://localhost/api/judge/sweep", { headers: { authorization: "Bearer secret" } }) as never)
+const SWEEP_URL = "http://localhost/api/judge/sweep"
+
+/** `null` sends no `Authorization` header. */
+function sweep(secret: string | null = "secret") {
+  return GET(cronRequest(SWEEP_URL, secret ?? undefined))
 }
 
 function restoreEnv(name: string, value: string | undefined) {
@@ -202,11 +204,34 @@ describe("GET /api/judge/sweep (neo4j mode)", () => {
     expect(mockBackendRpc).toHaveBeenCalledTimes(1)
   })
 
-  it("never reaches the graph without the cron secret", async () => {
-    const response = await GET(new Request("http://localhost/api/judge/sweep") as never)
+  it.each([
+    ["no cron secret", null],
+    ["a wrong cron secret", "secreT"],
+    ["the secret as a prefix", "secret2"],
+  ])("never reaches the graph with %s", async (_label, secret) => {
+    const response = await sweep(secret)
     expect(response.status).toBe(401)
+    await expect(response.text()).resolves.toBe("Unauthorized")
+    expect(routeMocks.createSupabaseServiceClient).not.toHaveBeenCalled()
     expect(mockPurgeAccountGraph).not.toHaveBeenCalled()
     expect(mockBackendRpc).not.toHaveBeenCalled()
+  })
+
+  it("rejects every request while CRON_SECRET is unset", async () => {
+    delete process.env.CRON_SECRET
+    const response = await sweep("")
+    expect(response.status).toBe(401)
+    expect(mockPurgeAccountGraph).not.toHaveBeenCalled()
+  })
+
+  it("answers an unexpected failure with a fixed message and reports it", async () => {
+    routeMocks.createSupabaseServiceClient.mockImplementationOnce(() => {
+      throw new Error("SUPABASE_SERVICE_ROLE_KEY is required")
+    })
+    const response = await sweep()
+    expect(response.status).toBe(500)
+    await expect(response.json()).resolves.toEqual({ error: "Sweep failed" })
+    expect(routeMocks.captureRouteException).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -272,7 +297,7 @@ describe("GET /api/judge/sweep (graph heartbeat)", () => {
   })
 
   it("does not beat without the cron secret", async () => {
-    const response = await GET(new Request("http://localhost/api/judge/sweep") as never)
+    const response = await sweep(null)
     expect(response.status).toBe(401)
     expect(mockHeartbeat).not.toHaveBeenCalled()
   })

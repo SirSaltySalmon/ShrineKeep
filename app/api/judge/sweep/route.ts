@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server"
-import type { NextRequest } from "next/server"
 import { getDataBackend, graphMayDeleteStorage } from "@/lib/data/backend"
 import { getBackendRpc } from "@/lib/data/rpc"
 import { purgeQueuedAccount, readPurgeQueuePage, type PurgeQueueRow } from "@/lib/judge/purge-account"
 import { isGraphConfigured } from "@/lib/graph/driver"
 import { writeGraphHeartbeat } from "@/lib/graph/heartbeat"
+import { withCron } from "@/lib/http/route"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
+import type { ServiceSupabase } from "@/lib/supabase/types"
 
 export const runtime = "nodejs"
 
@@ -31,13 +32,9 @@ const MAX_FAILURES_IN_A_ROW = 3
  * hours without activity (`lib/graph/heartbeat.ts`). A failed beat never fails
  * the sweep; the response says so.
  */
-export async function GET(request: NextRequest) {
-  const expected = process.env.CRON_SECRET
-  const header = request.headers.get("authorization")
-  if (!expected || header !== `Bearer ${expected}`) {
-    return new Response("Unauthorized", { status: 401 })
-  }
+export const GET = withCron(sweep, { area: "judge", route: "/api/judge/sweep", fallback: "Sweep failed" })
 
+async function sweep() {
   const heartbeatFailed = !(await beat())
   const service = createSupabaseServiceClient()
   const started = Date.now()
@@ -120,7 +117,7 @@ async function beat(): Promise<boolean> {
  * The graph port of `social_retain_history` has no scheduler of its own (the SQL one was meant
  * for pg_cron); this daily cron runs it once with the SQL default retention. Never fails the sweep.
  */
-async function retainSocialHistory(service: ReturnType<typeof createSupabaseServiceClient>): Promise<boolean> {
+async function retainSocialHistory(service: ServiceSupabase): Promise<boolean> {
   try {
     const { error } = await getBackendRpc(service)("social_retain_history", {})
     if (error) {
