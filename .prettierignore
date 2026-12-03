@@ -1,0 +1,14 @@
+app/bones/
+bones/
+www/
+supabase/migrations/
+supabase/snippets/
+bench/results/
+*.md
+package-lock.json
+.next/
+coverage/
+playwright-report/
+test-results/
+.claude/
+.agents/
