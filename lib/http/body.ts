@@ -24,15 +24,20 @@ export async function readJsonWithLimit(request: Request, maxBytes: number): Pro
   if (!reader) return { ok: false, reason: "no_body" }
   const chunks: Uint8Array[] = []
   let bytes = 0
-  for (;;) {
-    const chunk = await reader.read()
-    if (chunk.done) break
-    bytes += chunk.value.byteLength
-    if (bytes > maxBytes) {
-      await reader.cancel()
-      return { ok: false, reason: "too_large" }
+  try {
+    for (;;) {
+      const chunk = await reader.read()
+      if (chunk.done) break
+      bytes += chunk.value.byteLength
+      if (bytes > maxBytes) {
+        await reader.cancel().catch(() => undefined)
+        return { ok: false, reason: "too_large" }
+      }
+      chunks.push(chunk.value)
     }
-    chunks.push(chunk.value)
+  } catch {
+    // The client went away mid-upload: there is no complete body to parse.
+    return { ok: false, reason: "invalid_json" }
   }
   try {
     return { ok: true, value: JSON.parse(Buffer.concat(chunks).toString("utf8")) }

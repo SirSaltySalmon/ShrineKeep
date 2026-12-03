@@ -5,6 +5,7 @@ import { purgeQueuedAccount, readPurgeQueuePage, type PurgeQueueRow } from "@/li
 import { isGraphConfigured } from "@/lib/graph/driver"
 import { writeGraphHeartbeat } from "@/lib/graph/heartbeat"
 import { withCron } from "@/lib/http/route"
+import { captureRouteException } from "@/lib/monitoring/sentry"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 import type { ServiceSupabase } from "@/lib/supabase/types"
 
@@ -13,6 +14,7 @@ export const runtime = "nodejs"
 const TIME_BUDGET_MS = 20_000
 const PAGE_SIZE = 50
 const MAX_FAILURES_IN_A_ROW = 3
+const QUEUE_READ_FAILED = "Failed to read the purge queue"
 
 /**
  * GET /api/judge/sweep (cron, bearer `CRON_SECRET`)
@@ -44,7 +46,7 @@ async function sweep() {
   let failed = 0
   let kept = 0
   let failedInARow = 0
-  let readError: string | null = null
+  let readFailed = false
   let cursor: PurgeQueueRow | null = null
 
   outer: for (;;) {
@@ -53,7 +55,8 @@ async function sweep() {
     try {
       rows = await readPurgeQueuePage(service, cursor, PAGE_SIZE, { graphPendingOnly })
     } catch (cause) {
-      readError = cause instanceof Error ? cause.message : String(cause)
+      captureRouteException(cause, { area: "judge", route: "/api/judge/sweep", tags: { operation: "read_queue" } })
+      readFailed = true
       break
     }
     for (let index = 0; index < rows.length; index++) {
@@ -78,10 +81,10 @@ async function sweep() {
 
   const retentionFailed = getDataBackend() === "neo4j" ? !(await retainSocialHistory(service)) : false
 
-  if (readError !== null) {
+  if (readFailed) {
     return NextResponse.json(
       {
-        error: readError,
+        error: QUEUE_READ_FAILED,
         purged,
         failed,
         ...(retentionFailed ? { retention_failed: true } : {}),

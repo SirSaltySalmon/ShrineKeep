@@ -153,9 +153,17 @@ export function withSessionUser<P = unknown>(
 
 /** Copies the moderation CORS headers (if the origin is allowed) onto any response. */
 function withModerationCors(request: NextRequest, response: Response): Response {
-  const cors = applyModerationCors(request, new NextResponse(null))
-  cors.headers.forEach((value, name) => response.headers.set(name, value))
-  return response
+  const cors = applyModerationCors(request, new NextResponse(null)).headers
+  const copyOnto = (target: Response) => {
+    cors.forEach((value, name) => target.headers.set(name, value))
+    return target
+  }
+  try {
+    return copyOnto(response)
+  } catch {
+    // A redirect or a fetched response has immutable headers; answer with a copy we may change.
+    return copyOnto(new Response(response.body, response))
+  }
 }
 
 function moderatorRoute<P>(

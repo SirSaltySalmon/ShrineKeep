@@ -289,3 +289,16 @@ describe("withCron", () => {
     expect(routeMocks.captureRouteException).toHaveBeenCalledTimes(1)
   })
 })
+
+describe("withModerator with immutable response headers", () => {
+  it("copies the response so CORS can still be added", async () => {
+    vi.stubEnv("MODERATOR_EMAILS", "mod@example.com")
+    vi.stubEnv("MODERATION_CORS_ORIGINS", "http://tools.local")
+    signIn({ id: TEST_USER_ID, email: "mod@example.com" })
+    const route = withModerator(async () => Response.redirect("http://localhost/elsewhere", 307), options)
+    const response = await route(jsonRequest(ENDPOINT, {}, { headers: { origin: "http://tools.local" } }))
+    expect(response.status).toBe(307)
+    expect(response.headers.get("Location")).toBe("http://localhost/elsewhere")
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBe("http://tools.local")
+  })
+})

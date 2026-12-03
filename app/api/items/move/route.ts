@@ -6,18 +6,23 @@ import { INVALID_ITEM_ID, ITEMS_NOT_OWNED } from "@/lib/data/item-move/types"
 import { parseBody } from "@/lib/http/body"
 import { HttpError } from "@/lib/http/errors"
 import { withMutableUser } from "@/lib/http/route"
+import { isUuid } from "@/lib/ids"
 import { moveItemsForUser } from "@/lib/services/items/move-items"
 
-const itemId = z.string({ error: INVALID_ITEM_ID })
+/** Raised by both backends (Postgres check 23514, graph `InvalidCollectionTargetError`) for a target box the user cannot use. */
+const INVALID_COLLECTION_TARGET = "invalid collection target"
+
+// Ids are checked here so both backends answer a malformed id with 400 before any query.
+const itemId = z.string({ error: INVALID_ITEM_ID }).refine(isUuid, { error: INVALID_ITEM_ID })
 const bodySchema = z
   .object({
-    itemId: itemId.optional(),
-    itemIds: z.array(itemId, { error: INVALID_ITEM_ID }).optional(),
-    targetBoxId: z.string({ error: INVALID_BOX_ID }).nullable().optional(),
+    // An empty `itemId` counts as absent, as it always has ("itemId or itemIds array is required").
+    itemId: z.union([z.literal(""), itemId], { error: INVALID_ITEM_ID }).nullish(),
+    itemIds: z.array(itemId, { error: INVALID_ITEM_ID }).nullish(),
+    targetBoxId: z.string({ error: INVALID_BOX_ID }).refine(isUuid, { error: INVALID_BOX_ID }).nullish(),
   })
-  .refine((body) => (body.itemIds ? body.itemIds.length > 0 : Boolean(body.itemId)), {
-    error: "itemId or itemIds array is required",
-  })
+  .transform((body) => ({ itemIds: body.itemIds ?? (body.itemId ? [body.itemId] : []), targetBoxId: body.targetBoxId }))
+  .refine((body) => body.itemIds.length > 0, { error: "itemId or itemIds array is required" })
 
 /** Domain errors this route expects. The data layer raises them as plain `Error` messages. */
 function mapError(error: unknown): HttpError | undefined {
@@ -25,8 +30,9 @@ function mapError(error: unknown): HttpError | undefined {
     return new HttpError(409, PRIVACY_CONFLICT_MESSAGE, { code: PRIVACY_CONFLICT_CODE })
   if (!(error instanceof Error)) return undefined
   if (error.message === INVALID_ITEM_ID || error.message === INVALID_BOX_ID) return new HttpError(400, error.message)
-  // Both backends raise this for an item the user does not own; it has always answered 500 with this text.
-  if (error.message === ITEMS_NOT_OWNED) return new HttpError(500, ITEMS_NOT_OWNED)
+  // These two have always answered 500 with their own text; kept until the data layer types them.
+  if (error.message === ITEMS_NOT_OWNED || error.message === INVALID_COLLECTION_TARGET)
+    return new HttpError(500, error.message)
   return undefined
 }
 

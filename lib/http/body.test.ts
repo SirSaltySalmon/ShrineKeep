@@ -121,3 +121,20 @@ describe("hasJsonContentType", () => {
     expect(hasJsonContentType(new Request("http://localhost/api/test", { method: "POST" }))).toBe(false)
   })
 })
+
+describe("readJsonWithLimit on an aborted upload", () => {
+  it("reports invalid_json instead of throwing", async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"a":'))
+        controller.error(new Error("client went away"))
+      },
+    })
+    const request = new Request("http://localhost/api/test", {
+      method: "POST",
+      body: stream,
+      duplex: "half",
+    } as RequestInit)
+    await expect(readJsonWithLimit(request, 100)).resolves.toEqual({ ok: false, reason: "invalid_json" })
+  })
+})

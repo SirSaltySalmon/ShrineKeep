@@ -175,15 +175,19 @@ describe("GET /api/judge/sweep (neo4j mode)", () => {
     expect(calls).toContain(`queue:${SECOND}`)
   })
 
-  it("still runs the retention when the queue cannot be read", async () => {
+  it("still runs the retention when the queue cannot be read, and reports the read without echoing it", async () => {
     const { calls } = queue([new Error("permission denied")])
     const response = await sweep()
     expect(response.status).toBe(500)
     await expect(response.json()).resolves.toEqual({
-      error: "sandbox_purge_queue: permission denied",
+      error: "Failed to read the purge queue",
       purged: 0,
       failed: 0,
     })
+    expect(routeMocks.captureRouteException).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "sandbox_purge_queue: permission denied" }),
+      expect.objectContaining({ route: "/api/judge/sweep" })
+    )
     expect(calls).toEqual(["rpc:social_retain_history"])
   })
 
