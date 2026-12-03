@@ -3,13 +3,7 @@
 import { useState } from "react"
 import { Skeleton } from "boneyard-js/react"
 import { Loader2 } from "lucide-react"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useBoxStats } from "@/lib/hooks/use-box-stats"
 import { BoxStatsSummary, BoxStatsCharts } from "@/components/box-stats-content"
 import { DateRangeFilter } from "@/components/date-range-filter"
@@ -39,20 +33,13 @@ export default function BoxStatsDialog({
 }: BoxStatsDialogProps) {
   const [fromDate, setFromDate] = useState("")
   const [toDate, setToDate] = useState("")
-  const {
-    currentValue,
-    totalAcquisition,
-    profit,
-    valueChartData,
-    acquisitionChartData,
-    loading,
-    isRefreshing,
-  } = useBoxStats(boxId, {
-    enabled: open && previewData == null,
-    ownerId,
-    fromDate: fromDate || undefined,
-    toDate: toDate || undefined,
-  })
+  const { currentValue, totalAcquisition, profit, valueChartData, acquisitionChartData, loading, isRefreshing } =
+    useBoxStats(boxId, {
+      enabled: open && previewData == null,
+      ownerId,
+      fromDate: fromDate || undefined,
+      toDate: toDate || undefined,
+    })
 
   const scopeLabel = boxId === "root" ? "Root" : "Box"
   const currentValueDisplay = previewData?.currentValue ?? currentValue
@@ -82,10 +69,7 @@ export default function BoxStatsDialog({
         }}
       />
       {isRefreshingDisplay && (
-        <p
-          className="flex items-center gap-2 text-fluid-xs text-muted-foreground min-h-[1.25rem]"
-          aria-live="polite"
-        >
+        <p className="flex items-center gap-2 text-fluid-xs text-muted-foreground min-h-[1.25rem]" aria-live="polite">
           <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden />
           Updating…
         </p>

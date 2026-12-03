@@ -113,10 +113,7 @@ describe("auto-commit statements", () => {
 
 describe("write transactions", () => {
   it("retries a failure before the commit: nothing was applied", async () => {
-    const work = vi
-      .fn()
-      .mockRejectedValueOnce(neo4jError("ServiceUnavailable"))
-      .mockResolvedValueOnce("done")
+    const work = vi.fn().mockRejectedValueOnce(neo4jError("ServiceUnavailable")).mockResolvedValueOnce("done")
     await expect(graphWrite(work)).resolves.toBe("done")
     expect(work).toHaveBeenCalledTimes(2)
     expect(rollback).toHaveBeenCalledTimes(1)

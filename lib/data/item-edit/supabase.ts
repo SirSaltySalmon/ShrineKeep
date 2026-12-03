@@ -26,17 +26,10 @@ const SCALAR_KEYS = [
 
 export function hasPhotoWork(photos: ItemPhotoOps | undefined): boolean {
   if (!photos) return false
-  return (
-    (photos.create?.length ?? 0) > 0 ||
-    (photos.update?.length ?? 0) > 0 ||
-    (photos.delete?.length ?? 0) > 0
-  )
+  return (photos.create?.length ?? 0) > 0 || (photos.update?.length ?? 0) > 0 || (photos.delete?.length ?? 0) > 0
 }
 
-async function fetchLatestValue(
-  supabase: Supabase,
-  itemId: string
-): Promise<number | null> {
+async function fetchLatestValue(supabase: Supabase, itemId: string): Promise<number | null> {
   const { data, error } = await supabase
     .from("value_history")
     .select("value")
@@ -50,10 +43,7 @@ async function fetchLatestValue(
 }
 
 async function syncItemThumbnail(supabase: Supabase, itemId: string): Promise<void> {
-  const { data: remaining, error } = await supabase
-    .from("photos")
-    .select("id, url, is_thumbnail")
-    .eq("item_id", itemId)
+  const { data: remaining, error } = await supabase.from("photos").select("id, url, is_thumbnail").eq("item_id", itemId)
 
   if (error) throw error
 
@@ -74,10 +64,7 @@ async function syncItemThumbnail(supabase: Supabase, itemId: string): Promise<vo
   }
 
   if (!thumb && photos[0]) {
-    const { error: setError } = await supabase
-      .from("photos")
-      .update({ is_thumbnail: true })
-      .eq("id", photos[0].id)
+    const { error: setError } = await supabase.from("photos").update({ is_thumbnail: true }).eq("id", photos[0].id)
     if (setError) throw setError
     thumb = photos[0]
   }
@@ -120,11 +107,7 @@ async function applyPhotoOps(
     }
     if (Object.keys(fields).length === 0) continue
 
-    const { error } = await supabase
-      .from("photos")
-      .update(fields)
-      .eq("id", update.id)
-      .eq("item_id", itemId)
+    const { error } = await supabase.from("photos").update(fields).eq("id", update.id).eq("item_id", itemId)
     if (error) throw error
   }
   if ((photos.update?.length ?? 0) > 0) {
@@ -168,11 +151,7 @@ async function applyTagSetDiff(
   const toRemove = Array.from(current).filter((id) => !desired.has(id))
 
   if (toRemove.length > 0) {
-    const { error } = await supabase
-      .from("item_tags")
-      .delete()
-      .eq("item_id", itemId)
-      .in("tag_id", toRemove)
+    const { error } = await supabase.from("item_tags").delete().eq("item_id", itemId).in("tag_id", toRemove)
     if (error) throw error
     operations.push(`removed ${toRemove.length} tag(s)`)
   }
@@ -225,11 +204,7 @@ export async function applySupabaseItemPatch({
   }
 
   if (Object.keys(scalarUpdate).length > 0) {
-    const { error } = await supabase
-      .from("items")
-      .update(scalarUpdate)
-      .eq("id", itemId)
-      .eq("user_id", userId)
+    const { error } = await supabase.from("items").update(scalarUpdate).eq("id", itemId).eq("user_id", userId)
     // Wishlist -> collection takes a capped slot; the DB trigger rejects it at the cap.
     if (error) throw itemCapErrorFromDb(error) ?? error
     operations.push("updated item scalars")
@@ -248,9 +223,7 @@ export async function applySupabaseItemPatch({
     const currentVal = patch.current_value ?? null
     const valueDiffersFromLatest =
       (latestValue === null) !== (currentVal === null) ||
-      (latestValue !== null &&
-        currentVal !== null &&
-        Math.abs(latestValue - currentVal) >= 1e-6)
+      (latestValue !== null && currentVal !== null && Math.abs(latestValue - currentVal) >= 1e-6)
 
     if (valueDiffersFromLatest) {
       const { error } = await supabase.from("value_history").insert({

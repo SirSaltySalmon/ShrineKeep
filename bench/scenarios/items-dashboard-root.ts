@@ -1,10 +1,23 @@
 import { mapBox, mapTag } from "../../lib/graph/mappers"
-import { countChildBoxesByParent, countDescendantsById, normalizeBox, type BoxTreeRow } from "../../lib/sharing/box-editor"
+import {
+  countChildBoxesByParent,
+  countDescendantsById,
+  normalizeBox,
+  type BoxTreeRow,
+} from "../../lib/sharing/box-editor"
 import { loadDashboardRootData } from "../../lib/services/dashboard/load-dashboard-root"
 import type { Box, Item, Tag } from "../../lib/types"
 import { sortTagsByColorThenName } from "../../lib/utils"
 import { defineScenario } from "../lib/scenario"
-import { assertNotTruncated, CYPHER_ITEM_MAP, itemFingerprint, itemsFromGraph, itemsFromSql, SQL_ITEM_WITH_EMBEDS, type LoadedItem } from "./items-shared"
+import {
+  assertNotTruncated,
+  CYPHER_ITEM_MAP,
+  itemFingerprint,
+  itemsFromGraph,
+  itemsFromSql,
+  SQL_ITEM_WITH_EMBEDS,
+  type LoadedItem,
+} from "./items-shared"
 
 /** The props the scenario compares: the box tree and seed fields are left out. */
 type RootData = Omit<Awaited<ReturnType<typeof loadDashboardRootData>>, "boxTree" | "serverRenderedAt" | "loadFailed">
@@ -18,7 +31,12 @@ interface Expected {
 }
 
 /** The post-processing `loadDashboardRootData` does on its four result sets, applied to rows from one statement. */
-function assemble(rootBoxes: Record<string, unknown>[], rootItems: LoadedItem[], tags: Record<string, unknown>[], tree: BoxTreeRow[]): RootData {
+function assemble(
+  rootBoxes: Record<string, unknown>[],
+  rootItems: LoadedItem[],
+  tags: Record<string, unknown>[],
+  tree: BoxTreeRow[]
+): RootData {
   const descendantCounts = countDescendantsById(tree)
   return {
     initialBoxes: rootBoxes.map((box) => normalizeBox(box as { id: string }, descendantCounts)) as unknown as Box[],
@@ -61,7 +79,12 @@ export default defineScenario<Expected, RootData>({
       return data
     },
     async sql(ctx) {
-      const rows = await ctx.sql<{ boxes: Record<string, unknown>[]; items: { item: Record<string, unknown> }[]; tags: Record<string, unknown>[]; tree: BoxTreeRow[] }>(
+      const rows = await ctx.sql<{
+        boxes: Record<string, unknown>[]
+        items: { item: Record<string, unknown> }[]
+        tags: Record<string, unknown>[]
+        tree: BoxTreeRow[]
+      }>(
         `SELECT
            coalesce((SELECT jsonb_agg(to_jsonb(b) ORDER BY b.position) FROM public.boxes b WHERE b.user_id = $1 AND b.parent_box_id IS NULL), '[]'::jsonb) AS boxes,
            coalesce((SELECT jsonb_agg(jsonb_build_object('item', ${SQL_ITEM_WITH_EMBEDS}) ORDER BY i.position)
@@ -89,7 +112,10 @@ export default defineScenario<Expected, RootData>({
         (row.boxes as unknown[]).map((box) => mapBox(box, null)),
         itemsFromGraph(row.items as unknown[]),
         (row.tags as unknown[]).map(mapTag),
-        (row.tree as { id: string; parent_box_id: string | null }[]).map((node) => ({ id: node.id, parent_box_id: node.parent_box_id ?? null }))
+        (row.tree as { id: string; parent_box_id: string | null }[]).map((node) => ({
+          id: node.id,
+          parent_box_id: node.parent_box_id ?? null,
+        }))
       )
     },
   },
@@ -98,11 +124,23 @@ export default defineScenario<Expected, RootData>({
     boxes: data.initialBoxes
       .map((box) => {
         const row = box as unknown as Record<string, unknown>
-        return [box.id, row.parent_box_id ?? null, row.name, row.description ?? null, row.position ?? null, row.collection_visibility, row.share_financials, row.wishlist_visibility, row.descendant_count]
+        return [
+          box.id,
+          row.parent_box_id ?? null,
+          row.name,
+          row.description ?? null,
+          row.position ?? null,
+          row.collection_visibility,
+          row.share_financials,
+          row.wishlist_visibility,
+          row.descendant_count,
+        ]
       })
       .sort((a, b) => (String(a[0]) < String(b[0]) ? -1 : 1)),
     items: itemFingerprint(data.initialItems as unknown as LoadedItem[]),
-    tags: data.initialTags.map((tag) => [tag.id, tag.name, tag.color]).sort((a, b) => (String(a[0]) < String(b[0]) ? -1 : 1)),
+    tags: data.initialTags
+      .map((tag) => [tag.id, tag.name, tag.color])
+      .sort((a, b) => (String(a[0]) < String(b[0]) ? -1 : 1)),
     descendantCounts: sortedEntries(data.descendantCounts),
     childBoxCounts: sortedEntries(data.childBoxCounts),
   }),

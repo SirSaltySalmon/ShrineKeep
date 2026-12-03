@@ -1,11 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { POST } from "./route"
 
-const {
-  mockCreateSupabaseServerClient,
-  mockDeleteBoxesForUser,
-  mockStartRouteSpan,
-} = vi.hoisted(() => ({
+const { mockCreateSupabaseServerClient, mockDeleteBoxesForUser, mockStartRouteSpan } = vi.hoisted(() => ({
   mockCreateSupabaseServerClient: vi.fn(),
   mockDeleteBoxesForUser: vi.fn(),
   mockStartRouteSpan: vi.fn(),

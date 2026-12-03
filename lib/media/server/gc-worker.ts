@@ -3,10 +3,17 @@ export interface GcDependencies {
   remove(bucket: string, objectPath: string, signal: AbortSignal): Promise<{ error: unknown }>
 }
 
-interface Claim { id: string; bucket: string; objectPath: string; claimToken: string }
+interface Claim {
+  id: string
+  bucket: string
+  objectPath: string
+  claimToken: string
+}
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 function record(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null
 }
 
 function claims(value: unknown, limit: number): { assets: Claim[]; examined: number } {
@@ -16,16 +23,28 @@ function claims(value: unknown, limit: number): { assets: Claim[]; examined: num
   if (envelope?.ok !== true || !Array.isArray(assets) || assets.length > limit) throw new Error("invalid_claim")
   // The neo4j claim handler reports how many it claimed, including the ones the graph held back.
   const examined = typeof data?.examined === "number" && data.examined >= assets.length ? data.examined : assets.length
-  return { examined, assets: assets.map(value => {
-    const asset = record(value)
-    if (!asset || typeof asset.id !== "string" || !uuid.test(asset.id)
-      || typeof asset.claimToken !== "string" || !uuid.test(asset.claimToken)
-      || (asset.bucket !== "item-photos" && asset.bucket !== "avatars")
-      || typeof asset.objectPath !== "string" || asset.objectPath.length > 512
-      || !uuid.test(asset.objectPath.split("/")[0]) || !asset.objectPath.includes("/")
-      || asset.objectPath.includes("..") || asset.objectPath.includes("//")) throw new Error("invalid_claim")
-    return { id: asset.id, bucket: asset.bucket, objectPath: asset.objectPath, claimToken: asset.claimToken }
-  }) }
+  return {
+    examined,
+    assets: assets.map((value) => {
+      const asset = record(value)
+      if (
+        !asset ||
+        typeof asset.id !== "string" ||
+        !uuid.test(asset.id) ||
+        typeof asset.claimToken !== "string" ||
+        !uuid.test(asset.claimToken) ||
+        (asset.bucket !== "item-photos" && asset.bucket !== "avatars") ||
+        typeof asset.objectPath !== "string" ||
+        asset.objectPath.length > 512 ||
+        !uuid.test(asset.objectPath.split("/")[0]) ||
+        !asset.objectPath.includes("/") ||
+        asset.objectPath.includes("..") ||
+        asset.objectPath.includes("//")
+      )
+        throw new Error("invalid_claim")
+      return { id: asset.id, bucket: asset.bucket, objectPath: asset.objectPath, claimToken: asset.claimToken }
+    }),
+  }
 }
 
 export interface GcBatchOptions {
@@ -35,13 +54,19 @@ export interface GcBatchOptions {
   onlyOwner?: string
 }
 
-export interface GcCounts { claimed: number; examined: number; deleted: number; retry: number; deferred: number }
+export interface GcCounts {
+  claimed: number
+  examined: number
+  deleted: number
+  retry: number
+  deferred: number
+}
 
 /** One bounded durable batch. A crash/timeout leaves expiring claims for the next wakeup. */
 export async function runMediaGc(
   deps: GcDependencies,
   signal = AbortSignal.timeout(20_000),
-  options: GcBatchOptions = {},
+  options: GcBatchOptions = {}
 ): Promise<GcCounts> {
   const limit = options.limit ?? 4
   const args: Record<string, unknown> = { p_limit: limit }
@@ -49,28 +74,40 @@ export async function runMediaGc(
   const claimed = await deps.rpc("media_claim_gc", args, signal)
   if (claimed.error) throw new Error("claim_failed")
   const { assets, examined } = claims(claimed.data, limit)
-  const outcomes = await Promise.all(assets.map(async asset => {
-    try {
-      if (signal.aborted) return "deferred"
-      let success = false
+  const outcomes = await Promise.all(
+    assets.map(async (asset) => {
       try {
-        const removed = await deps.remove(asset.bucket, asset.objectPath, signal)
-        success = !removed.error
-      } catch { /* A failed or uncertain removal retries idempotently. */ }
-      if (signal.aborted) return "deferred"
-      const completed = await deps.rpc("media_complete_gc", {
-        p_asset_id: asset.id, p_claim_token: asset.claimToken, p_success: success,
-      }, signal)
-      if (completed.error || record(completed.data)?.ok !== true) return "deferred"
-      return success ? "deleted" : "retry"
-    } catch { return "deferred" }
-  }))
+        if (signal.aborted) return "deferred"
+        let success = false
+        try {
+          const removed = await deps.remove(asset.bucket, asset.objectPath, signal)
+          success = !removed.error
+        } catch {
+          /* A failed or uncertain removal retries idempotently. */
+        }
+        if (signal.aborted) return "deferred"
+        const completed = await deps.rpc(
+          "media_complete_gc",
+          {
+            p_asset_id: asset.id,
+            p_claim_token: asset.claimToken,
+            p_success: success,
+          },
+          signal
+        )
+        if (completed.error || record(completed.data)?.ok !== true) return "deferred"
+        return success ? "deleted" : "retry"
+      } catch {
+        return "deferred"
+      }
+    })
+  )
   return {
     claimed: assets.length,
     examined,
-    deleted: outcomes.filter(value => value === "deleted").length,
-    retry: outcomes.filter(value => value === "retry").length,
-    deferred: outcomes.filter(value => value === "deferred").length,
+    deleted: outcomes.filter((value) => value === "deleted").length,
+    retry: outcomes.filter((value) => value === "retry").length,
+    deferred: outcomes.filter((value) => value === "deferred").length,
   }
 }
 
@@ -91,7 +128,7 @@ const MIN_BATCH_MS = 5_000
  */
 export async function drainMediaGc(
   deps: GcDependencies,
-  options: GcBatchOptions & { budgetMs: number; now?: () => number },
+  options: GcBatchOptions & { budgetMs: number; now?: () => number }
 ): Promise<DrainResult> {
   const now = options.now ?? Date.now
   const started = now()
@@ -103,7 +140,8 @@ export async function drainMediaGc(
     let batch: GcCounts
     try {
       batch = await runMediaGc(deps, AbortSignal.timeout(Math.min(20_000, left)), {
-        limit: options.limit, onlyOwner: options.onlyOwner,
+        limit: options.limit,
+        onlyOwner: options.onlyOwner,
       })
     } catch {
       total.failed = true
@@ -127,7 +165,8 @@ export async function rejectWorkerRequest(request: Request, secret: string | und
   if (!secret || secret.length < 32) return new Response(null, { status: 503, headers })
   const supplied = request.headers.get("authorization") ?? ""
   if (supplied.length > 1024) return new Response(null, { status: 401, headers })
-  const digest = async (value: string) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)))
+  const digest = async (value: string) =>
+    new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)))
   const [expected, received] = await Promise.all([digest(`Bearer ${secret}`), digest(supplied)])
   let difference = 0
   for (let index = 0; index < expected.length; index++) difference |= expected[index] ^ received[index]

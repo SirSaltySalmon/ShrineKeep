@@ -2,12 +2,7 @@ import type { createSupabaseServerClient } from "@/lib/supabase/server"
 import type { BoxCopyPayload, ItemCopyPayload } from "@/lib/types"
 import { randomUUID } from "crypto"
 import { getCopySource } from "@/lib/data/copy"
-import type {
-  SourceBoxRow,
-  SourceItemRow,
-  SourceTreeItemRow,
-  SourceValueRow,
-} from "@/lib/data/copy/types"
+import type { SourceBoxRow, SourceItemRow, SourceTreeItemRow, SourceValueRow } from "@/lib/data/copy/types"
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>
 
@@ -104,9 +99,7 @@ function buildItemCopyPayloadFromRow(
     asset_id: p.asset_id ?? null,
     is_thumbnail: p.is_thumbnail,
   }))
-  const tagIds = (item.item_tags ?? [])
-    .map((it) => it.tag?.id)
-    .filter((id): id is string => typeof id === "string")
+  const tagIds = (item.item_tags ?? []).map((it) => it.tag?.id).filter((id): id is string => typeof id === "string")
 
   return {
     name: item.name,
@@ -144,9 +137,7 @@ export async function expandItemRefsToCreateInputs(
   const orderedRows = dedupedIds.map((id) => itemById.get(id)).filter((v): v is SourceItemRow => !!v)
 
   const wishlistPagePaste =
-    target.isWishlist &&
-    (target.boxId == null || target.boxId === "") &&
-    target.preserveItemKindsInBox !== true
+    target.isWishlist && (target.boxId == null || target.boxId === "") && target.preserveItemKindsInBox !== true
 
   if (wishlistPagePaste) {
     for (const row of orderedRows) {
@@ -164,9 +155,7 @@ export async function expandItemRefsToCreateInputs(
       asset_id: p.asset_id ?? null,
       is_thumbnail: p.is_thumbnail,
     }))
-    const tagIds = (item.item_tags ?? [])
-      .map((it) => it.tag?.id)
-      .filter((id): id is string => typeof id === "string")
+    const tagIds = (item.item_tags ?? []).map((it) => it.tag?.id).filter((id): id is string => typeof id === "string")
 
     const preserve = target.preserveItemKindsInBox === true && target.boxId != null
     if (preserve) {
@@ -215,8 +204,7 @@ export async function expandItemRefsToCreateInputs(
         expected_price: sourcePrice,
         thumbnail_url: item.thumbnail_url ?? null,
         box_id: null,
-        wishlist_target_box_id:
-          destBoxId ?? (item.is_wishlist ? (item.wishlist_target_box_id ?? null) : null),
+        wishlist_target_box_id: destBoxId ?? (item.is_wishlist ? (item.wishlist_target_box_id ?? null) : null),
         is_wishlist: true,
         photos,
         tag_ids: tagIds,
@@ -364,8 +352,7 @@ export function flattenBoxCopyTreesForAtomicPaste(trees: BoxCopyPayload[]): {
       position,
     })
     node.items.forEach((item, itemPos) => {
-      const thumbnailUrl =
-        item.photos?.find((p) => p.is_thumbnail)?.url ?? item.thumbnail_url ?? null
+      const thumbnailUrl = item.photos?.find((p) => p.is_thumbnail)?.url ?? item.thumbnail_url ?? null
       const sourcePrice = item.is_wishlist ? (item.expected_price ?? null) : (item.acquisition_price ?? null)
       const acquisitionDate = item.is_wishlist ? null : (item.acquisition_date ?? null)
       items.push({
@@ -383,8 +370,7 @@ export function flattenBoxCopyTreesForAtomicPaste(trees: BoxCopyPayload[]): {
       })
     })
     ;(node.wishlistItems ?? []).forEach((item, itemPos) => {
-      const thumbnailUrl =
-        item.photos?.find((p) => p.is_thumbnail)?.url ?? item.thumbnail_url ?? null
+      const thumbnailUrl = item.photos?.find((p) => p.is_thumbnail)?.url ?? item.thumbnail_url ?? null
       const sourcePrice = item.is_wishlist ? (item.expected_price ?? null) : (item.acquisition_price ?? null)
       wishlistItems.push({
         box_temp_id: tempId,

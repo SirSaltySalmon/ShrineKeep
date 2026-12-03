@@ -90,10 +90,7 @@ export interface AgentWishlistPriceBatch extends AgentSuggestionBatchBase {
   entries: AgentWishlistPriceSuggestion[]
 }
 
-export type AgentSuggestionBatch =
-  | AgentItemEditBatch
-  | AgentCreateItemsBatch
-  | AgentWishlistPriceBatch
+export type AgentSuggestionBatch = AgentItemEditBatch | AgentCreateItemsBatch | AgentWishlistPriceBatch
 
 export interface ApprovedItemEdit {
   id: string

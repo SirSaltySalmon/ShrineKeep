@@ -118,8 +118,8 @@ export function WishlistSharingPanel({
         <div>
           <h2 className="text-fluid-lg font-semibold">Wishlist settings</h2>
           <p className="text-fluid-sm text-muted-foreground mt-0.5">
-            The share link only controls whether this URL works. Change visibility on Wishlist by
-            editing individual boxes and the root (items not in a box).
+            The share link only controls whether this URL works. Change visibility on Wishlist by editing individual
+            boxes and the root (items not in a box).
           </p>
         </div>
       )}
@@ -154,14 +154,10 @@ export function WishlistSharingPanel({
             />
             {wishlistShareToken && (
               <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleCopy}
-                  className="shrink-0"
-                >
-                  {copied ? "Copied!" : (
+                <Button type="button" variant="outline" size="sm" onClick={handleCopy} className="shrink-0">
+                  {copied ? (
+                    "Copied!"
+                  ) : (
                     <>
                       <Copy className="h-4 w-4 mr-1" />
                       Copy
@@ -220,12 +216,7 @@ export function WishlistSharingPanel({
 
   if (isCard) {
     return (
-      <div
-        className={cn(
-          "w-full rounded-lg sk-outline bg-card text-card-foreground sk-flat-sm",
-          "p-4 sm:p-5 mb-8"
-        )}
-      >
+      <div className={cn("w-full rounded-lg sk-outline bg-card text-card-foreground sk-flat-sm", "p-4 sm:p-5 mb-8")}>
         {inner}
       </div>
     )

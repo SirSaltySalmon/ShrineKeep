@@ -2,17 +2,19 @@ import { NextResponse } from "next/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { POST } from "./route"
 
-const { mockRequireMutableUser, mockDeleteGraphPhoto, mockEnsureGraphUser, mockRelease, remove, from } = vi.hoisted(() => {
-  const remove = vi.fn()
-  return {
-    mockRelease: vi.fn(),
-    mockRequireMutableUser: vi.fn(),
-    mockDeleteGraphPhoto: vi.fn(),
-    mockEnsureGraphUser: vi.fn(),
-    remove,
-    from: vi.fn(),
+const { mockRequireMutableUser, mockDeleteGraphPhoto, mockEnsureGraphUser, mockRelease, remove, from } = vi.hoisted(
+  () => {
+    const remove = vi.fn()
+    return {
+      mockRelease: vi.fn(),
+      mockRequireMutableUser: vi.fn(),
+      mockDeleteGraphPhoto: vi.fn(),
+      mockEnsureGraphUser: vi.fn(),
+      remove,
+      from: vi.fn(),
+    }
   }
-})
+)
 
 vi.mock("@/lib/judge/require-mutable-user", () => ({ requireMutableUser: mockRequireMutableUser }))
 vi.mock("@/lib/data/item-edit/neo4j", () => ({ deleteGraphPhoto: mockDeleteGraphPhoto }))

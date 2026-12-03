@@ -75,13 +75,7 @@ export function SelectionActionBar({
   isPro = true,
   className,
 }: SelectionActionBarProps) {
-  const {
-    copiedItemRefs,
-    setCopiedItemRefs,
-    copiedBoxRefs,
-    setCopiedBoxRefs,
-    clearClipboard,
-  } = useCopiedItem()
+  const { copiedItemRefs, setCopiedItemRefs, copiedBoxRefs, setCopiedBoxRefs, clearClipboard } = useCopiedItem()
   const [pasting, setPasting] = useState(false)
   const [copying, setCopying] = useState(false)
   const [copiedDone, setCopiedDone] = useState(false)
@@ -100,10 +94,7 @@ export function SelectionActionBar({
   const selectedBoxNames = selectedBoxes.map((b) => b.name)
   const deleteBoxNamesMatch =
     selectedBoxes.length === 0 ||
-    selectedBoxNames
-      .slice()
-      .sort()
-      .join(", ") ===
+    selectedBoxNames.slice().sort().join(", ") ===
       deleteBoxConfirmNames
         .split(/,\s*/)
         .map((s) => s.trim())
@@ -178,10 +169,7 @@ export function SelectionActionBar({
       onItemCapReached
     ) {
       let fromTreeRefs = copiedBoxRefs?.estimatedCreateCount ?? 0
-      if (
-        copiedBoxRefs?.estimatedCreateCount == null &&
-        copiedBoxRefs?.rootBoxIds?.length
-      ) {
+      if (copiedBoxRefs?.estimatedCreateCount == null && copiedBoxRefs?.rootBoxIds?.length) {
         const countRes = await fetch("/api/boxes/subtree/count", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -218,7 +206,7 @@ export function SelectionActionBar({
             targetParentBoxId: pasteTarget.boxId,
           }),
         })
-        const data = await res.json().catch(() => ({} as { error?: string }))
+        const data = await res.json().catch(() => ({}) as { error?: string })
         if (res.status === 403 && data.error === "item_limit_reached") {
           onItemCapReached?.()
           return
@@ -240,7 +228,7 @@ export function SelectionActionBar({
             },
           }),
         })
-        const data = await res.json().catch(() => ({} as { error?: string }))
+        const data = await res.json().catch(() => ({}) as { error?: string })
         if (res.status === 403 && data.error === "item_limit_reached") {
           onItemCapReached?.()
           return
@@ -455,11 +443,9 @@ export function SelectionActionBar({
                     />
                     <span>
                       <strong>Move contents up:</strong> Move this box&apos;s items and sub-boxes{" "}
-                      {selectedBoxes.every((box) => !box.parent_box_id)
-                        ? "to the top level"
-                        : "into the box above it"}
-                      , then delete this box. Anything inside will follow the parent&apos;s sharing
-                      settings, which may make it visible to more people.
+                      {selectedBoxes.every((box) => !box.parent_box_id) ? "to the top level" : "into the box above it"},
+                      then delete this box. Anything inside will follow the parent&apos;s sharing settings, which may
+                      make it visible to more people.
                     </span>
                   </label>
                 </div>
@@ -473,9 +459,7 @@ export function SelectionActionBar({
             <Button
               variant="destructive"
               onClick={handleDeleteConfirm}
-              disabled={
-                (selectedBoxes.length > 0 && !deleteBoxNamesMatch) || deleting
-              }
+              disabled={(selectedBoxes.length > 0 && !deleteBoxNamesMatch) || deleting}
             >
               Delete
             </Button>

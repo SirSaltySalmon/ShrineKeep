@@ -42,7 +42,10 @@ describe("media_register_legacy_avatar on neo4j", () => {
     expect(result.error).toBeNull()
     const assetId = (result.data as { data: { assetId: string } }).data.assetId
     expect(result.data).toEqual({ ok: true, data: { assetId, state: "ready" } })
-    const profile = await world.pg.query("SELECT avatar_asset_id::text AS id FROM public.public_profiles WHERE user_id = $1", [legacy])
+    const profile = await world.pg.query(
+      "SELECT avatar_asset_id::text AS id FROM public.public_profiles WHERE user_id = $1",
+      [legacy]
+    )
     expect(profile.rows[0].id).toBe(assetId)
     expect(await graphAvatar(legacy)).toBe(assetId)
 

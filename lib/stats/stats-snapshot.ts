@@ -5,12 +5,7 @@ import {
   type BoxStatsSeries,
   type BoxStatsValueRecord,
 } from "@/lib/stats/box-stats-series"
-import {
-  aggregateItemsBy,
-  aggregateSize,
-  combineAggregates,
-  type StatsAggregate,
-} from "@/lib/stats/stats-aggregate"
+import { aggregateItemsBy, aggregateSize, combineAggregates, type StatsAggregate } from "@/lib/stats/stats-aggregate"
 
 /**
  * The stats snapshot: everything the owner's stats figures are computed from,
@@ -122,7 +117,12 @@ export function buildStatsSnapshot(
     today,
     revision,
     boxes: sortedBoxes(boxes),
-    aggregates: aggregateItemsBy(items, groupValueRecordsByItem(records), today, (item) => item.box_id ?? STATS_SNAPSHOT_LOOSE),
+    aggregates: aggregateItemsBy(
+      items,
+      groupValueRecordsByItem(records),
+      today,
+      (item) => item.box_id ?? STATS_SNAPSHOT_LOOSE
+    ),
   }
 }
 

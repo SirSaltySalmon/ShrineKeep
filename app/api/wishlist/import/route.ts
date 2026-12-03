@@ -37,8 +37,7 @@ function normalizeItems(input: unknown): WishlistImportItem[] | null {
     if (seen.has(key)) continue
     seen.add(key)
 
-    const description =
-      typeof item.description === "string" ? item.description.trim().slice(0, 5_000) || null : null
+    const description = typeof item.description === "string" ? item.description.trim().slice(0, 5_000) || null : null
     const expectedPrice = item.expected_price
     if (
       expectedPrice !== undefined &&
@@ -73,8 +72,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const targetBoxId =
-      typeof body.targetBoxId === "string" && body.targetBoxId ? body.targetBoxId : null
+    const targetBoxId = typeof body.targetBoxId === "string" && body.targetBoxId ? body.targetBoxId : null
     if (targetBoxId) {
       const owned = await getOwnedBoxIdSet(supabase, user.id, [targetBoxId])
       if (!owned.has(targetBoxId)) {
@@ -87,7 +85,9 @@ export async function POST(request: NextRequest) {
 
       const matches = new Map<string, "collection" | "wishlist">()
       for (const row of data ?? []) {
-        const key = String(row.name ?? "").trim().toLocaleLowerCase()
+        const key = String(row.name ?? "")
+          .trim()
+          .toLocaleLowerCase()
         if (!key) continue
         const kind = row.is_wishlist ? "wishlist" : "collection"
         if (!matches.has(key) || kind === "collection") matches.set(key, kind)

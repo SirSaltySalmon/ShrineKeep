@@ -1,7 +1,14 @@
 import { audienceRankCypher as rank } from "@/lib/graph/audience"
 import { LOCK_OWNER, writeRows } from "@/lib/graph/tx"
 import { fail, ok, type GraphRpcHandler } from "./shared"
-import { audienceArg, bigintArg, booleanArg, narrowerCypher as narrower, publishableCypher, uuidArg } from "./sharing_settings_shared"
+import {
+  audienceArg,
+  bigintArg,
+  booleanArg,
+  narrowerCypher as narrower,
+  publishableCypher,
+  uuidArg,
+} from "./sharing_settings_shared"
 
 /**
  * Neo4j port of `public.sharing_update_box(p_actor_id, p_box_id,

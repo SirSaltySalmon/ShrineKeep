@@ -40,7 +40,9 @@ describe("POST /api/agent/collection-context", () => {
     const description = `${"Notes ".repeat(60)}[Evidence](${url})`
     const query: Record<string, ReturnType<typeof vi.fn>> = {}
     for (const method of ["select", "eq", "is", "order"]) query[method] = vi.fn().mockReturnValue(query)
-    query.range = vi.fn().mockResolvedValue({ data: [{ id: "item-1", name: "Variant", description }], count: 1, error: null })
+    query.range = vi
+      .fn()
+      .mockResolvedValue({ data: [{ id: "item-1", name: "Variant", description }], count: 1, error: null })
     mockCreateSupabaseServerClient.mockResolvedValue({
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: "user-1" } } }) },
       from: vi.fn().mockReturnValue(query),
@@ -143,19 +145,44 @@ describe("POST /api/agent/collection-context in neo4j mode", () => {
     const from = signedIn({ id: USER })
     mockGetOwnedBoxIdSet.mockResolvedValue(new Set([BOX]))
     graph.pageCollectionItems.mockResolvedValue({
-      rows: [{ id: ITEM, name: "Vase", description: null, current_value: 2, acquisition_price: null, updated_at: "2026-01-02T03:04:05.123456+00:00", item_tags: [{ tag: { id: "t1", name: "Rare" } }] }],
+      rows: [
+        {
+          id: ITEM,
+          name: "Vase",
+          description: null,
+          current_value: 2,
+          acquisition_price: null,
+          updated_at: "2026-01-02T03:04:05.123456+00:00",
+          item_tags: [{ tag: { id: "t1", name: "Rare" } }],
+        },
+      ],
       total: 30,
     })
-    const response = await POST(makeRequest({ boxId: BOX.toUpperCase(), includeDescendants: true, userId: "someone-else" }) as any)
+    const response = await POST(
+      makeRequest({ boxId: BOX.toUpperCase(), includeDescendants: true, userId: "someone-else" }) as any
+    )
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toMatchObject({
-      items: [{ id: ITEM, name: "Vase", current_value: 2, updated_at: "2026-01-02T03:04:05.123456+00:00", tags: [{ id: "t1", name: "Rare" }] }],
+      items: [
+        {
+          id: ITEM,
+          name: "Vase",
+          current_value: 2,
+          updated_at: "2026-01-02T03:04:05.123456+00:00",
+          tags: [{ id: "t1", name: "Rare" }],
+        },
+      ],
       total: 30,
       nextOffset: 25,
     })
     expect(mockGetOwnedBoxIdSet).toHaveBeenCalledWith(expect.anything(), USER, [BOX])
     expect(mockEnsureGraphUser).toHaveBeenCalledWith(USER)
-    expect(graph.pageCollectionItems).toHaveBeenCalledWith(USER, { boxId: BOX, includeDescendants: true, offset: 0, limit: 25 })
+    expect(graph.pageCollectionItems).toHaveBeenCalledWith(USER, {
+      boxId: BOX,
+      includeDescendants: true,
+      offset: 0,
+      limit: 25,
+    })
     expect(from).not.toHaveBeenCalled()
 
     await POST(makeRequest({ itemIds: [ITEM.toUpperCase(), ITEM] }) as any)

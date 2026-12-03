@@ -76,8 +76,15 @@ describe("box subtree reads: Neo4j matches Supabase", () => {
                   children: [
                     {
                       name: "L4",
-                      items: [{ name: "L4 pin", tags: ["Mint"], values: [{ value: 1, recorded_at: "2026-03-03T03:03:03Z" }] }],
-                      children: [{ name: "L5", items: [{ name: "L5 stamp" }, { name: "L5 extra" }, { name: "L5 wish", is_wishlist: true }] }],
+                      items: [
+                        { name: "L4 pin", tags: ["Mint"], values: [{ value: 1, recorded_at: "2026-03-03T03:03:03Z" }] },
+                      ],
+                      children: [
+                        {
+                          name: "L5",
+                          items: [{ name: "L5 stamp" }, { name: "L5 extra" }, { name: "L5 wish", is_wishlist: true }],
+                        },
+                      ],
                     },
                   ],
                 },
@@ -86,7 +93,11 @@ describe("box subtree reads: Neo4j matches Supabase", () => {
             },
           ],
         },
-        { name: "Other", items: [{ name: "Other figure", photos: 1 }], children: [{ name: "Other child", items: [{ name: "Other child item" }] }] },
+        {
+          name: "Other",
+          items: [{ name: "Other figure", photos: 1 }],
+          children: [{ name: "Other child", items: [{ name: "Other child item" }] }],
+        },
         { name: "Untouched", items: [{ name: "Untouched item" }] },
       ],
       rootItems: [{ name: "Loose" }],
@@ -128,7 +139,14 @@ describe("box subtree reads: Neo4j matches Supabase", () => {
   it("covers what it claims", async () => {
     const deep = await graph.loadSubtree(world.owner.id, [seeded.boxIds.L1])
     expect(deep.boxes.map((box) => box.name).sort()).toEqual(["L1", "L2", "L3", "L3b", "L4", "L5"])
-    expect(deep.items.map((item) => item.name).sort()).toEqual(["L1 card", "L2 coin", "L3b token", "L4 pin", "L5 extra", "L5 stamp"])
+    expect(deep.items.map((item) => item.name).sort()).toEqual([
+      "L1 card",
+      "L2 coin",
+      "L3b token",
+      "L4 pin",
+      "L5 extra",
+      "L5 stamp",
+    ])
     const card = deep.items.find((item) => item.name === "L1 card")!
     expect(card.value_history).toEqual([
       { value: 2.25, recorded_at: "2026-01-01T10:00:00.123456+00:00" },
@@ -147,7 +165,11 @@ describe("box subtree reads: Neo4j matches Supabase", () => {
        CREATE (i)-[:HAS_PHOTO]->(:Photo {id: randomUUID(), url: 'x', storage_path: $path, is_thumbnail: false})`,
       { other: world.users[1].id, itemId: theirs.itemIds["Their item"], path: `${world.owner.id}/items/ghost.jpg` }
     )
-    const found = await findGraphReferencedStoragePaths(world.owner.id, [own, foreign, `${world.owner.id}/items/ghost.jpg`])
+    const found = await findGraphReferencedStoragePaths(world.owner.id, [
+      own,
+      foreign,
+      `${world.owner.id}/items/ghost.jpg`,
+    ])
     expect(Array.from(found)).toEqual([own])
   })
 })

@@ -128,8 +128,10 @@ export function BlindBoxGame() {
   }
 
   let message = `You know what to do.`
-  if (last?.source === "trade") message = `Traded ${TRADE_COST} spares for ${last.figure.name}. Somebody out there is happy too.`
-  else if (last?.isNew) message = `New: ${last.figure.name}. ${RARITY_LABEL[last.figure.rarity]}, worth about $${last.figure.value}.`
+  if (last?.source === "trade")
+    message = `Traded ${TRADE_COST} spares for ${last.figure.name}. Somebody out there is happy too.`
+  else if (last?.isNew)
+    message = `New: ${last.figure.name}. ${RARITY_LABEL[last.figure.rarity]}, worth about $${last.figure.value}.`
   else if (last) message = `Another ${last.figure.name}. That's a spare.`
 
   let endMessage: string | null = null
@@ -155,7 +157,10 @@ export function BlindBoxGame() {
               />
             ))}
           </div>
-          <span className="pointer-events-none absolute left-5 top-4 h-16 w-3 rotate-12 rounded-full bg-background/70" aria-hidden />
+          <span
+            className="pointer-events-none absolute left-5 top-4 h-16 w-3 rotate-12 rounded-full bg-background/70"
+            aria-hidden
+          />
         </div>
 
         <div
@@ -187,7 +192,11 @@ export function BlindBoxGame() {
               aria-label={`Turn the crank: pull one figure for $${PULL_COST}`}
               className="group relative flex h-24 w-24 shrink-0 items-center justify-center rounded-full border-2 border-foreground bg-background transition-transform motion-safe:enabled:hover:scale-105 motion-safe:enabled:active:scale-95 disabled:opacity-60 aria-disabled:pointer-events-none aria-disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
-              <span key={game.pulls} className={cn("flex h-full w-full items-center justify-center", busy && "sk-landing-crank")} aria-hidden>
+              <span
+                key={game.pulls}
+                className={cn("flex h-full w-full items-center justify-center", busy && "sk-landing-crank")}
+                aria-hidden
+              >
                 <span className="h-5 w-[4.5rem] rounded-full border-2 border-foreground bg-foreground" />
                 <span className="absolute h-7 w-7 rounded-full border-2 border-foreground bg-background" />
               </span>
@@ -195,9 +204,15 @@ export function BlindBoxGame() {
 
             <div className="relative flex min-w-0 flex-1 items-center justify-center overflow-hidden rounded-md border-2 border-foreground bg-background">
               {phase === "reveal" && last ? (
-                <div key={`${last.figure.id}-${game.pulls}-${unique}`} className="sk-landing-pop flex flex-col items-center py-1">
+                <div
+                  key={`${last.figure.id}-${game.pulls}-${unique}`}
+                  className="sk-landing-pop flex flex-col items-center py-1"
+                >
                   <Keeper spec={last.figure} className="h-16 w-auto" />
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-foreground" style={{ fontFamily: LANDING_FONT.mono }}>
+                  <span
+                    className="text-[10px] font-semibold uppercase tracking-wider text-foreground"
+                    style={{ fontFamily: LANDING_FONT.mono }}
+                  >
                     {last.isNew ? "New!" : "Spare"}
                   </span>
                 </div>
@@ -280,7 +295,10 @@ export function BlindBoxGame() {
                   key={fresh ? `${figure.id}-${count}` : figure.id}
                 />
                 <span className="mt-1 text-fluid-sm font-semibold text-foreground">{have ? figure.name : "???"}</span>
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground" style={{ fontFamily: LANDING_FONT.mono }}>
+                <span
+                  className="text-[10px] uppercase tracking-wider text-muted-foreground"
+                  style={{ fontFamily: LANDING_FONT.mono }}
+                >
                   {RARITY_LABEL[figure.rarity]}
                 </span>
                 {count > 1 && (
@@ -336,7 +354,9 @@ export function BlindBoxGame() {
         {/* The same three numbers the dashboard keeps for a real collection. */}
         <div className="mt-5 rounded-lg border-2 border-foreground bg-background p-3 lg:mt-4">
           <MoneyStats value={status.value} spent={status.spent} size="md" />
-          {best !== null && <p className="mt-1.5 text-fluid-xs text-muted-foreground">Your best: full set in {best} pulls.</p>}
+          {best !== null && (
+            <p className="mt-1.5 text-fluid-xs text-muted-foreground">Your best: full set in {best} pulls.</p>
+          )}
         </div>
 
         {/* Not muted: this line sits on the section's yellow tint, where muted text is under 4.5:1. */}

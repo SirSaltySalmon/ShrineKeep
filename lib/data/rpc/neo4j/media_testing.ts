@@ -77,5 +77,8 @@ export async function insertGraphPhoto(
 
 /** Move an asset's `created_at` back by `interval` (a Postgres interval, e.g. `'2 hours'`). */
 export async function backdateAsset(world: ParityWorld, assetId: string, interval: string): Promise<void> {
-  await world.pg.query("UPDATE public.media_assets SET created_at = now() - $2::interval WHERE id = $1", [assetId, interval])
+  await world.pg.query("UPDATE public.media_assets SET created_at = now() - $2::interval WHERE id = $1", [
+    assetId,
+    interval,
+  ])
 }

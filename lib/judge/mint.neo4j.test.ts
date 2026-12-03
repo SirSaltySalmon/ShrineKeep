@@ -56,7 +56,9 @@ describe("mintSandboxSession (neo4j mode)", () => {
     const { calls, update } = setup()
     const response = await mintSandboxSession(new Request("http://localhost/api/judge/enter") as never, "captcha")
     expect(response.status).toBe(200)
-    expect(update).toHaveBeenCalledWith(expect.objectContaining({ is_sandbox: true, sandbox_expires_at: expect.any(String) }))
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({ is_sandbox: true, sandbox_expires_at: expect.any(String) })
+    )
     expect(calls).toEqual(["flag:true", `graph:${MINTED}`])
   })
 

@@ -43,18 +43,14 @@ export default async function LegalDocPage({ params }: LegalDocPageProps) {
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
             components={{
-              h1: ({ children }) => (
-                <h1 className="text-fluid-2xl font-bold mb-4 text-foreground">{children}</h1>
-              ),
+              h1: ({ children }) => <h1 className="text-fluid-2xl font-bold mb-4 text-foreground">{children}</h1>,
               h2: ({ children }) => (
                 <h2 className="text-fluid-xl font-semibold mt-8 mb-3 text-foreground">{children}</h2>
               ),
               h3: ({ children }) => (
                 <h3 className="text-fluid-lg font-semibold mt-6 mb-2 text-foreground">{children}</h3>
               ),
-              p: ({ children }) => (
-                <p className="text-fluid-sm leading-7 mb-4 text-foreground">{children}</p>
-              ),
+              p: ({ children }) => <p className="text-fluid-sm leading-7 mb-4 text-foreground">{children}</p>,
               ul: ({ children }) => (
                 <ul className="list-disc pl-6 mb-4 space-y-1 text-fluid-sm text-foreground">{children}</ul>
               ),
@@ -69,9 +65,7 @@ export default async function LegalDocPage({ params }: LegalDocPageProps) {
                 </a>
               ),
               hr: () => <hr className="my-6 border-border" />,
-              code: ({ children }) => (
-                <code className="rounded bg-muted px-1.5 py-0.5 text-fluid-xs">{children}</code>
-              ),
+              code: ({ children }) => <code className="rounded bg-muted px-1.5 py-0.5 text-fluid-xs">{children}</code>,
             }}
           >
             {content}
@@ -81,4 +75,3 @@ export default async function LegalDocPage({ params }: LegalDocPageProps) {
     </main>
   )
 }
-

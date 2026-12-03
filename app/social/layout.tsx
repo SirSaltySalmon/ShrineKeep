@@ -5,11 +5,7 @@ import { redirectIfAccountGone } from "@/lib/auth/account-gone"
 import { publicNickname } from "@/lib/sharing/identity"
 import AppNav from "@/components/app-nav"
 
-export default async function SocialLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default async function SocialLayout({ children }: { children: React.ReactNode }) {
   if (process.env.SOCIAL_MUTATIONS_ENABLED !== "true") {
     notFound()
   }

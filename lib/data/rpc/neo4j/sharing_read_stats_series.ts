@@ -105,7 +105,8 @@ function addMonths(dayNumber: number, months: number): number {
   const index = year * 12 + (month - 1) + months
   const targetYear = Math.floor(index / 12)
   const targetMonth = index - targetYear * 12 + 1
-  const length = dayFromCivil(targetMonth === 12 ? targetYear + 1 : targetYear, targetMonth === 12 ? 1 : targetMonth + 1, 1) -
+  const length =
+    dayFromCivil(targetMonth === 12 ? targetYear + 1 : targetYear, targetMonth === 12 ? 1 : targetMonth + 1, 1) -
     dayFromCivil(targetYear, targetMonth, 1)
   return dayFromCivil(targetYear, targetMonth, Math.min(day, length))
 }
@@ -150,7 +151,12 @@ const money = (cents: number) => cents / 100 || 0
  * are the request's `p_from` / `p_to` (day numbers or null), `today` the UTC
  * day the request runs on.
  */
-export function buildStatsPayload(items: StatsItem[], from: number | null, to: number | null, today: number): StatsPayload {
+export function buildStatsPayload(
+  items: StatsItem[],
+  from: number | null,
+  to: number | null,
+  today: number
+): StatsPayload {
   // start_d: p_from, else the earliest acquisition date or value point of a permitted item, capped at today.
   let start = from
   if (start === null) {

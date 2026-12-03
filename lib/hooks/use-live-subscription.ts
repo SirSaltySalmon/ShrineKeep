@@ -19,9 +19,7 @@ export function useLiveSubscription({
   const [liveItemCount, setLiveItemCount] = useState(itemCount)
   const [liveIsPro, setLiveIsPro] = useState(isPro)
   const [liveSubscriptionStatus, setLiveSubscriptionStatus] = useState(subscriptionStatus)
-  const [livePastDueGraceEndsAt, setLivePastDueGraceEndsAt] = useState<string | null>(
-    pastDueGraceEndsAt
-  )
+  const [livePastDueGraceEndsAt, setLivePastDueGraceEndsAt] = useState<string | null>(pastDueGraceEndsAt)
   const [pastDueGraceDays, setPastDueGraceDays] = useState(PAST_DUE_GRACE_DAYS)
 
   useEffect(() => {

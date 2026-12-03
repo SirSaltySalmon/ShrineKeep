@@ -56,9 +56,7 @@ export async function createBoxes(
   }
 
   // Validate all parent boxes belong to user if provided
-  const parentBoxIds = boxes
-    .map((b) => b.parent_box_id)
-    .filter((id): id is string => id != null && id !== "")
+  const parentBoxIds = boxes.map((b) => b.parent_box_id).filter((id): id is string => id != null && id !== "")
 
   if (parentBoxIds.length > 0) {
     const validParentIds = await validateBoxesBelongToUser(supabase, userId, parentBoxIds)
@@ -76,10 +74,7 @@ export async function createBoxes(
     user_id: userId,
   }))
 
-  const { data: newBoxes, error } = await supabase
-    .from("boxes")
-    .insert(boxDataArray)
-    .select("id")
+  const { data: newBoxes, error } = await supabase.from("boxes").insert(boxDataArray).select("id")
 
   if (error) throw error
   if (!newBoxes || newBoxes.length !== boxes.length) {
@@ -88,4 +83,3 @@ export async function createBoxes(
 
   return newBoxes.map((box) => box.id)
 }
-

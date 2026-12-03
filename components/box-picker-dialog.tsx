@@ -23,12 +23,7 @@ interface BoxPickerDialogProps {
   onConfirm: (boxId: string | null) => void
 }
 
-export default function BoxPickerDialog({
-  open,
-  onOpenChange,
-  initialBoxId,
-  onConfirm,
-}: BoxPickerDialogProps) {
+export default function BoxPickerDialog({ open, onOpenChange, initialBoxId, onConfirm }: BoxPickerDialogProps) {
   const supabase = createSupabaseClient()
   const [currentBoxId, setCurrentBoxId] = useState<string | null>(initialBoxId)
   const [currentBox, setCurrentBox] = useState<Box | null>(null)
@@ -72,21 +67,14 @@ export default function BoxPickerDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2 layout-shrink-visible">
-          <Breadcrumbs
-            currentBoxId={currentBoxId}
-            onBoxClick={(box) => setCurrentBoxId(box?.id ?? null)}
-          />
+          <Breadcrumbs currentBoxId={currentBoxId} onBoxClick={(box) => setCurrentBoxId(box?.id ?? null)} />
           <div className="rounded-md sk-outline bg-muted/40 p-3 text-fluid-sm">
             Selected box: <span className="font-medium">{currentBox?.name ?? "None (root wishlist)"}</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[360px] overflow-y-auto pr-1">
-            {loading && (
-              <div className="text-fluid-sm text-muted-foreground col-span-full">Loading boxes...</div>
-            )}
+            {loading && <div className="text-fluid-sm text-muted-foreground col-span-full">Loading boxes...</div>}
             {!loading && childBoxes.length === 0 && (
-              <div className="text-fluid-sm text-muted-foreground col-span-full">
-                No child boxes here.
-              </div>
+              <div className="text-fluid-sm text-muted-foreground col-span-full">No child boxes here.</div>
             )}
             {!loading &&
               childBoxes.map((box) => (

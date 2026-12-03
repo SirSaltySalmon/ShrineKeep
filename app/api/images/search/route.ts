@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
-import {
-  captureRouteException,
-  captureRouteMessage,
-  startRouteSpan,
-} from "@/lib/monitoring/sentry"
+import { captureRouteException, captureRouteMessage, startRouteSpan } from "@/lib/monitoring/sentry"
 
 /**
  * SerpAPI image search proxy (google_images_light engine).
@@ -46,10 +42,7 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
   const q = searchParams.get("q")
   if (!q?.trim()) {
-    return NextResponse.json(
-      { error: "Missing search query (q)." },
-      { status: 400 }
-    )
+    return NextResponse.json({ error: "Missing search query (q)." }, { status: 400 })
   }
 
   try {
@@ -86,10 +79,7 @@ export async function GET(request: NextRequest) {
           details_preview: text.slice(0, 200),
         },
       })
-      return NextResponse.json(
-        { error: `SerpAPI error: ${res.status}`, details: text.slice(0, 200) },
-        { status: 502 }
-      )
+      return NextResponse.json({ error: `SerpAPI error: ${res.status}`, details: text.slice(0, 200) }, { status: 502 })
     }
 
     const data = (await res.json()) as {
@@ -110,15 +100,11 @@ export async function GET(request: NextRequest) {
           provider_error: data.error,
         },
       })
-      return NextResponse.json(
-        { error: data.error },
-        { status: 502 }
-      )
+      return NextResponse.json({ error: data.error }, { status: 502 })
     }
 
     // SerpAPI light API uses "images_results"; full API uses "image_results"
-    const imageResults =
-      data.images_results ?? data.image_results ?? []
+    const imageResults = data.images_results ?? data.image_results ?? []
     const allUrls = imageResults
       .map((item) => {
         const raw = item.original ?? item.thumbnail ?? item.link
@@ -148,9 +134,6 @@ export async function GET(request: NextRequest) {
         operation: "search_images",
       },
     })
-    return NextResponse.json(
-      { error: "Image search failed. Please try again." },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Image search failed. Please try again." }, { status: 500 })
   }
 }

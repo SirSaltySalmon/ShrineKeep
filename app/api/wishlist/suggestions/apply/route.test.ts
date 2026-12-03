@@ -45,9 +45,7 @@ describe("POST /api/wishlist/suggestions/apply", () => {
   })
 
   it("applies valuation without expected price", async () => {
-    mockCreateSupabaseServerClient.mockResolvedValue(
-      authenticatedSupabase([{ id: "item-1", updated_at: "v1" }])
-    )
+    mockCreateSupabaseServerClient.mockResolvedValue(authenticatedSupabase([{ id: "item-1", updated_at: "v1" }]))
     mockApplyItemPatch.mockResolvedValue(undefined)
     const response = await POST(
       makeRequest({
@@ -63,19 +61,19 @@ describe("POST /api/wishlist/suggestions/apply", () => {
   })
 
   it("applies metadata-only wishlist edits", async () => {
-    mockCreateSupabaseServerClient.mockResolvedValue(
-      authenticatedSupabase([{ id: "item-1", updated_at: "v1" }])
-    )
+    mockCreateSupabaseServerClient.mockResolvedValue(authenticatedSupabase([{ id: "item-1", updated_at: "v1" }]))
     mockApplyItemPatch.mockResolvedValue(undefined)
     const response = await POST(
       makeRequest({
-        changes: [{
-          id: "item-1",
-          expected_updated_at: "v1",
-          name: "Updated wish",
-          description: "Updated details",
-          tag_ids: ["tag-1"],
-        }],
+        changes: [
+          {
+            id: "item-1",
+            expected_updated_at: "v1",
+            name: "Updated wish",
+            description: "Updated details",
+            tag_ids: ["tag-1"],
+          },
+        ],
       }) as never
     )
     expect(response.status).toBe(200)
@@ -92,12 +90,8 @@ describe("POST /api/wishlist/suggestions/apply", () => {
   })
 
   it("rejects a row with no editable fields", async () => {
-    mockCreateSupabaseServerClient.mockResolvedValue(
-      authenticatedSupabase([{ id: "item-1", updated_at: "v1" }])
-    )
-    const response = await POST(
-      makeRequest({ changes: [{ id: "item-1", expected_updated_at: "v1" }] }) as never
-    )
+    mockCreateSupabaseServerClient.mockResolvedValue(authenticatedSupabase([{ id: "item-1", updated_at: "v1" }]))
+    const response = await POST(makeRequest({ changes: [{ id: "item-1", expected_updated_at: "v1" }] }) as never)
     expect(response.status).toBe(400)
     expect(mockApplyItemPatch).not.toHaveBeenCalled()
   })

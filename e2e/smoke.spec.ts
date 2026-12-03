@@ -28,7 +28,6 @@ test("judge page renders without minting", async ({ page }) => {
   await expect(page.getByRole("button", { name: /enter sandbox/i })).toBeVisible()
 })
 
-
 test("authenticated user can sign in and open dashboard", async ({ page }) => {
   test.skip(!hasAuthCredentials, "E2E auth credentials are required for authenticated smoke tests")
 

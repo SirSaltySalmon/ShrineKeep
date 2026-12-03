@@ -7,11 +7,7 @@ import AppNav from "@/components/app-nav"
 import { CopiedItemProvider } from "@/lib/copied-item-context"
 import DashboardCachePersister from "@/components/dashboard-cache-persister"
 
-export default async function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user: authUser } = await getRequestSession()
 
   if (!authUser) {

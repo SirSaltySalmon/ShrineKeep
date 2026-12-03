@@ -27,8 +27,7 @@ export async function POST(request: NextRequest) {
     const itemCount = await getSubtreeData(supabase).countCollectionItems(user.id, rootIds)
     return NextResponse.json({ itemCount })
   } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : "Failed to count subtree items"
+    const message = error instanceof Error ? error.message : "Failed to count subtree items"
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }

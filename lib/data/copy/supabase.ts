@@ -16,11 +16,7 @@ type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>
 
 /** The queries `lib/api/copy-expand.ts` ran before the experiment, unchanged and in the same order. */
 
-async function fetchSubtreeBoxIds(
-  supabase: Supabase,
-  userId: string,
-  rootIds: string[]
-): Promise<string[]> {
+async function fetchSubtreeBoxIds(supabase: Supabase, userId: string, rootIds: string[]): Promise<string[]> {
   const allBoxIds = new Set<string>(rootIds)
   let currentLevel = [...rootIds]
 
@@ -42,7 +38,8 @@ async function fetchSubtreeBoxIds(
 async function loadItems(supabase: Supabase, userId: string, dedupedIds: string[]): Promise<LoadedItems> {
   const { data: sourceItems, error: itemsError } = await supabase
     .from("items")
-    .select(`
+    .select(
+      `
       id,
       user_id,
       name,
@@ -58,7 +55,8 @@ async function loadItems(supabase: Supabase, userId: string, dedupedIds: string[
       item_tags (
         tag:tags (id)
       )
-    `)
+    `
+    )
     .in("id", dedupedIds)
     .eq("user_id", userId)
 
@@ -99,7 +97,8 @@ async function loadTrees(supabase: Supabase, userId: string, rootIds: string[]):
 
   const { data: items, error: itemsError } = await supabase
     .from("items")
-    .select(`
+    .select(
+      `
       id,
       box_id,
       user_id,
@@ -117,7 +116,8 @@ async function loadTrees(supabase: Supabase, userId: string, rootIds: string[]):
       item_tags (
         tag:tags (id)
       )
-    `)
+    `
+    )
     .in("box_id", subtreeIds)
     .eq("user_id", userId)
     .eq("is_wishlist", false)
@@ -125,7 +125,8 @@ async function loadTrees(supabase: Supabase, userId: string, rootIds: string[]):
 
   const { data: wishlistItems, error: wishlistItemsError } = await supabase
     .from("items")
-    .select(`
+    .select(
+      `
       id,
       wishlist_target_box_id,
       user_id,
@@ -142,7 +143,8 @@ async function loadTrees(supabase: Supabase, userId: string, rootIds: string[]):
       item_tags (
         tag:tags (id)
       )
-    `)
+    `
+    )
     .in("wishlist_target_box_id", subtreeIds)
     .eq("user_id", userId)
     .eq("is_wishlist", true)

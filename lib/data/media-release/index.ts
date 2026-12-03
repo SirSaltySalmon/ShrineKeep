@@ -72,7 +72,8 @@ export async function resolveOwnedAssets(
   const paths = new Set<string>()
   photos.forEach((photo) => {
     if (isUuid(photo.asset_id)) ids.add(photo.asset_id.toLowerCase())
-    else if (typeof photo.storage_path === "string" && isOwnedPath(photo.storage_path, owner)) paths.add(photo.storage_path)
+    else if (typeof photo.storage_path === "string" && isOwnedPath(photo.storage_path, owner))
+      paths.add(photo.storage_path)
   })
   const owned: Record<string, OwnedAsset> = {}
   const keep = (rows: unknown) =>

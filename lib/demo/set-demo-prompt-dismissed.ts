@@ -2,15 +2,8 @@ import type { createSupabaseServerClient } from "@/lib/supabase/server"
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>
 
-export async function setDashboardDemoPromptDismissed(
-  supabase: Supabase,
-  userId: string
-): Promise<void> {
-  const { data: row } = await supabase
-    .from("user_settings")
-    .select("user_id")
-    .eq("user_id", userId)
-    .maybeSingle()
+export async function setDashboardDemoPromptDismissed(supabase: Supabase, userId: string): Promise<void> {
+  const { data: row } = await supabase.from("user_settings").select("user_id").eq("user_id", userId).maybeSingle()
 
   if (row) {
     const { error } = await supabase

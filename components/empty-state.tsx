@@ -42,7 +42,11 @@ interface EmptyStateKeeperProps {
 export function EmptyStateKeeper({ size = "md", className }: EmptyStateKeeperProps) {
   // False while hydrating server HTML, true when this mounts on the client. Only a figure that
   // arrives after server HTML was already on screen fades in; one drawn before paint does not.
-  const mountedOnClient = useSyncExternalStore(subscribeToNothing, () => true, () => false)
+  const mountedOnClient = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false
+  )
   const [fadeIn] = useState(!mountedOnClient)
   const [spec, setSpec] = useState<KeeperSpec | null>(null)
 

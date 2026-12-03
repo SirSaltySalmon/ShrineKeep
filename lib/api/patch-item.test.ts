@@ -167,15 +167,22 @@ describe("applyItemPatch", () => {
   it("stops before photo, storage, tag, or history writes when the move conflicts", async () => {
     const conflict = { code: "P0001", message: "privacy_conflict" }
     const { supabase, remove, calls } = makeSupabase({
-      item: { id: "item-1" }, itemUpdateError: conflict,
+      item: { id: "item-1" },
+      itemUpdateError: conflict,
     })
-    await expect(applyItemPatch({
-      supabase, userId: "user-1",
-      patch: {
-        id: "item-1", wishlist_target_box_id: "public-box", current_value: 10,
-        photos: { delete: ["photo-1"] }, tag_ids: ["tag-1"],
-      },
-    })).rejects.toEqual(conflict)
+    await expect(
+      applyItemPatch({
+        supabase,
+        userId: "user-1",
+        patch: {
+          id: "item-1",
+          wishlist_target_box_id: "public-box",
+          current_value: 10,
+          photos: { delete: ["photo-1"] },
+          tag_ids: ["tag-1"],
+        },
+      })
+    ).rejects.toEqual(conflict)
     expect(calls.photosDelete).toEqual([])
     expect(calls.photosUpdate).toEqual([])
     expect(calls.photosInsert).toEqual([])
@@ -258,9 +265,7 @@ describe("applyItemPatch", () => {
 
     expect(remove).not.toHaveBeenCalled()
     expect(calls.photosDelete).toEqual([])
-    expect(calls.photosUpdate).toEqual(
-      expect.arrayContaining([{ is_thumbnail: false }, { is_thumbnail: true }])
-    )
+    expect(calls.photosUpdate).toEqual(expect.arrayContaining([{ is_thumbnail: false }, { is_thumbnail: true }]))
   })
 
   it("deletes unreferenced storage when the last photo row is removed", async () => {

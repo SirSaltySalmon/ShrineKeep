@@ -9,10 +9,7 @@ import type { ValueHistoryRow } from "./types"
  * alone without an error on update and delete.
  */
 
-export async function listSupabaseValueHistory(
-  supabase: SupabaseClient,
-  itemId: string
-): Promise<ValueHistoryRow[]> {
+export async function listSupabaseValueHistory(supabase: SupabaseClient, itemId: string): Promise<ValueHistoryRow[]> {
   const { data, error } = await supabase
     .from("value_history")
     .select("*")
@@ -24,10 +21,7 @@ export async function listSupabaseValueHistory(
 }
 
 export async function deleteSupabaseValuePoint(supabase: SupabaseClient, recordId: string): Promise<void> {
-  const { error } = await supabase
-    .from("value_history")
-    .delete()
-    .eq("id", recordId)
+  const { error } = await supabase.from("value_history").delete().eq("id", recordId)
 
   if (error) throw error
 }
@@ -38,10 +32,7 @@ export async function updateSupabaseValuePointDate(
   recordId: string,
   recordedAt: string
 ): Promise<void> {
-  const { error } = await supabase
-    .from("value_history")
-    .update({ recorded_at: recordedAt })
-    .eq("id", recordId)
+  const { error } = await supabase.from("value_history").update({ recorded_at: recordedAt }).eq("id", recordId)
 
   if (error) throw error
 }

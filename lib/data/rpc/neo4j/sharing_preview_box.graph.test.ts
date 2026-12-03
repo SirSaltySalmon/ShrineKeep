@@ -8,11 +8,13 @@ vi.setConfig({ testTimeout: 60_000, hookTimeout: 120_000 })
 
 afterAll(cleanupWorlds)
 
-const preview = (box: string, settings: Record<string, unknown> = {}) => (side: { userId: string; seed: { boxIds: Record<string, string> } }) => ({
-  p_actor_id: side.userId,
-  p_box_id: side.seed.boxIds[box],
-  ...settings,
-})
+const preview =
+  (box: string, settings: Record<string, unknown> = {}) =>
+  (side: { userId: string; seed: { boxIds: Record<string, string> } }) => ({
+    p_actor_id: side.userId,
+    p_box_id: side.seed.boxIds[box],
+    ...settings,
+  })
 
 describe("sharing_preview_box on Neo4j matches the SQL function", () => {
   it("counts descendants of a deep tree, and of a leaf", async () => {
@@ -28,22 +30,47 @@ describe("sharing_preview_box on Neo4j matches the SQL function", () => {
     const pair = await createPair(deepTree)
     const cases: Record<string, unknown>[] = [
       // Narrow Top to friends: Top, Mid (collection), Sibling.
-      { p_collection_visibility: "friends", p_share_financials: true, p_wishlist_visibility: "public", p_apply_descendants: false },
+      {
+        p_collection_visibility: "friends",
+        p_share_financials: true,
+        p_wishlist_visibility: "public",
+        p_apply_descendants: false,
+      },
       // Narrow to private everywhere, applying financials.
-      { p_collection_visibility: "private", p_share_financials: false, p_wishlist_visibility: "private", p_apply_descendants: true },
+      {
+        p_collection_visibility: "private",
+        p_share_financials: false,
+        p_wishlist_visibility: "private",
+        p_apply_descendants: true,
+      },
       // No change at all.
-      { p_collection_visibility: "public", p_share_financials: true, p_wishlist_visibility: "public", p_apply_descendants: false },
+      {
+        p_collection_visibility: "public",
+        p_share_financials: true,
+        p_wishlist_visibility: "public",
+        p_apply_descendants: false,
+      },
       // Only financials, applied down.
-      { p_collection_visibility: "public", p_share_financials: true, p_wishlist_visibility: "public", p_apply_descendants: true },
+      {
+        p_collection_visibility: "public",
+        p_share_financials: true,
+        p_wishlist_visibility: "public",
+        p_apply_descendants: true,
+      },
     ]
     const counts: number[] = []
-    for (const settings of cases) counts.push((await callBoth(pair, "sharing_preview_box", preview("Top", settings))).graph.data.affectedCount)
+    for (const settings of cases)
+      counts.push((await callBoth(pair, "sharing_preview_box", preview("Top", settings))).graph.data.affectedCount)
     expect(counts).toEqual([3, 5, 0, 2])
   })
 
   it("leaves affectedCount out unless all four new settings are given", async () => {
     const pair = await createPair(deepTree)
-    const outcome = await callBoth(pair, "sharing_preview_box", preview("Top", { p_collection_visibility: "private", p_share_financials: false }))
+    const outcome = await callBoth(
+      pair,
+      "sharing_preview_box",
+      preview("Top", { p_collection_visibility: "private", p_share_financials: false })
+    )
     expect(outcome.graph.data.affectedCount).toBeUndefined()
   })
 })

@@ -1,11 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { BOX_SKELETON_FIXTURES } from "@/components/boneyard-fixtures"
-import {
-  INTENT_DWELL_MS,
-  createIntentTimer,
-  shouldStartIntent,
-  type IntentState,
-} from "./folder-prefetch"
+import { INTENT_DWELL_MS, createIntentTimer, shouldStartIntent, type IntentState } from "./folder-prefetch"
 
 const ready: IntentState = { boxId: "b1", enabled: true, dragActive: false }
 const mouse = { kind: "pointer" as const, pointerType: "mouse", buttons: 0 }

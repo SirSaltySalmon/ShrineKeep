@@ -4,10 +4,7 @@ import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import type { BoxCopyPayload } from "@/lib/types"
 import { itemCapResponse } from "@/lib/api/item-cap-error"
-import {
-  expandBoxRefsToTrees,
-  flattenBoxCopyTreesForAtomicPaste,
-} from "@/lib/api/copy-expand"
+import { expandBoxRefsToTrees, flattenBoxCopyTreesForAtomicPaste } from "@/lib/api/copy-expand"
 import { getEffectiveCap, getSubscriptionStatus } from "@/lib/subscription"
 import { getOwnedBoxIdSet } from "@/lib/api/validate-box-ownership"
 import {
@@ -31,16 +28,12 @@ export async function POST(request: NextRequest) {
     const { supabase, user } = session
 
     const body = (await request.json()) as PasteBoxesRequestBody
-    const { inputTrees, sourceRootBoxIds, targetParentBoxId } =
-      parsePasteBoxesRequest(body)
+    const { inputTrees, sourceRootBoxIds, targetParentBoxId } = parsePasteBoxesRequest(body)
 
     if (getDataBackend() === "neo4j") {
       // Ids reach Cypher only as validated UUIDs; Postgres rejects the rest when it casts them.
       if (targetParentBoxId !== null && !isUuid(targetParentBoxId)) {
-        return NextResponse.json(
-          { error: "targetParentBoxId must reference one of your boxes" },
-          { status: 400 }
-        )
+        return NextResponse.json({ error: "targetParentBoxId must reference one of your boxes" }, { status: 400 })
       }
       if (!Array.isArray(sourceRootBoxIds) || !sourceRootBoxIds.every(isUuid)) {
         return NextResponse.json({ error: INVALID_BOX_ID }, { status: 400 })
@@ -49,14 +42,9 @@ export async function POST(request: NextRequest) {
     }
 
     if (targetParentBoxId) {
-      const ownedParents = await getOwnedBoxIdSet(supabase, user.id, [
-        targetParentBoxId,
-      ])
+      const ownedParents = await getOwnedBoxIdSet(supabase, user.id, [targetParentBoxId])
       if (!ownedParents.has(targetParentBoxId)) {
-        return NextResponse.json(
-          { error: "targetParentBoxId must reference one of your boxes" },
-          { status: 400 }
-        )
+        return NextResponse.json({ error: "targetParentBoxId must reference one of your boxes" }, { status: 400 })
       }
     }
 
@@ -73,11 +61,7 @@ export async function POST(request: NextRequest) {
     let rpcCap: number | null = null
     if (getDataBackend() !== "neo4j") {
       const { isPro } = await getSubscriptionStatus(supabase, user.id)
-      const cap = await getEffectiveCap(
-        supabase,
-        user.id,
-        isPro
-      )
+      const cap = await getEffectiveCap(supabase, user.id, isPro)
       rpcCap = Number.isFinite(cap) ? cap : null
     }
 
@@ -102,15 +86,11 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, createdBoxIds })
   } catch (error: unknown) {
-    if (
-      error instanceof Error &&
-      error.message === "trees array or sourceRootBoxIds array is required"
-    ) {
+    if (error instanceof Error && error.message === "trees array or sourceRootBoxIds array is required") {
       return NextResponse.json({ error: error.message }, { status: 400 })
     }
 
-    const message =
-      error instanceof Error ? error.message : "Failed to paste box tree"
+    const message = error instanceof Error ? error.message : "Failed to paste box tree"
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }

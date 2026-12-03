@@ -90,7 +90,10 @@ describe("box tree", () => {
     const tree = buildBoxTree(rows, "1")
     expect(tree.boxes[0].sharing).toBeDefined()
     const patchedSharing = { ...tree.boxes[1].sharing!, __patched: true } as unknown as Box["sharing"]
-    const patched = { ...tree, boxes: tree.boxes.map((b) => (b.id === "cards" ? { ...b, sharing: patchedSharing } : b)) }
+    const patched = {
+      ...tree,
+      boxes: tree.boxes.map((b) => (b.id === "cards" ? { ...b, sharing: patchedSharing } : b)),
+    }
     const index = indexBoxTree(patched)
     expect(index.byId.get("cards")?.sharing).toBe(patchedSharing)
     expect(boxTreeFolder(index, null)[0].sharing).toBe(patchedSharing)

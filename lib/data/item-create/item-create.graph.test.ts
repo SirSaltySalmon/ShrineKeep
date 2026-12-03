@@ -208,7 +208,13 @@ describe("createItems parity (supabase vs neo4j)", () => {
         tagIds: [],
       },
       {
-        itemData: { name: "Loose wish", box_id: null, wishlist_target_box_id: null, user_id: userId, is_wishlist: true },
+        itemData: {
+          name: "Loose wish",
+          box_id: null,
+          wishlist_target_box_id: null,
+          user_id: userId,
+          is_wishlist: true,
+        },
         // An empty copied history: no value point even with a current value.
         valueHistory: [],
         currentValue: 5,
@@ -255,7 +261,14 @@ describe("createItems parity (supabase vs neo4j)", () => {
       return [
         {
           itemData: { name: "Asset photo item", user_id: userId, is_wishlist: false, acquisition_date: "2026-02-03" },
-          photos: [{ url: "https://example.invalid/asset.jpg", storage_path: asset.path, asset_id: asset.id, is_thumbnail: true }],
+          photos: [
+            {
+              url: "https://example.invalid/asset.jpg",
+              storage_path: asset.path,
+              asset_id: asset.id,
+              is_thumbnail: true,
+            },
+          ],
         },
       ]
     })
@@ -382,7 +395,14 @@ describe("createItems rejections (supabase vs neo4j)", () => {
       (_s, userId) => [
         {
           ...item(userId, {}),
-          photos: [{ url: "https://example.invalid/x.jpg", storage_path: strangerPath, asset_id: foreign.rows[0].id, is_thumbnail: true }],
+          photos: [
+            {
+              url: "https://example.invalid/x.jpg",
+              storage_path: strangerPath,
+              asset_id: foreign.rows[0].id,
+              is_thumbnail: true,
+            },
+          ],
         },
       ],
       { pgLeavesItems: true }
@@ -405,7 +425,14 @@ describe("createItems rejections (supabase vs neo4j)", () => {
         return [
           {
             ...item(userId, {}),
-            photos: [{ url: "https://example.invalid/p.jpg", storage_path: asset.path, asset_id: asset.id, is_thumbnail: true }],
+            photos: [
+              {
+                url: "https://example.invalid/p.jpg",
+                storage_path: asset.path,
+                asset_id: asset.id,
+                is_thumbnail: true,
+              },
+            ],
           },
         ]
       },
@@ -441,7 +468,9 @@ describe("free-tier cap (supabase vs neo4j)", () => {
 
   it("rejects a batch that would pass the cap, before writing anything", async () => {
     const graphBefore = await graphRevision(graphUser.id)
-    const fromPg = await failure(createAs("supabase", pgUser, [collection(pgUser.id, "Over A"), collection(pgUser.id, "Over B")]))
+    const fromPg = await failure(
+      createAs("supabase", pgUser, [collection(pgUser.id, "Over A"), collection(pgUser.id, "Over B")])
+    )
     const fromGraph = await failure(
       createAs("neo4j", graphUser, [collection(graphUser.id, "Over A"), collection(graphUser.id, "Over B")])
     )

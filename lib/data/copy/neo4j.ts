@@ -46,7 +46,8 @@ const ITEM_COLUMNS = `i {.id, .user_id, .name, .description, .current_value, acq
   COLLECT { MATCH (i)-[:HAS_VALUE]->(v:ValuePoint) RETURN [v.value, v.recorded_at.epochMillis, v.recorded_at.nanosecond] ORDER BY v.recorded_at, v.id } AS history`
 
 /** `ITEM_COLUMNS`, empty, for the rows of a `UNION ALL` that are not items. */
-const NO_ITEM_COLUMNS = "null AS item, null AS box_id, null AS wishlist_target_box_id, null AS photos, null AS tag_ids, null AS history"
+const NO_ITEM_COLUMNS =
+  "null AS item, null AS box_id, null AS wishlist_target_box_id, null AS photos, null AS tag_ids, null AS history"
 
 interface ItemEntry {
   item: SourceTreeItemRow
@@ -57,21 +58,17 @@ interface ItemEntry {
 function mapEntry(entry: GraphRow): ItemEntry {
   const row = (entry.item ?? {}) as Record<string, unknown>
   const id = row.id as string
-  const photos = ((entry.photos as Record<string, unknown>[] | null) ?? []).map(
-    (props): SourcePhotoRow => ({
-      url: props.url as string,
-      storage_path: (props.storage_path as string | null | undefined) ?? null,
-      asset_id: (props.asset_id as string | null | undefined) ?? null,
-      is_thumbnail: props.is_thumbnail as boolean,
-    })
-  )
-  const history = ((entry.history as unknown[][] | null) ?? []).map(
-    (point): SourceValueRow => ({
-      item_id: id,
-      value: point[0] as number,
-      recorded_at: pgTimestampFromPair([point[1], point[2]]) as string,
-    })
-  )
+  const photos = ((entry.photos as Record<string, unknown>[] | null) ?? []).map((props): SourcePhotoRow => ({
+    url: props.url as string,
+    storage_path: (props.storage_path as string | null | undefined) ?? null,
+    asset_id: (props.asset_id as string | null | undefined) ?? null,
+    is_thumbnail: props.is_thumbnail as boolean,
+  }))
+  const history = ((entry.history as unknown[][] | null) ?? []).map((point): SourceValueRow => ({
+    item_id: id,
+    value: point[0] as number,
+    recorded_at: pgTimestampFromPair([point[1], point[2]]) as string,
+  }))
   return {
     item: {
       id,
@@ -269,7 +266,11 @@ export async function ensureGraphDemoTagIds(
        MATCH (owner)-[:OWNS]->(t:Tag) WHERE t.user_id = $userId AND t.name IN $names
        RETURN {name: t.name, id: t.id}
      } AS tags`,
-    { userId, specs: specs.map((spec) => ({ name: spec.name, color: spec.color })), names: specs.map((spec) => spec.name) }
+    {
+      userId,
+      specs: specs.map((spec) => ({ name: spec.name, color: spec.color })),
+      names: specs.map((spec) => spec.name),
+    }
   )
   if (rows.length === 0) throw new GraphUserMissingError(userId)
   const tags = (rows[0].tags as { name: string; id: string }[]) ?? []

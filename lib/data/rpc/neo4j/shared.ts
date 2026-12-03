@@ -19,6 +19,10 @@ export function ok<T>(data: T): { ok: true; data: T } {
   return { ok: true, data }
 }
 
-export function fail(code: string, status: number, extra: Record<string, unknown> = {}): { ok: false; error: Record<string, unknown> } {
+export function fail(
+  code: string,
+  status: number,
+  extra: Record<string, unknown> = {}
+): { ok: false; error: Record<string, unknown> } {
   return { ok: false, error: { code, status, ...extra } }
 }

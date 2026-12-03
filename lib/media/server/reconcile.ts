@@ -69,7 +69,7 @@ const ENQUEUE_BATCH = 1000
 
 export async function reconcileMediaAssets(
   service: SupabaseClient,
-  options: ReconcileOptions = {},
+  options: ReconcileOptions = {}
 ): Promise<ReconcileResult> {
   if (!(await graphOwnsStorage())) {
     return { skipped: "graph_does_not_own_storage", scanned: 0, referenced: 0, queued: 0, complete: true }

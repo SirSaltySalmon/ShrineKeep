@@ -1,13 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import ImageGalleryCarousel from "@/components/image-gallery-carousel"
 import ThumbnailImage from "@/components/thumbnail-image"
@@ -60,10 +54,7 @@ export function PublicItemDetailDialog({
           {photo ? (
             <button
               type="button"
-              className={cn(
-                "block w-full cursor-pointer overflow-hidden rounded-md bg-muted",
-                FOCUS_RING_CLASS,
-              )}
+              className={cn("block w-full cursor-pointer overflow-hidden rounded-md bg-muted", FOCUS_RING_CLASS)}
               onClick={() => setGalleryOpen(true)}
               aria-label="View full picture"
             >
@@ -99,7 +90,9 @@ export function PublicItemDetailDialog({
               {loadingMore ? "Loading…" : "More photos"}
             </Button>
           ) : null}
-          {item ? <PublicItemFields item={item} secondaryLabel={secondaryLabel} secondaryPrice={secondaryPrice ?? null} /> : null}
+          {item ? (
+            <PublicItemFields item={item} secondaryLabel={secondaryLabel} secondaryPrice={secondaryPrice ?? null} />
+          ) : null}
         </DialogContent>
       </Dialog>
       {photos.length > 0 ? (
@@ -126,10 +119,14 @@ function PublicItemFields({
   return (
     <div className="space-y-1 text-fluid-sm">
       {item.currentValue !== null ? (
-        <p className="font-medium" style={VALUE_COLOR_STYLE}>Value: {formatCurrency(item.currentValue)}</p>
+        <p className="font-medium" style={VALUE_COLOR_STYLE}>
+          Value: {formatCurrency(item.currentValue)}
+        </p>
       ) : null}
       {secondaryPrice !== null ? (
-        <p style={ACQUISITION_COLOR_STYLE}>{secondaryLabel}: {formatCurrency(secondaryPrice)}</p>
+        <p style={ACQUISITION_COLOR_STYLE}>
+          {secondaryLabel}: {formatCurrency(secondaryPrice)}
+        </p>
       ) : null}
       {item.acquisitionDate ? (
         <p className="text-muted-foreground text-fluid-xs">{formatDate(item.acquisitionDate)}</p>
@@ -140,4 +137,3 @@ function PublicItemFields({
     </div>
   )
 }
-

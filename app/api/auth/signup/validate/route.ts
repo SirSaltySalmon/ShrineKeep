@@ -14,24 +14,15 @@ export async function POST(request: Request) {
     const password = typeof body?.password === "string" ? body.password : ""
 
     if (name.length > NAME_MAX_LENGTH) {
-      return NextResponse.json(
-        { ok: false, error: NAME_MAX_MESSAGE },
-        { status: 400 }
-      )
+      return NextResponse.json({ ok: false, error: NAME_MAX_MESSAGE }, { status: 400 })
     }
 
     if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
-      return NextResponse.json(
-        { ok: false, error: PASSWORD_LENGTH_MESSAGE },
-        { status: 400 }
-      )
+      return NextResponse.json({ ok: false, error: PASSWORD_LENGTH_MESSAGE }, { status: 400 })
     }
 
     return NextResponse.json({ ok: true })
   } catch {
-    return NextResponse.json(
-      { ok: false, error: "Validation failed." },
-      { status: 500 }
-    )
+    return NextResponse.json({ ok: false, error: "Validation failed." }, { status: 500 })
   }
 }

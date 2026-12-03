@@ -19,7 +19,14 @@ export function PublicBreadcrumbs({
 }) {
   return (
     <nav className="flex items-center space-x-1 text-fluid-sm layout-shrink-visible min-w-0">
-      <Button type="button" variant="ghost" size="sm" className="h-8 shrink-0" onClick={onRoot} aria-label="Collection root">
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="h-8 shrink-0"
+        onClick={onRoot}
+        aria-label="Collection root"
+      >
         <Home className="h-4 w-4" />
       </Button>
       {path.map((box, index) => (

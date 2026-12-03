@@ -41,7 +41,10 @@ type Args = { p_owner_id: unknown; p_viewer_id: unknown; p_box_id?: unknown; p_f
 
 /** Both backends on the same arguments. */
 async function both(args: Args) {
-  const [sql, graph] = await Promise.all([world.service.rpc("sharing_read_stats", args), callGraphRpc("sharing_read_stats", args)])
+  const [sql, graph] = await Promise.all([
+    world.service.rpc("sharing_read_stats", args),
+    callGraphRpc("sharing_read_stats", args),
+  ])
   return { sql, graph }
 }
 
@@ -111,7 +114,9 @@ beforeAll(async () => {
             children: [
               {
                 name: "Secret",
-                items: [{ name: "Hidden", current_value: 1000, acquisition_price: 900, acquisition_date: "2021-01-01" }],
+                items: [
+                  { name: "Hidden", current_value: 1000, acquisition_price: 900, acquisition_date: "2021-01-01" },
+                ],
                 children: [{ name: "Below", items: [{ name: "Buried", current_value: 777, acquisition_price: 7 }] }],
               },
             ],
@@ -136,7 +141,10 @@ beforeAll(async () => {
           },
         ],
       },
-      { name: "Vault", items: [{ name: "Gold", current_value: 2000, acquisition_price: 1500, acquisition_date: "2018-01-01" }] },
+      {
+        name: "Vault",
+        items: [{ name: "Gold", current_value: 2000, acquisition_price: 1500, acquisition_date: "2018-01-01" }],
+      },
       {
         name: "Closet",
         items: [{ name: "Shoe", current_value: 40, acquisition_price: 30, acquisition_date: "2019-01-01" }],
@@ -190,7 +198,12 @@ beforeAll(async () => {
   // The friend owns a public, financially shared collection: their box is "another owner's box".
   await setRoot(friend, "public", true)
   otherSeeded = await seedCollection(world, friend, {
-    boxes: [{ name: "Friend shelf", items: [{ name: "Friend coin", current_value: 4, acquisition_price: 2, acquisition_date: "2024-01-01" }] }],
+    boxes: [
+      {
+        name: "Friend shelf",
+        items: [{ name: "Friend coin", current_value: 4, acquisition_price: 2, acquisition_date: "2024-01-01" }],
+      },
+    ],
     rootItems: [{ name: "Friend loose", current_value: 1 }],
   })
   await setBox(otherSeeded.boxIds["Friend shelf"], "public", true)
@@ -247,7 +260,13 @@ describe("sharing_read_stats on Neo4j", () => {
       for (const [scope, boxId] of scopes) {
         const ranges = scope === "profile" || scope === "Shelf" || scope === "Drawer" ? RANGES : RANGES.slice(0, 2)
         for (const [from, to] of ranges) {
-          const data = (await expectSame({ p_owner_id: owner, p_viewer_id: viewer, p_box_id: boxId, p_from: from, p_to: to })) as {
+          const data = (await expectSame({
+            p_owner_id: owner,
+            p_viewer_id: viewer,
+            p_box_id: boxId,
+            p_from: from,
+            p_to: to,
+          })) as {
             ok: boolean
             data?: { bucket: string }
             error?: { code: string }
@@ -267,7 +286,9 @@ describe("sharing_read_stats on Neo4j", () => {
     expect(guest.data.currentValue).toBe(30.83)
     expect(guest.data.totalAcquisition).toBe(20.36)
     expect(guest.data.viewerCategory).toBe("guest")
-    const friendView = (await expectSame({ p_owner_id: owner, p_viewer_id: friend })) as { data: Record<string, unknown> }
+    const friendView = (await expectSame({ p_owner_id: owner, p_viewer_id: friend })) as {
+      data: Record<string, unknown>
+    }
     // Plus Ring (Drawer) and Watch (Cubby).
     expect(friendView.data.currentValue).toBe(381.32)
     expect(friendView.data.viewerCategory).toBe("friend")
@@ -283,7 +304,11 @@ describe("sharing_read_stats on Neo4j", () => {
     await expectSame({ p_owner_id: randomUUID(), p_viewer_id: null })
     await expectSame({ p_owner_id: null, p_viewer_id: null })
     // Upper-case ids cast like Postgres does.
-    await expectSame({ p_owner_id: owner.toUpperCase(), p_viewer_id: friend.toUpperCase(), p_box_id: seeded.boxIds.Drawer.toUpperCase() })
+    await expectSame({
+      p_owner_id: owner.toUpperCase(),
+      p_viewer_id: friend.toUpperCase(),
+      p_box_id: seeded.boxIds.Drawer.toUpperCase(),
+    })
     // Arguments that do not cast fail before the function runs, on both backends.
     for (const args of [
       { p_owner_id: "not-a-uuid", p_viewer_id: null },
@@ -313,10 +338,15 @@ describe("sharing_read_stats on Neo4j", () => {
     await world.syncGraph()
     await expectSame({ p_owner_id: owner, p_viewer_id: friend })
 
-    await world.pg.query("UPDATE public.users SET public_access_disabled_at = timezone('utc', now()) WHERE id = $1", [friend])
+    await world.pg.query("UPDATE public.users SET public_access_disabled_at = timezone('utc', now()) WHERE id = $1", [
+      friend,
+    ])
     await world.syncGraph()
     for (const viewer of [null, friend, owner]) {
-      const data = (await expectSame({ p_owner_id: friend, p_viewer_id: viewer })) as { ok: boolean; error?: { code: string } }
+      const data = (await expectSame({ p_owner_id: friend, p_viewer_id: viewer })) as {
+        ok: boolean
+        error?: { code: string }
+      }
       expect(data.ok).toBe(false)
       expect(data.error?.code).toBe("not_found")
       await expectSame({ p_owner_id: friend, p_viewer_id: viewer, p_box_id: otherSeeded.boxIds["Friend shelf"] })

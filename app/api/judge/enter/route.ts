@@ -2,11 +2,7 @@ import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { writesFrozen, writesFrozenResponse } from "@/lib/judge/require-mutable-user"
-import {
-  classifyAuthUser,
-  deleteOneExpiredSandboxAuthUser,
-  enqueueThenDeleteAuthUser,
-} from "@/lib/judge/sandbox"
+import { classifyAuthUser, deleteOneExpiredSandboxAuthUser, enqueueThenDeleteAuthUser } from "@/lib/judge/sandbox"
 import { mintSandboxSession } from "@/lib/judge/mint"
 
 export const runtime = "nodejs"
@@ -27,10 +23,7 @@ export async function POST(request: NextRequest) {
     const kind = await classifyAuthUser(supabase, user)
 
     if (kind === "user") {
-      return NextResponse.json(
-        { error: "You're already signed in.", code: "already_signed_in" },
-        { status: 409 }
-      )
+      return NextResponse.json({ error: "You're already signed in.", code: "already_signed_in" }, { status: 409 })
     }
     if (kind === "sandbox") {
       return NextResponse.json({ ok: true, resumed: true })

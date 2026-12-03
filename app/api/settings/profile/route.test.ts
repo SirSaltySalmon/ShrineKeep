@@ -4,7 +4,9 @@ import { GET, PUT } from "./route"
 
 const mocks = vi.hoisted(() => ({ getUser: vi.fn(), rpc: vi.fn(), service: vi.fn(), token: vi.fn() }))
 vi.mock("next/headers", () => ({ cookies: async () => ({ getAll: () => [] }) }))
-vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: async () => ({ auth: { getUser: mocks.getUser } }) }))
+vi.mock("@/lib/supabase/server", () => ({
+  createSupabaseServerClient: async () => ({ auth: { getUser: mocks.getUser } }),
+}))
 vi.mock("@/lib/supabase/service", () => ({ createSupabaseServiceClient: mocks.service }))
 vi.mock("@/lib/settings", () => ({ generateShareToken: mocks.token }))
 const actor = "91000000-0000-4000-8000-000000000001"
@@ -32,21 +34,35 @@ describe("owner profile settings route", () => {
     mocks.getUser.mockResolvedValue({ data: { user: { id: actor } }, error: null })
     mocks.service.mockReturnValue({ rpc: mocks.rpc })
     mocks.token.mockReturnValue("generated-token-value")
-    mocks.rpc.mockResolvedValue({ error: null, data: { ok: true, data: { revision: "2", wishlistShareToken: "generated-token-value", wishlistGuestVisibleCount: 2, wishlistGuestTotalCount: 2 } } })
+    mocks.rpc.mockResolvedValue({
+      error: null,
+      data: {
+        ok: true,
+        data: {
+          revision: "2",
+          wishlistShareToken: "generated-token-value",
+          wishlistGuestVisibleCount: 2,
+          wishlistGuestTotalCount: 2,
+        },
+      },
+    })
   })
   afterEach(() => vi.unstubAllEnvs())
 
   it("takes actor from the session", async () => {
     const result = await PUT(request({ ...body, actorId: "forged", nickname: null }))
     expect(result.status).toBe(200)
-    expect(mocks.rpc).toHaveBeenCalledWith("sharing_update_owner_settings", expect.objectContaining({
-      p_actor_id: actor,
-      p_nickname: null,
-      p_bio: "plain",
-      p_root_wishlist_visibility: "public",
-      p_wishlist_link_enabled: true,
-      p_wishlist_share_token: "generated-token-value",
-    }))
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      "sharing_update_owner_settings",
+      expect.objectContaining({
+        p_actor_id: actor,
+        p_nickname: null,
+        p_bio: "plain",
+        p_root_wishlist_visibility: "public",
+        p_wishlist_link_enabled: true,
+        p_wishlist_share_token: "generated-token-value",
+      })
+    )
   })
 
   it("rejects overlong bios and unknown audiences without writing", async () => {
@@ -79,7 +95,9 @@ describe("owner profile settings route", () => {
         },
       },
     })
-    const result = await GET(new NextRequest("http://localhost/api/settings/profile", { headers: { authorization: "Bearer verified" } }))
+    const result = await GET(
+      new NextRequest("http://localhost/api/settings/profile", { headers: { authorization: "Bearer verified" } })
+    )
     expect(result.status).toBe(200)
     expect(mocks.rpc).toHaveBeenCalledWith("sharing_read_owner_settings", { p_actor_id: actor })
     expect(await result.json()).toMatchObject({ nickname: null, wishlistGuestTotalCount: 2 })

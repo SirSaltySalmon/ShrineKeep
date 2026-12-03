@@ -7,17 +7,8 @@ import { Skeleton } from "boneyard-js/react"
 import { createSupabaseClient } from "@/lib/supabase/client"
 import { getSearchBrowserReads } from "@/lib/data/search/client"
 import { Item, Tag } from "@/lib/types"
-import {
-  DEFAULT_SEARCH_FILTERS,
-  hasAnySearchFilter,
-  type SearchFiltersState,
-} from "@/lib/types"
-import {
-  cn,
-  normalizeItem,
-  sortTagsByColorThenName,
-  buildSearchUrl as buildSearchUrlUtil,
-} from "@/lib/utils"
+import { DEFAULT_SEARCH_FILTERS, hasAnySearchFilter, type SearchFiltersState } from "@/lib/types"
+import { cn, normalizeItem, sortTagsByColorThenName, buildSearchUrl as buildSearchUrlUtil } from "@/lib/utils"
 import AdvancedSearchFilters from "@/components/advanced-search-filters"
 import ItemCard from "@/components/item-card"
 import ItemDialog from "@/components/item-dialog"
@@ -125,10 +116,7 @@ export default function SearchResultsClient({
   )
 
   /** Build search URL with a specific page (keeps current q and filters). */
-  const buildPageUrl = useCallback(
-    (pageNum: number) => buildSearchUrlUtil(q, filters, pageNum),
-    [q, filters]
-  )
+  const buildPageUrl = useCallback((pageNum: number) => buildSearchUrlUtil(q, filters, pageNum), [q, filters])
 
   const handleFiltersChange = useCallback((newFilters: SearchFiltersState) => {
     setFilters(newFilters)
@@ -154,58 +142,61 @@ export default function SearchResultsClient({
     }
     scrollYRef.current = typeof window !== "undefined" ? window.scrollY : 0
     setLoading(true)
-    searchReads.searchItems(user.id, q).then((data) => {
-      let list = (data || []).map(normalizeItem) as unknown as Item[]
+    searchReads.searchItems(user.id, q).then(
+      (data) => {
+        let list = (data || []).map(normalizeItem) as unknown as Item[]
 
-      const numValueMin = filters.valueMin !== "" ? parseFloat(filters.valueMin) : null
-      const numValueMax = filters.valueMax !== "" ? parseFloat(filters.valueMax) : null
-      const numAcqMin = filters.acquisitionMin !== "" ? parseFloat(filters.acquisitionMin) : null
-      const numAcqMax = filters.acquisitionMax !== "" ? parseFloat(filters.acquisitionMax) : null
+        const numValueMin = filters.valueMin !== "" ? parseFloat(filters.valueMin) : null
+        const numValueMax = filters.valueMax !== "" ? parseFloat(filters.valueMax) : null
+        const numAcqMin = filters.acquisitionMin !== "" ? parseFloat(filters.acquisitionMin) : null
+        const numAcqMax = filters.acquisitionMax !== "" ? parseFloat(filters.acquisitionMax) : null
 
-      if (numValueMin != null && !Number.isNaN(numValueMin)) {
-        list = list.filter((i) => i.current_value != null && i.current_value >= numValueMin)
-      }
-      if (numValueMax != null && !Number.isNaN(numValueMax)) {
-        list = list.filter((i) => i.current_value != null && i.current_value <= numValueMax)
-      }
-      if (numAcqMin != null && !Number.isNaN(numAcqMin)) {
-        list = list.filter((i) => i.acquisition_price != null && i.acquisition_price >= numAcqMin)
-      }
-      if (numAcqMax != null && !Number.isNaN(numAcqMax)) {
-        list = list.filter((i) => i.acquisition_price != null && i.acquisition_price <= numAcqMax)
-      }
-      if (filters.dateFrom) {
-        list = list.filter((i) => i.acquisition_date != null && i.acquisition_date >= filters.dateFrom)
-      }
-      if (filters.dateTo) {
-        list = list.filter((i) => i.acquisition_date != null && i.acquisition_date <= filters.dateTo)
-      }
-      if (filters.includeTags.length > 0) {
-        const includeSet = new Set(filters.includeTags)
-        list = list.filter((i) => i.tags?.some((t) => includeSet.has(t.id)))
-      }
-      if (filters.excludeTags.length > 0) {
-        const excludeSet = new Set(filters.excludeTags)
-        list = list.filter((i) => !i.tags?.some((t) => excludeSet.has(t.id)))
-      }
-      if (filters.tagColors.length > 0) {
-        const colorSet = new Set(filters.tagColors)
-        list = list.filter((i) => i.tags?.some((t) => colorSet.has((t as Tag).color ?? "")))
-      }
+        if (numValueMin != null && !Number.isNaN(numValueMin)) {
+          list = list.filter((i) => i.current_value != null && i.current_value >= numValueMin)
+        }
+        if (numValueMax != null && !Number.isNaN(numValueMax)) {
+          list = list.filter((i) => i.current_value != null && i.current_value <= numValueMax)
+        }
+        if (numAcqMin != null && !Number.isNaN(numAcqMin)) {
+          list = list.filter((i) => i.acquisition_price != null && i.acquisition_price >= numAcqMin)
+        }
+        if (numAcqMax != null && !Number.isNaN(numAcqMax)) {
+          list = list.filter((i) => i.acquisition_price != null && i.acquisition_price <= numAcqMax)
+        }
+        if (filters.dateFrom) {
+          list = list.filter((i) => i.acquisition_date != null && i.acquisition_date >= filters.dateFrom)
+        }
+        if (filters.dateTo) {
+          list = list.filter((i) => i.acquisition_date != null && i.acquisition_date <= filters.dateTo)
+        }
+        if (filters.includeTags.length > 0) {
+          const includeSet = new Set(filters.includeTags)
+          list = list.filter((i) => i.tags?.some((t) => includeSet.has(t.id)))
+        }
+        if (filters.excludeTags.length > 0) {
+          const excludeSet = new Set(filters.excludeTags)
+          list = list.filter((i) => !i.tags?.some((t) => excludeSet.has(t.id)))
+        }
+        if (filters.tagColors.length > 0) {
+          const colorSet = new Set(filters.tagColors)
+          list = list.filter((i) => i.tags?.some((t) => colorSet.has((t as Tag).color ?? "")))
+        }
 
-      setItems(list)
-      setLoading(false)
-      const savedY = scrollYRef.current
-      requestAnimationFrame(() => {
+        setItems(list)
+        setLoading(false)
+        const savedY = scrollYRef.current
         requestAnimationFrame(() => {
-          if (typeof window !== "undefined") window.scrollTo(0, savedY)
+          requestAnimationFrame(() => {
+            if (typeof window !== "undefined") window.scrollTo(0, savedY)
+          })
         })
-      })
-    }, (error) => {
-      console.error("Error searching items:", error)
-      setItems([])
-      setLoading(false)
-    })
+      },
+      (error) => {
+        console.error("Error searching items:", error)
+        setItems([])
+        setLoading(false)
+      }
+    )
   }, [
     user?.id,
     q,
@@ -247,38 +238,47 @@ export default function SearchResultsClient({
     // The change can be in any box: the dashboard reads those folders again when next shown.
     void invalidateCollectionCaches()
     setLoading(true)
-    searchReads.searchItems(user.id, q).then(
-      (data) => ({ data, error: null }),
-      (error: unknown) => ({ data: null, error })
-    ).then(({ data, error }) => {
-      if (!error) {
-        let list = (data || []).map(normalizeItem) as unknown as Item[]
-        const numValueMin = filters.valueMin !== "" ? parseFloat(filters.valueMin) : null
-        const numValueMax = filters.valueMax !== "" ? parseFloat(filters.valueMax) : null
-        const numAcqMin = filters.acquisitionMin !== "" ? parseFloat(filters.acquisitionMin) : null
-        const numAcqMax = filters.acquisitionMax !== "" ? parseFloat(filters.acquisitionMax) : null
-        if (numValueMin != null && !Number.isNaN(numValueMin)) list = list.filter((i) => i.current_value != null && i.current_value >= numValueMin)
-        if (numValueMax != null && !Number.isNaN(numValueMax)) list = list.filter((i) => i.current_value != null && i.current_value <= numValueMax)
-        if (numAcqMin != null && !Number.isNaN(numAcqMin)) list = list.filter((i) => i.acquisition_price != null && i.acquisition_price >= numAcqMin)
-        if (numAcqMax != null && !Number.isNaN(numAcqMax)) list = list.filter((i) => i.acquisition_price != null && i.acquisition_price <= numAcqMax)
-        if (filters.dateFrom) list = list.filter((i) => i.acquisition_date != null && i.acquisition_date >= filters.dateFrom)
-        if (filters.dateTo) list = list.filter((i) => i.acquisition_date != null && i.acquisition_date <= filters.dateTo)
-        if (filters.includeTags.length > 0) {
-          const includeSet = new Set(filters.includeTags)
-          list = list.filter((i) => i.tags?.some((t) => includeSet.has(t.id)))
+    searchReads
+      .searchItems(user.id, q)
+      .then(
+        (data) => ({ data, error: null }),
+        (error: unknown) => ({ data: null, error })
+      )
+      .then(({ data, error }) => {
+        if (!error) {
+          let list = (data || []).map(normalizeItem) as unknown as Item[]
+          const numValueMin = filters.valueMin !== "" ? parseFloat(filters.valueMin) : null
+          const numValueMax = filters.valueMax !== "" ? parseFloat(filters.valueMax) : null
+          const numAcqMin = filters.acquisitionMin !== "" ? parseFloat(filters.acquisitionMin) : null
+          const numAcqMax = filters.acquisitionMax !== "" ? parseFloat(filters.acquisitionMax) : null
+          if (numValueMin != null && !Number.isNaN(numValueMin))
+            list = list.filter((i) => i.current_value != null && i.current_value >= numValueMin)
+          if (numValueMax != null && !Number.isNaN(numValueMax))
+            list = list.filter((i) => i.current_value != null && i.current_value <= numValueMax)
+          if (numAcqMin != null && !Number.isNaN(numAcqMin))
+            list = list.filter((i) => i.acquisition_price != null && i.acquisition_price >= numAcqMin)
+          if (numAcqMax != null && !Number.isNaN(numAcqMax))
+            list = list.filter((i) => i.acquisition_price != null && i.acquisition_price <= numAcqMax)
+          if (filters.dateFrom)
+            list = list.filter((i) => i.acquisition_date != null && i.acquisition_date >= filters.dateFrom)
+          if (filters.dateTo)
+            list = list.filter((i) => i.acquisition_date != null && i.acquisition_date <= filters.dateTo)
+          if (filters.includeTags.length > 0) {
+            const includeSet = new Set(filters.includeTags)
+            list = list.filter((i) => i.tags?.some((t) => includeSet.has(t.id)))
+          }
+          if (filters.excludeTags.length > 0) {
+            const excludeSet = new Set(filters.excludeTags)
+            list = list.filter((i) => !i.tags?.some((t) => excludeSet.has(t.id)))
+          }
+          if (filters.tagColors.length > 0) {
+            const colorSet = new Set(filters.tagColors)
+            list = list.filter((i) => i.tags?.some((t) => colorSet.has((t as Tag).color ?? "")))
+          }
+          setItems(list)
         }
-        if (filters.excludeTags.length > 0) {
-          const excludeSet = new Set(filters.excludeTags)
-          list = list.filter((i) => !i.tags?.some((t) => excludeSet.has(t.id)))
-        }
-        if (filters.tagColors.length > 0) {
-          const colorSet = new Set(filters.tagColors)
-          list = list.filter((i) => i.tags?.some((t) => colorSet.has((t as Tag).color ?? "")))
-        }
-        setItems(list)
-      }
-      setLoading(false)
-    })
+        setLoading(false)
+      })
   }
 
   const filterCount =
@@ -295,10 +295,7 @@ export default function SearchResultsClient({
   const totalItems = items.length
   const totalPages = Math.max(1, Math.ceil(totalItems / PER_PAGE))
   const pageParam = searchParams.get("page")
-  const currentPage = Math.min(
-    Math.max(parseInt(pageParam || "1", 10) || 1, 1),
-    totalPages
-  )
+  const currentPage = Math.min(Math.max(parseInt(pageParam || "1", 10) || 1, 1), totalPages)
   const paginatedItems = items.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE)
 
   const goToPage = useCallback(
@@ -320,9 +317,7 @@ export default function SearchResultsClient({
         Back to Collections
       </Link>
       <div className="flex flex-wrap items-center gap-4 mb-4 min-w-0">
-        <h1 className="text-fluid-2xl font-semibold truncate min-w-0">
-          {q?.trim() ? `Search: "${q}"` : "Search"}
-        </h1>
+        <h1 className="text-fluid-2xl font-semibold truncate min-w-0">{q?.trim() ? `Search: "${q}"` : "Search"}</h1>
         <Button variant="outline" size="sm" onClick={() => setShowFilters((v) => !v)}>
           <Filter className="h-4 w-4 mr-1" />
           Filters {hasAnyFilter ? `(${filterCount})` : ""}
@@ -414,7 +409,10 @@ export default function SearchResultsClient({
             ))}
           </div>
           {totalPages > 1 && (
-            <nav className="flex flex-wrap items-center justify-center gap-3 py-4 sk-rule-t min-w-0" aria-label="Pagination">
+            <nav
+              className="flex flex-wrap items-center justify-center gap-3 py-4 sk-rule-t min-w-0"
+              aria-label="Pagination"
+            >
               <Button
                 type="button"
                 variant="outline"
@@ -466,16 +464,10 @@ export default function SearchResultsClient({
           )}
         </>
       )}
-      {(selectedItems.length > 0 ||
-        !!copiedItemRefs?.itemIds?.length ||
-        !!copiedBoxRefs?.rootBoxIds?.length) && (
+      {(selectedItems.length > 0 || !!copiedItemRefs?.itemIds?.length || !!copiedBoxRefs?.rootBoxIds?.length) && (
         <SelectionActionBar
           selectedItems={selectedItems}
-          pasteTarget={
-            selectedItems[0]
-              ? { boxId: selectedItems[0].box_id ?? null, isWishlist: false }
-              : null
-          }
+          pasteTarget={selectedItems[0] ? { boxId: selectedItems[0].box_id ?? null, isWishlist: false } : null}
           onDeleteDone={handleSave}
           onPasteDone={handleSave}
           onClearSelection={() => setSelectedIds(new Set())}

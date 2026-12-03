@@ -34,8 +34,14 @@ async function main() {
   const pgUrl = argument("pg") ?? process.env.GRAPH_IMPORT_PG_URL ?? LOCAL_STACK.pgUrl
   const usersGiven = process.argv.includes("--users")
   const users = argument("users")
-  const userIds = users ? users.split(",").map((id) => id.trim()).filter(Boolean) : []
-  if (usersGiven && (userIds.length === 0 || users?.startsWith("--"))) throw new Error("--users needs a comma-separated list of user ids.")
+  const userIds = users
+    ? users
+        .split(",")
+        .map((id) => id.trim())
+        .filter(Boolean)
+    : []
+  if (usersGiven && (userIds.length === 0 || users?.startsWith("--")))
+    throw new Error("--users needs a comma-separated list of user ids.")
   const wipeAll = process.argv.includes("--wipe-all")
   const driver = getGraphDriver()
   const database = getGraphDatabase()

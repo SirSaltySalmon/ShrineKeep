@@ -70,11 +70,7 @@ export default function ItemCard({
         style={placeholderTint ? { backgroundColor: placeholderTint.background } : undefined}
       >
         {thumbnailSource ? (
-          <ThumbnailImage
-            src={thumbnailSource}
-            alt={item.name}
-            className="object-cover"
-          />
+          <ThumbnailImage src={thumbnailSource} alt={item.name} className="object-cover" />
         ) : (
           <div className="flex items-center justify-center h-full">
             <ImageIcon
@@ -85,17 +81,10 @@ export default function ItemCard({
         )}
       </div>
       <CardHeader className={compact ? "p-3 pb-1.5" : undefined}>
-        <CardTitle
-          className={compact ? "text-fluid-base" : "text-fluid-lg"}
-          title={compact ? item.name : undefined}
-        >
+        <CardTitle className={compact ? "text-fluid-base" : "text-fluid-lg"} title={compact ? item.name : undefined}>
           {item.name}
         </CardTitle>
-        {item.description && !compact && (
-          <CardDescription className="line-clamp-2">
-            {item.description}
-          </CardDescription>
-        )}
+        {item.description && !compact && <CardDescription className="line-clamp-2">{item.description}</CardDescription>}
       </CardHeader>
       <CardContent className={compact ? "p-3 pt-0" : undefined} onClick={(e) => e.stopPropagation()}>
         <div className={cn("text-fluid-sm layout-shrink-visible", compact ? "leading-snug" : "space-y-1")}>
@@ -117,14 +106,10 @@ export default function ItemCard({
             />
           )}
           {isCollection && item.acquisitionDate && (
-            <div className="text-muted-foreground text-fluid-xs truncate">
-              {formatDate(item.acquisitionDate)}
-            </div>
+            <div className="text-muted-foreground text-fluid-xs truncate">{formatDate(item.acquisitionDate)}</div>
           )}
           {!isCollection && item.visibleTargetName && (
-            <div className="text-muted-foreground text-fluid-xs truncate">
-              For {item.visibleTargetName}
-            </div>
+            <div className="text-muted-foreground text-fluid-xs truncate">For {item.visibleTargetName}</div>
           )}
         </div>
         {showTags && (
@@ -170,9 +155,7 @@ export default function ItemCard({
   )
 
   if (!interactive) {
-    return (
-      <div className={cn(CARD_HOVER_MOTION_CLASS, "cursor-default")}>{card}</div>
-    )
+    return <div className={cn(CARD_HOVER_MOTION_CLASS, "cursor-default")}>{card}</div>
   }
 
   return (

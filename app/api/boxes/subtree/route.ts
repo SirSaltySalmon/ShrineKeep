@@ -27,8 +27,7 @@ export async function POST(request: NextRequest) {
     const { boxes, items } = await getSubtreeData(supabase).loadSubtree(user.id, rootIds)
     return NextResponse.json({ boxes, items })
   } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : "Failed to fetch subtree"
+    const message = error instanceof Error ? error.message : "Failed to fetch subtree"
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }

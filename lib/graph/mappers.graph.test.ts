@@ -33,7 +33,11 @@ const INSTANTS = [
   "1900-06-15T12:00:00.000001Z",
 ]
 
-async function both(label: "Box" | "Item" | "Tag" | "Photo" | "ValuePoint", map: string, params: Record<string, unknown>) {
+async function both(
+  label: "Box" | "Item" | "Tag" | "Photo" | "ValuePoint",
+  map: string,
+  params: Record<string, unknown>
+) {
   const [row] = await readRows(`WITH ${map} AS m RETURN m AS node, ${plainProjection("m", label)} AS plain`, params)
   return { node: row.node, plain: row.plain }
 }
@@ -47,9 +51,12 @@ describe("plain-value mappers match the node mappers", () => {
     )
     const fromNode = mapBox(node, "p")
     expect(mapBoxPlain(plain, "p")).toEqual(fromNode)
-    expect(pgTimestampFromPair([(plain as { created_at: number[] }).created_at[0], (plain as { created_at: number[] }).created_at[1]])).toBe(
-      pgTimestamp((node as { created_at: unknown }).created_at)
-    )
+    expect(
+      pgTimestampFromPair([
+        (plain as { created_at: number[] }).created_at[0],
+        (plain as { created_at: number[] }).created_at[1],
+      ])
+    ).toBe(pgTimestamp((node as { created_at: unknown }).created_at))
   })
 
   it("items with every column, and with the nullable ones absent", async () => {
@@ -68,11 +75,17 @@ describe("plain-value mappers match the node mappers", () => {
   })
 
   it("tags, photos and value points", async () => {
-    const tag = await both("Tag", "{id: 't', user_id: 'u', name: 'n', color: 'red', created_at: datetime($at), updated_at: datetime($at)}", {
-      at: INSTANTS[3],
-    })
+    const tag = await both(
+      "Tag",
+      "{id: 't', user_id: 'u', name: 'n', color: 'red', created_at: datetime($at), updated_at: datetime($at)}",
+      {
+        at: INSTANTS[3],
+      }
+    )
     expect(mapTagPlain(tag.plain)).toEqual(mapTag(tag.node))
-    const photo = await both("Photo", "{id: 'p', url: 'x', is_thumbnail: true, uploaded_at: datetime($at)}", { at: INSTANTS[4] })
+    const photo = await both("Photo", "{id: 'p', url: 'x', is_thumbnail: true, uploaded_at: datetime($at)}", {
+      at: INSTANTS[4],
+    })
     expect(mapPhotoPlain(photo.plain, "i")).toEqual(mapPhoto(photo.node, "i"))
     const point = await both("ValuePoint", "{id: 'v', value: 9.99, recorded_at: datetime($at)}", { at: INSTANTS[5] })
     expect(mapValuePointPlain(point.plain, "i")).toEqual(mapValuePoint(point.node, "i"))

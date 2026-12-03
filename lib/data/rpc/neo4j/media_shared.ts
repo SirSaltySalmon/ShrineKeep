@@ -139,7 +139,9 @@ export interface GraphPhotoRef {
  */
 export async function photoEnvelope(photo: GraphPhotoRef, ownerId: string): Promise<unknown> {
   if (typeof photo.asset_id === "string" && photo.asset_id !== "") {
-    const asset = isUuid(photo.asset_id) ? await readMediaAsset(await mediaServiceClient(), photo.asset_id.toLowerCase()) : null
+    const asset = isUuid(photo.asset_id)
+      ? await readMediaAsset(await mediaServiceClient(), photo.asset_id.toLowerCase())
+      : null
     // Another owner's asset is not found: a graph photo may carry any id (a paste, a stale import),
     // and signing it would serve that owner's file to whoever may see this photo.
     if (!asset || asset.state !== "ready" || asset.owner_id.toLowerCase() !== ownerId.toLowerCase()) return notFound()
@@ -149,7 +151,14 @@ export async function photoEnvelope(photo: GraphPhotoRef, ownerId: string): Prom
   if (isSafeExternalUrl(photo.url)) {
     return {
       ok: true,
-      data: { kind: "external", referenceId: photo.id, bucket: null, objectPath: null, mime: null, externalUrl: photo.url },
+      data: {
+        kind: "external",
+        referenceId: photo.id,
+        bucket: null,
+        objectPath: null,
+        mime: null,
+        externalUrl: photo.url,
+      },
     }
   }
   return notFound()

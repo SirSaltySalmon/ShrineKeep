@@ -2,13 +2,7 @@
 
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DateRangeFilter } from "@/components/date-range-filter"
 import { BoxStatsPresentation } from "@/components/box-stats-presentation"
 import { presentPublicBoxStats } from "@/lib/sharing/presentation/adapters"
@@ -39,11 +33,12 @@ export function PublicBoxStatsDialog({
       boxId: boxId ?? undefined,
       filters: { fromDate: fromDate || null, toDate: toDate || null },
     }),
-    queryFn: () => fetchPublicStats(ownerId, {
-      boxId: boxId ?? undefined,
-      fromDate: fromDate || undefined,
-      toDate: toDate || undefined,
-    }),
+    queryFn: () =>
+      fetchPublicStats(ownerId, {
+        boxId: boxId ?? undefined,
+        fromDate: fromDate || undefined,
+        toDate: toDate || undefined,
+      }),
     enabled: open,
   })
 
@@ -69,7 +64,9 @@ export function PublicBoxStatsDialog({
         {stats.isLoading ? <p className="text-fluid-sm text-muted-foreground">Loading…</p> : null}
         {stats.error ? (
           <p className="text-fluid-sm text-destructive">
-            {stats.error instanceof PublicReadError ? describePublicReadError(stats.error.error) : "Something went wrong. Try again."}
+            {stats.error instanceof PublicReadError
+              ? describePublicReadError(stats.error.error)
+              : "Something went wrong. Try again."}
           </p>
         ) : null}
         {stats.data ? (

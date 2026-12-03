@@ -34,20 +34,13 @@ export default function BoxStatsPanel({
   const [expanded, setExpanded] = useState(false)
   const [fromDate, setFromDate] = useState("")
   const [toDate, setToDate] = useState("")
-  const {
-    currentValue,
-    totalAcquisition,
-    profit,
-    valueChartData,
-    acquisitionChartData,
-    loading,
-    isRefreshing,
-  } = useBoxStats(boxId, {
-    enabled: previewData == null,
-    ownerId,
-    fromDate: fromDate || undefined,
-    toDate: toDate || undefined,
-  })
+  const { currentValue, totalAcquisition, profit, valueChartData, acquisitionChartData, loading, isRefreshing } =
+    useBoxStats(boxId, {
+      enabled: previewData == null,
+      ownerId,
+      fromDate: fromDate || undefined,
+      toDate: toDate || undefined,
+    })
 
   const currentValueDisplay = previewData?.currentValue ?? currentValue
   const totalAcquisitionDisplay = previewData?.totalAcquisition ?? totalAcquisition
@@ -78,12 +71,7 @@ export default function BoxStatsPanel({
               variant="inline"
             />
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setExpanded((e) => !e)}
-            className="shrink-0"
-          >
+          <Button variant="ghost" size="sm" onClick={() => setExpanded((e) => !e)} className="shrink-0">
             {expanded ? (
               <>
                 <ChevronUp className="h-4 w-4 mr-1" />

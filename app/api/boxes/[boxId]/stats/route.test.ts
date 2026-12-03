@@ -46,10 +46,9 @@ async function getStats(
 ) {
   const fake = createFakeSupabase(tables, { userId, ...options })
   mockCreateSupabaseServerClient.mockResolvedValue(fake.client)
-  const response = await GET(
-    new Request(`http://localhost/api/boxes/${boxId}/stats${query}`) as never,
-    { params: Promise.resolve({ boxId }) }
-  )
+  const response = await GET(new Request(`http://localhost/api/boxes/${boxId}/stats${query}`) as never, {
+    params: Promise.resolve({ boxId }),
+  })
   return { response, calls: fake.calls }
 }
 

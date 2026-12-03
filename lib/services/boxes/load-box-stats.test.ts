@@ -141,9 +141,7 @@ describe("loadBoxStatsSeries", () => {
     const { result, calls } = load(oneItemWithHistory(2300), OWNER, [BOX.shelf])
     await result
     expect(
-      calls
-        .filter((call) => call.table === "value_history")
-        .map((call) => [call.range?.[0], call.exactCount])
+      calls.filter((call) => call.table === "value_history").map((call) => [call.range?.[0], call.exactCount])
     ).toEqual([
       [0, true],
       [1000, false],

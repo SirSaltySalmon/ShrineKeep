@@ -26,7 +26,10 @@ describe("readSessionUser", () => {
   })
 
   it("is null on an error result, even if claims came back", async () => {
-    const auth = { getClaims: vi.fn().mockResolvedValue({ data: { claims: { sub: "stale" } }, error: new Error("invalid") }), getUser: vi.fn() }
+    const auth = {
+      getClaims: vi.fn().mockResolvedValue({ data: { claims: { sub: "stale" } }, error: new Error("invalid") }),
+      getUser: vi.fn(),
+    }
     expect(await readSessionUser(auth)).toBeNull()
   })
 
@@ -41,14 +44,22 @@ describe("readSessionUser", () => {
   })
 
   it("falls back to getUser when the client has no getClaims", async () => {
-    const auth = { getUser: vi.fn().mockResolvedValue({ data: { user: { id: "user-2", email: "b@example.test" } }, error: null }) }
+    const auth = {
+      getUser: vi.fn().mockResolvedValue({ data: { user: { id: "user-2", email: "b@example.test" } }, error: null }),
+    }
     expect(await readSessionUser(auth)).toEqual({ id: "user-2", email: "b@example.test" })
     expect(auth.getUser).toHaveBeenCalledWith()
   })
 
   it("is null when the getUser fallback reports an error or throws", async () => {
-    expect(await readSessionUser({ getUser: vi.fn().mockResolvedValue({ data: { user: { id: "x" } }, error: new Error("expired") }) })).toBeNull()
-    expect(await readSessionUser({ getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }) })).toBeNull()
+    expect(
+      await readSessionUser({
+        getUser: vi.fn().mockResolvedValue({ data: { user: { id: "x" } }, error: new Error("expired") }),
+      })
+    ).toBeNull()
+    expect(
+      await readSessionUser({ getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }) })
+    ).toBeNull()
     expect(await readSessionUser({ getUser: vi.fn().mockRejectedValue(new Error("network")) })).toBeNull()
   })
 })

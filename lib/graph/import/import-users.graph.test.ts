@@ -41,13 +41,18 @@ describe("Postgres to Neo4j import", () => {
         },
         { name: "Figures" },
       ],
-      rootItems: [{ name: "Loose coin", current_value: 3 }, { name: "Unplaced wish", is_wishlist: true }],
+      rootItems: [
+        { name: "Loose coin", current_value: 3 },
+        { name: "Unplaced wish", is_wishlist: true },
+      ],
     })
     await world.pg.query(
       "UPDATE public.user_settings SET root_collection_visibility = 'public', root_wishlist_visibility = 'friends' WHERE user_id = $1",
       [owner.id]
     )
-    await world.pg.query("UPDATE public.boxes SET collection_visibility = 'friends' WHERE id = $1", [seeded.boxIds.Cards])
+    await world.pg.query("UPDATE public.boxes SET collection_visibility = 'friends' WHERE id = $1", [
+      seeded.boxIds.Cards,
+    ])
     const [low, high] = [owner.id, friend.id].sort()
     await world.pg.query(
       "INSERT INTO public.social_friendships (user_low, user_high, requested_by, status, accepted_at) VALUES ($1, $2, $1, 'accepted', timezone('utc', now()))",
@@ -76,25 +81,21 @@ describe("Postgres to Neo4j import", () => {
       { id: seeded.boxIds["2026 Promos"] }
     )
     expect(ancestors.map((row) => row.name)).toEqual(["Cards", "Promos"])
-    const roots = await readRows(
-      "MATCH (:User {id: $id})-[:ROOT_BOX]->(b:Box) RETURN b.name AS name ORDER BY name",
-      { id: owner.id }
-    )
+    const roots = await readRows("MATCH (:User {id: $id})-[:ROOT_BOX]->(b:Box) RETURN b.name AS name ORDER BY name", {
+      id: owner.id,
+    })
     expect(roots.map((row) => row.name)).toEqual(["Cards", "Figures"])
-    const rootItems = await readRows(
-      "MATCH (:User {id: $id})-[:ROOT_ITEM]->(i:Item) RETURN i.name AS name",
-      { id: owner.id }
-    )
+    const rootItems = await readRows("MATCH (:User {id: $id})-[:ROOT_ITEM]->(i:Item) RETURN i.name AS name", {
+      id: owner.id,
+    })
     expect(rootItems.map((row) => row.name)).toEqual(["Loose coin"])
-    const wishlist = await readRows(
-      "MATCH (i:Item {id: $id})-[:WISHLIST_FOR]->(b:Box) RETURN b.name AS name",
-      { id: seeded.itemIds["Wanted card"] }
-    )
+    const wishlist = await readRows("MATCH (i:Item {id: $id})-[:WISHLIST_FOR]->(b:Box) RETURN b.name AS name", {
+      id: seeded.itemIds["Wanted card"],
+    })
     expect(wishlist.map((row) => row.name)).toEqual(["Cards"])
-    const friends = await readRows(
-      "MATCH (:User {id: $id})-[:FRIENDS_WITH]-(other:User) RETURN other.id AS id",
-      { id: owner.id }
-    )
+    const friends = await readRows("MATCH (:User {id: $id})-[:FRIENDS_WITH]-(other:User) RETURN other.id AS id", {
+      id: owner.id,
+    })
     expect(friends.map((row) => row.id)).toEqual([friend.id])
   })
 

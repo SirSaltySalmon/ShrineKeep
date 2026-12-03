@@ -21,19 +21,10 @@ interface WebMcpToolDefinition {
 }
 
 interface WebMcpModelContext {
-  registerTool: (
-    tool: WebMcpToolDefinition,
-    options?: { signal?: AbortSignal }
-  ) => Promise<void>
+  registerTool: (tool: WebMcpToolDefinition, options?: { signal?: AbortSignal }) => Promise<void>
 }
 
-export type WebMcpToolStatus =
-  | "checking"
-  | "unsupported"
-  | "registering"
-  | "ready"
-  | "error"
-  | "disabled"
+export type WebMcpToolStatus = "checking" | "unsupported" | "registering" | "ready" | "error" | "disabled"
 
 export interface WebMcpVisibleTool {
   name: string
@@ -133,22 +124,30 @@ export function useWebMcpTool(
           try {
             const result = await executeRef.current(input, options)
             if (!controller.signal.aborted) {
-              setActivity((items) => items.map((item) => item.id === activityId
-                ? { ...item, completedAt: new Date().toISOString(), status: "succeeded" }
-                : item))
+              setActivity((items) =>
+                items.map((item) =>
+                  item.id === activityId
+                    ? { ...item, completedAt: new Date().toISOString(), status: "succeeded" }
+                    : item
+                )
+              )
             }
             return result
           } catch (cause: unknown) {
             if (!controller.signal.aborted) {
               const message = cause instanceof Error ? cause.message : "The action could not be completed"
-              setActivity((items) => items.map((item) => item.id === activityId
-                ? {
-                    ...item,
-                    completedAt: new Date().toISOString(),
-                    status: "failed",
-                    error: message.slice(0, 180),
-                  }
-                : item))
+              setActivity((items) =>
+                items.map((item) =>
+                  item.id === activityId
+                    ? {
+                        ...item,
+                        completedAt: new Date().toISOString(),
+                        status: "failed",
+                        error: message.slice(0, 180),
+                      }
+                    : item
+                )
+              )
             }
             throw cause
           }

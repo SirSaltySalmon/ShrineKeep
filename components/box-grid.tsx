@@ -132,18 +132,12 @@ export default function BoxGrid({
       <DialogContent className="min-w-0">
         <DialogHeader className="min-w-0">
           <DialogTitle>Create New Box</DialogTitle>
-          <DialogDescription>
-            Create a new collection box to organize your items.
-          </DialogDescription>
+          <DialogDescription>Create a new collection box to organize your items.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4 layout-shrink-visible">
           <div className="min-w-0">
             <Label>Name</Label>
-            <Input
-              value={newBoxName}
-              onChange={(e) => setNewBoxName(e.target.value)}
-              placeholder="My Collection"
-            />
+            <Input value={newBoxName} onChange={(e) => setNewBoxName(e.target.value)} placeholder="My Collection" />
           </div>
           <div className="min-w-0">
             <Label>Description (optional)</Label>
@@ -187,82 +181,81 @@ export default function BoxGrid({
         {capabilities.canCreate ? addButton : null}
       </div>
       <div ref={contentRef}>
-      {showEmpty ? (
-        // As tall as the row of cards the grid reserves while loading, so the section does not
-        // jump between loading and empty; the 64px figure and its line sit centred in it.
-        <EmptyState
-          size="sm"
-          className={cn(cardMinHeightClass, "flex flex-col justify-center", density === "compact" ? "py-2" : "py-6")}
-        >
-          {capabilities.canCreate ? "Try adding a new box!" : "Nothing is visible here."}
-        </EmptyState>
-      ) : (
-        <div className={cn(cardMinHeightClass, gridLayout.gridClass)}>
-          {displayedBoxes.map((box, index) => {
-            const presented = presentOwnerBox(box)
-            const fixtureCard = capabilities.canDrag ? (
-              <DroppableBoxCard
-                box={box}
-                onBoxClick={() => {}}
-                onRename={() => {}}
-                onShowStats={() => {}}
-                density={density}
-                sparkline={null}
-              />
-            ) : (
-              <BoxCard
-                box={presented}
-                capabilities={capabilities}
-                density={density}
-                onBoxClick={() => {}}
-              />
-            )
-
-            const cardContent = loading ? (
-              fixtureCard
-            ) : capabilities.canDrag ? (
-              <DroppableBoxCard
-                box={box}
-                onBoxClick={handleBoxCardClick}
-                onRename={onRename}
-                onShowStats={onShowStats}
-                selected={isBoxSelected?.(box.id) ?? false}
-                selectionMode={selectionMode}
-                registerBoxCardRef={registerBoxCardRef}
-                density={density}
-                sparkline={sparklines[box.id.toLowerCase()] ?? null}
-              />
-            ) : (
-              <BoxCard
-                box={presented}
-                capabilities={capabilities}
-                selected={isBoxSelected?.(box.id) ?? false}
-                selectionMode={selectionMode}
-                density={density}
-                onBoxClick={(next, event) => handleBoxCardClick(box, event)}
-                onRename={onRename ? () => onRename(box) : undefined}
-                onShowStats={onShowStats ? () => onShowStats(box) : undefined}
-              />
-            )
-
-            const skeletonNode = (
-              <Skeleton name={skeletonName} loading={loading} fixture={fixtureCard}>
-                {cardContent}
-              </Skeleton>
-            )
-
-            if (loading) {
-              return (
-                <div key={`${box.id}-${index}`} className={getLoadingCardClass(gridLayout, index, expectedCount)}>
-                  {skeletonNode}
-                </div>
+        {showEmpty ? (
+          // As tall as the row of cards the grid reserves while loading, so the section does not
+          // jump between loading and empty; the 64px figure and its line sit centred in it.
+          <EmptyState
+            size="sm"
+            className={cn(cardMinHeightClass, "flex flex-col justify-center", density === "compact" ? "py-2" : "py-6")}
+          >
+            {capabilities.canCreate ? "Try adding a new box!" : "Nothing is visible here."}
+          </EmptyState>
+        ) : (
+          <div className={cn(cardMinHeightClass, gridLayout.gridClass)}>
+            {displayedBoxes.map((box, index) => {
+              const presented = presentOwnerBox(box)
+              const fixtureCard = capabilities.canDrag ? (
+                <DroppableBoxCard
+                  box={box}
+                  onBoxClick={() => {}}
+                  onRename={() => {}}
+                  onShowStats={() => {}}
+                  density={density}
+                  sparkline={null}
+                />
+              ) : (
+                <BoxCard box={presented} capabilities={capabilities} density={density} onBoxClick={() => {}} />
               )
-            }
 
-            return <Skeleton key={box.id} name={skeletonName} loading={loading} fixture={fixtureCard}>{cardContent}</Skeleton>
-          })}
-        </div>
-      )}
+              const cardContent = loading ? (
+                fixtureCard
+              ) : capabilities.canDrag ? (
+                <DroppableBoxCard
+                  box={box}
+                  onBoxClick={handleBoxCardClick}
+                  onRename={onRename}
+                  onShowStats={onShowStats}
+                  selected={isBoxSelected?.(box.id) ?? false}
+                  selectionMode={selectionMode}
+                  registerBoxCardRef={registerBoxCardRef}
+                  density={density}
+                  sparkline={sparklines[box.id.toLowerCase()] ?? null}
+                />
+              ) : (
+                <BoxCard
+                  box={presented}
+                  capabilities={capabilities}
+                  selected={isBoxSelected?.(box.id) ?? false}
+                  selectionMode={selectionMode}
+                  density={density}
+                  onBoxClick={(next, event) => handleBoxCardClick(box, event)}
+                  onRename={onRename ? () => onRename(box) : undefined}
+                  onShowStats={onShowStats ? () => onShowStats(box) : undefined}
+                />
+              )
+
+              const skeletonNode = (
+                <Skeleton name={skeletonName} loading={loading} fixture={fixtureCard}>
+                  {cardContent}
+                </Skeleton>
+              )
+
+              if (loading) {
+                return (
+                  <div key={`${box.id}-${index}`} className={getLoadingCardClass(gridLayout, index, expectedCount)}>
+                    {skeletonNode}
+                  </div>
+                )
+              }
+
+              return (
+                <Skeleton key={box.id} name={skeletonName} loading={loading} fixture={fixtureCard}>
+                  {cardContent}
+                </Skeleton>
+              )
+            })}
+          </div>
+        )}
       </div>
     </div>
   )

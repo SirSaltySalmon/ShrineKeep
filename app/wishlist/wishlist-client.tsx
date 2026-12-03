@@ -91,7 +91,15 @@ export default function WishlistClient({
     setSharingRevision(initialSharingRevision)
     setVisibleCount(initialVisibleCount)
     setTotalCount(initialTotalCount)
-  }, [initialWishlistLinkEnabled, initialWishlistShareToken, initialWishlistApplyColors, initialRoot, initialSharingRevision, initialVisibleCount, initialTotalCount])
+  }, [
+    initialWishlistLinkEnabled,
+    initialWishlistShareToken,
+    initialWishlistApplyColors,
+    initialRoot,
+    initialSharingRevision,
+    initialVisibleCount,
+    initialTotalCount,
+  ])
 
   const restoreSharing = () => {
     setWishlistLinkEnabled(initialWishlistLinkEnabled)
@@ -116,9 +124,12 @@ export default function WishlistClient({
         }),
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error((data as { error?: { code?: string } })?.error?.code === "revision_conflict"
-        ? "Sharing settings changed in another tab. Reload and try again."
-        : "Failed to save sharing settings")
+      if (!res.ok)
+        throw new Error(
+          (data as { error?: { code?: string } })?.error?.code === "revision_conflict"
+            ? "Sharing settings changed in another tab. Reload and try again."
+            : "Failed to save sharing settings"
+        )
       const next = data as {
         revision?: string
         wishlistShareToken?: string | null
@@ -171,19 +182,12 @@ export default function WishlistClient({
     onApplied: reloadAfterChange,
   })
   const wishlistActionBarVisible =
-    !previewing && (
-      selectedItems.length > 0 ||
-      !!copiedItemRefs?.itemIds?.length ||
-      !!copiedBoxRefs?.rootBoxIds?.length
-    )
+    !previewing &&
+    (selectedItems.length > 0 || !!copiedItemRefs?.itemIds?.length || !!copiedBoxRefs?.rootBoxIds?.length)
   const hasUnsavedSharingDraft =
-    wishlistLinkEnabled !== initialWishlistLinkEnabled ||
-    JSON.stringify(root) !== JSON.stringify(initialRoot)
+    wishlistLinkEnabled !== initialWishlistLinkEnabled || JSON.stringify(root) !== JSON.stringify(initialRoot)
 
-  const handleMarkAsAcquiredConfirm = async (payload: {
-    acquisitionDate: string
-    acquisitionPrice: number | null
-  }) => {
+  const handleMarkAsAcquiredConfirm = async (payload: { acquisitionDate: string; acquisitionPrice: number | null }) => {
     if (!itemToMark) return
     setMarking(true)
     try {
@@ -221,7 +225,11 @@ export default function WishlistClient({
           <div className="flex flex-wrap items-center gap-2">
             {/* The public preview is laid out for visitors, so density does not apply to it. */}
             {!previewing && <CardDensityToggle />}
-            <Button type="button" variant={previewing ? "secondary" : "outline"} onClick={() => setPreviewing((current) => !current)}>
+            <Button
+              type="button"
+              variant={previewing ? "secondary" : "outline"}
+              onClick={() => setPreviewing((current) => !current)}
+            >
               {previewing ? "Exit preview" : "Preview public wishlist"}
             </Button>
           </div>
@@ -291,11 +299,7 @@ export default function WishlistClient({
                 onConfirm={handleMarkAsAcquiredConfirm}
               />
             )}
-            <UpsellModal
-              open={showItemCapUpsell}
-              onOpenChange={setShowItemCapUpsell}
-              reason="cap_hit"
-            />
+            <UpsellModal open={showItemCapUpsell} onOpenChange={setShowItemCapUpsell} reason="cap_hit" />
             <AgentSuggestionReviewDialog
               key={agentSuggestions.batch?.id ?? "no-agent-suggestions"}
               batch={agentSuggestions.batch}

@@ -1,10 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { ModerationClient } from "./moderation-client"
-import {
-  isAllowedModeratorEmail,
-  moderatorsConfigured,
-} from "@/lib/moderation/moderators"
+import { isAllowedModeratorEmail, moderatorsConfigured } from "@/lib/moderation/moderators"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 
 export const metadata: Metadata = {
@@ -19,8 +16,7 @@ export default async function ModerationPage() {
     return (
       <div className="bg-background flex min-h-screen flex-col items-center justify-center gap-4 p-6">
         <p className="text-muted-foreground text-sm">
-          Moderation is not configured. Set <code className="text-foreground">MODERATOR_EMAILS</code>{" "}
-          on the server.
+          Moderation is not configured. Set <code className="text-foreground">MODERATOR_EMAILS</code> on the server.
         </p>
       </div>
     )

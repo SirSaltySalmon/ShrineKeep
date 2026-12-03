@@ -75,7 +75,10 @@ async function argsFor(world: ParityWorld, store: Store, step: Step): Promise<Re
     expectedRequestId = randomUUID()
     expectedVersion = step.version ?? "1"
   } else if (step.request && actor && target) {
-    const found = step.request === "pending" ? await pendingRequest(world, store, actor, target) : await friendship(world, store, actor, target)
+    const found =
+      step.request === "pending"
+        ? await pendingRequest(world, store, actor, target)
+        : await friendship(world, store, actor, target)
     expectedRequestId = found?.requestId ?? randomUUID()
     expectedVersion = step.version ?? found?.version ?? "1"
   }
@@ -98,7 +101,9 @@ async function run(world: ParityWorld, steps: Step[]) {
     expect(graph.error, JSON.stringify(step)).toBeNull()
     expectSameEnvelope(sql.data, graph.data)
     if (step.expect) {
-      expect(step.expect === "ok" ? graph.data.ok : graph.data.error?.code, JSON.stringify(step)).toBe(step.expect === "ok" ? true : step.expect)
+      expect(step.expect === "ok" ? graph.data.ok : graph.data.error?.code, JSON.stringify(step)).toBe(
+        step.expect === "ok" ? true : step.expect
+      )
     }
     expect(await socialState(world, "graph"), JSON.stringify(step)).toEqual(await socialState(world, "sql"))
     results.push(graph.data)
@@ -118,7 +123,14 @@ describe("social_mutate on Neo4j matches the SQL function", () => {
       { actor: 0, target: 1, operation: "accept", request: "pending", expect: "stale_request" },
       { actor: 1, target: 0, operation: "accept", request: "random", expect: "stale_request" },
       { actor: 1, target: 0, operation: "accept", request: "pending", version: "2", expect: "stale_request" },
-      { actor: 1, target: 0, operation: "decline", request: "pending", version: "9223372036854775807", expect: "stale_request" },
+      {
+        actor: 1,
+        target: 0,
+        operation: "decline",
+        request: "pending",
+        version: "9223372036854775807",
+        expect: "stale_request",
+      },
       { actor: 1, target: 0, operation: "cancel", request: "pending", expect: "stale_request" },
       { actor: 1, target: 0, operation: "accept", request: "pending", expect: "ok" },
       { actor: 1, target: 0, operation: "accept", request: "friendship", expect: "stale_request" },
@@ -174,7 +186,9 @@ describe("social_mutate on Neo4j matches the SQL function", () => {
       const client = await w.pg.connect()
       try {
         await client.query("BEGIN")
-        await client.query(`SELECT set_config('request.jwt.claims', '{"role":"service_role"}', true), set_config('request.jwt.claim.role', 'service_role', true)`)
+        await client.query(
+          `SELECT set_config('request.jwt.claims', '{"role":"service_role"}', true), set_config('request.jwt.claim.role', 'service_role', true)`
+        )
         await client.query("UPDATE public.users SET is_sandbox = true WHERE id = $1", [w.users[3].id])
         await client.query("COMMIT")
       } finally {
@@ -207,11 +221,25 @@ describe("social_mutate on Neo4j matches the SQL function", () => {
   it("upper-case ids are the same users; malformed ids and versions fail the cast on both", async () => {
     const world = await newWorld(2)
     const [a, b] = world.users
-    await run(world, [{ actor: a.id.toUpperCase(), target: b.id.toUpperCase(), operation: "send_request", expect: "ok" }])
+    await run(world, [
+      { actor: a.id.toUpperCase(), target: b.id.toUpperCase(), operation: "send_request", expect: "ok" },
+    ])
     for (const args of [
-      { actor_id: "nope", target_id: b.id, operation: "send_request", expected_request_id: null, expected_version: null },
+      {
+        actor_id: "nope",
+        target_id: b.id,
+        operation: "send_request",
+        expected_request_id: null,
+        expected_version: null,
+      },
       { actor_id: a.id, target_id: b.id, operation: "accept", expected_request_id: "bad", expected_version: "1" },
-      { actor_id: null, target_id: b.id, operation: "accept", expected_request_id: randomUUID(), expected_version: "x1" },
+      {
+        actor_id: null,
+        target_id: b.id,
+        operation: "accept",
+        expected_request_id: randomUUID(),
+        expected_version: "x1",
+      },
     ]) {
       const { sql, graph } = await callBoth(world, "social_mutate", args)
       expect(sql.error?.code).toBe("22P02")
@@ -247,7 +275,12 @@ describe("social_mutate on Neo4j matches the SQL function", () => {
 })
 
 describe("social_send_request on Neo4j matches the SQL function", () => {
-  async function send(world: ParityWorld, actor: number | string | null, target: number | string | null, key: string | null) {
+  async function send(
+    world: ParityWorld,
+    actor: number | string | null,
+    target: number | string | null,
+    key: string | null
+  ) {
     const args = { actor_id: id(world, actor), target_id: id(world, target), idempotency_key: key }
     const { sql, graph } = await callBoth(world, "social_send_request", args)
     expect(sql.error).toBeNull()
@@ -302,7 +335,11 @@ describe("social_send_request on Neo4j matches the SQL function", () => {
     expect((await send(world, 0, null, randomUUID())).error?.code).toBe("invalid_input")
     expect((await send(world, 0, randomUUID(), randomUUID())).error?.code).toBe("not_found")
     expect((await send(world, randomUUID(), 1, randomUUID())).error?.code).toBe("mutation_forbidden")
-    const { sql, graph } = await callBoth(world, "social_send_request", { actor_id: world.users[0].id, target_id: world.users[1].id, idempotency_key: "k" })
+    const { sql, graph } = await callBoth(world, "social_send_request", {
+      actor_id: world.users[0].id,
+      target_id: world.users[1].id,
+      idempotency_key: "k",
+    })
     expect(sql.error?.code).toBe("22P02")
     expect(graph.error?.code).toBe("22P02")
   })

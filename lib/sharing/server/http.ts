@@ -16,7 +16,18 @@ import type {
   PublishedViewer,
 } from "../contracts"
 
-type ReadCore = Pick<PublicReadService, "profile" | "boxes" | "collectionItems" | "collectionItem" | "wishlistItem" | "wishlist" | "previewWishlist" | "tokenWishlist" | "stats">
+type ReadCore = Pick<
+  PublicReadService,
+  | "profile"
+  | "boxes"
+  | "collectionItems"
+  | "collectionItem"
+  | "wishlistItem"
+  | "wishlist"
+  | "previewWishlist"
+  | "tokenWishlist"
+  | "stats"
+>
 type Handler = (core: ReadCore, viewer: PublishedViewer) => Promise<OperationResult<unknown>>
 const responseHeaders = { "Cache-Control": "private, no-store, max-age=0", Vary: "Cookie, Authorization" }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -32,7 +43,13 @@ type WiredCore =
 function ownerIdFromResolve(data: unknown): string | null {
   if (data === null || typeof data !== "object" || Array.isArray(data)) return null
   const envelope = data as Record<string, unknown>
-  if (envelope.ok !== true || envelope.data === null || typeof envelope.data !== "object" || Array.isArray(envelope.data)) return null
+  if (
+    envelope.ok !== true ||
+    envelope.data === null ||
+    typeof envelope.data !== "object" ||
+    Array.isArray(envelope.data)
+  )
+    return null
   const ownerId = (envelope.data as Record<string, unknown>).ownerId
   return typeof ownerId === "string" && uuid.test(ownerId) ? ownerId : null
 }
@@ -61,7 +78,9 @@ async function wirePublishedReadCore(): Promise<WiredCore> {
   }
 }
 
-export async function createPublishedReadCore(): Promise<{ ok: false; reason: "disabled" } | { ok: true; core: ReadCore }> {
+export async function createPublishedReadCore(): Promise<
+  { ok: false; reason: "disabled" } | { ok: true; core: ReadCore }
+> {
   const wired = await wirePublishedReadCore()
   if (!wired.ok) return wired
   return { ok: true, core: wired.core }
@@ -69,26 +88,25 @@ export async function createPublishedReadCore(): Promise<{ ok: false; reason: "d
 
 async function resolveViewer(authorization: string | null): Promise<OperationResult<PublishedViewer>> {
   const cookieStore = await cookies()
-  const hasAuthCookie = cookieStore.getAll().some(cookie => /^sb-.+-auth-token(?:\.\d+)?$/.test(cookie.name))
+  const hasAuthCookie = cookieStore.getAll().some((cookie) => /^sb-.+-auth-token(?:\.\d+)?$/.test(cookie.name))
   const supabase = await createSupabaseServerClient()
   return resolvePublishedViewer(supabase.auth, authorization, hasAuthCookie, { verify: "local" })
 }
 
 export type TokenWishlistPage =
-  | { ok: false }
-  | { ok: true; viewer: PublishedViewer; page: CursorPage<PublicWishlistItem>; profile: PublicProfile }
+  { ok: false } | { ok: true; viewer: PublishedViewer; page: CursorPage<PublicWishlistItem>; profile: PublicProfile }
 
 export type PublicProfilePage =
   | { ok: false; reason: "not_found" | "disabled" }
   | {
-    ok: true
-    viewer: PublishedViewer
-    profile: PublicProfile
-    /** Signed-in viewer's public label for AppNav. Never the profile owner's name unless the viewer is the owner. */
-    viewerName: string | null
-    sandbox: boolean
-    socialMutationsEnabled: boolean
-  }
+      ok: true
+      viewer: PublishedViewer
+      profile: PublicProfile
+      /** Signed-in viewer's public label for AppNav. Never the profile owner's name unless the viewer is the owner. */
+      viewerName: string | null
+      sandbox: boolean
+      socialMutationsEnabled: boolean
+    }
 
 /** In-process public profile shell. Same flag, viewer, and core as the JSON routes. */
 export async function loadPublicProfilePage(ownerId: string): Promise<PublicProfilePage> {
@@ -145,12 +163,22 @@ export async function loadTokenWishlistPage(token: string): Promise<TokenWishlis
 }
 
 /** Keep disabled until canonical media/legacy policy cutover passes the privacy gate. */
-export async function publicReadResponse(request: NextRequest, run: Handler, requireOwner = false): Promise<NextResponse> {
-  if (!publicReadsAreEnabled()) return NextResponse.json({ error: { code: "not_found" } }, { status: 404, headers: responseHeaders })
+export async function publicReadResponse(
+  request: NextRequest,
+  run: Handler,
+  requireOwner = false
+): Promise<NextResponse> {
+  if (!publicReadsAreEnabled())
+    return NextResponse.json({ error: { code: "not_found" } }, { status: 404, headers: responseHeaders })
   try {
     const viewer = await resolveViewer(request.headers.get("authorization"))
-    if (!viewer.ok) return NextResponse.json({ error: viewer.error }, { status: viewer.error.status, headers: responseHeaders })
-    if (requireOwner && viewer.data.kind === "guest") return NextResponse.json({ error: { code: "authentication_required" } }, { status: 401, headers: responseHeaders })
+    if (!viewer.ok)
+      return NextResponse.json({ error: viewer.error }, { status: viewer.error.status, headers: responseHeaders })
+    if (requireOwner && viewer.data.kind === "guest")
+      return NextResponse.json(
+        { error: { code: "authentication_required" } },
+        { status: 401, headers: responseHeaders }
+      )
     const wired = await wirePublishedReadCore()
     if (!wired.ok) return NextResponse.json({ error: { code: "not_found" } }, { status: 404, headers: responseHeaders })
     const result = await run(wired.core, viewer.data)

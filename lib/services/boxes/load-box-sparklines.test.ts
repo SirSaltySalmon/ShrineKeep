@@ -116,13 +116,7 @@ describe("loadBoxSparklines", () => {
   })
 
   it("uses three reads for a grid of boxes, not three per box", async () => {
-    const { result, calls } = load(collectionFixture(), OWNER, [
-      BOX.shelf,
-      BOX.drawer,
-      BOX.tin,
-      BOX.empty,
-      BOX.plain,
-    ])
+    const { result, calls } = load(collectionFixture(), OWNER, [BOX.shelf, BOX.drawer, BOX.tin, BOX.empty, BOX.plain])
     expect(Object.keys(await result)).toHaveLength(5)
     expect(calls.map((call) => call.table)).toEqual(["boxes", "items", "value_history"])
   })

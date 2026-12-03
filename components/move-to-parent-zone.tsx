@@ -25,11 +25,7 @@ export default function MoveToParentZone({ isRoot, parentBoxName }: MoveToParent
   // Everything draggable in this view can go one level up, so any drag lights the zone.
   const dragActive = active != null
 
-  const label = parentBoxName
-    ? `Move to "${parentBoxName}"`
-    : isRoot
-      ? "Move to root (no box)"
-      : "Move to parent"
+  const label = parentBoxName ? `Move to "${parentBoxName}"` : isRoot ? "Move to root (no box)" : "Move to parent"
 
   // One state at a time, so two border, fill or text colours never compete on the same element.
   const stateClass = isOver

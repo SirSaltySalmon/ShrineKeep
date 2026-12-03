@@ -7,17 +7,23 @@ describe("description evidence context", () => {
     const second = "https://shop.example.com/other"
     const notes = `${"x".repeat(290)} ${first}\n[Other](${second})`
     expect(descriptionContext(notes)).toEqual({
-      description: notes.slice(0, 300), description_truncated: true,
+      description: notes.slice(0, 300),
+      description_truncated: true,
       description_urls: [first, second],
     })
     expect(descriptionContext(notes, true)).toEqual({
-      description: notes, description_truncated: false, description_urls: [first, second],
+      description: notes,
+      description_truncated: false,
+      description_urls: [first, second],
     })
   })
 
   it("deduplicates Markdown, autolinks and plain URLs without breaking balanced parentheses", () => {
-    expect(descriptionContext('[Shop](https://example.com/item_(blue)) <https://example.com/item_(blue)> https://example.com/item_(blue). javascript:alert(1) https://').description_urls)
-      .toEqual(["https://example.com/item_(blue)"])
+    expect(
+      descriptionContext(
+        "[Shop](https://example.com/item_(blue)) <https://example.com/item_(blue)> https://example.com/item_(blue). javascript:alert(1) https://"
+      ).description_urls
+    ).toEqual(["https://example.com/item_(blue)"])
   })
 
   it("preserves null and short user notes", () => {

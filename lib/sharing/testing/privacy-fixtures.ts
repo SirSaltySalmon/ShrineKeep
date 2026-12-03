@@ -4,7 +4,11 @@ import type { Audience } from "../contracts"
 export const VIEWER_CASES = ["owner", "friend", "stranger", "blocked", "guest"] as const
 /** Synthetic viewer used by privacy fixtures; not a session and not an authorization check. */
 export type FixtureViewer = (typeof VIEWER_CASES)[number]
-export interface FixtureAccount { active: boolean; sandbox: boolean; pendingDeletion: boolean }
+export interface FixtureAccount {
+  active: boolean
+  sandbox: boolean
+  pendingDeletion: boolean
+}
 export const ACCOUNTS: Record<"owner" | "sandbox" | "inactive" | "deleting", FixtureAccount> = {
   owner: { active: true, sandbox: false, pendingDeletion: false },
   sandbox: { active: true, sandbox: true, pendingDeletion: false },
@@ -28,7 +32,11 @@ export interface WishlistFixture {
 }
 
 export function expectedWishlist(item: WishlistFixture, viewer: FixtureViewer, account = ACCOUNTS.owner): boolean {
-  return item.isWishlist && !item.explicitlyPrivate && expectedAudience(item.target?.wishlist ?? item.detached ?? item.root, viewer, account)
+  return (
+    item.isWishlist &&
+    !item.explicitlyPrivate &&
+    expectedAudience(item.target?.wishlist ?? item.detached ?? item.root, viewer, account)
+  )
 }
 
 export const NARROWING_TREE = [
@@ -38,7 +46,7 @@ export const NARROWING_TREE = [
 ] as const
 
 export function expectedHierarchy(viewer: FixtureViewer) {
-  return NARROWING_TREE.filter(box => expectedAudience(box.audience, viewer)).map(box => ({
+  return NARROWING_TREE.filter((box) => expectedAudience(box.audience, viewer)).map((box) => ({
     id: box.id,
     displayParentId: box.parentId,
   }))

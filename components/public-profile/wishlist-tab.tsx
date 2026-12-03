@@ -8,11 +8,7 @@ import ItemCard from "@/components/item-card"
 import { PublicItemDetailDialog } from "@/components/public-profile/item-detail-dialog"
 import { ListState } from "@/components/social/list-state"
 import { sharingKeys } from "@/lib/sharing/cache-keys"
-import {
-  fetchPublicWishlist,
-  fetchPublicWishlistDetail,
-  publicErrorMessage,
-} from "@/lib/sharing/client/public-reads"
+import { fetchPublicWishlist, fetchPublicWishlistDetail, publicErrorMessage } from "@/lib/sharing/client/public-reads"
 import { presentPublicItemDetail, presentPublicWishlistItem } from "@/lib/sharing/presentation/adapters"
 import { publishedCapabilities, assertPublicCapabilities } from "@/lib/sharing/presentation/capabilities"
 import { PUBLIC_EMPTY_COPY } from "@/lib/sharing/presentation/copy"
@@ -109,7 +105,9 @@ export function WishlistTab({
       ) : null}
       <PublicItemDetailDialog
         open={detail !== null}
-        onOpenChange={(open) => { if (!open) setDetail(null) }}
+        onOpenChange={(open) => {
+          if (!open) setDetail(null)
+        }}
         detail={detail}
         variant="wishlist"
         loadingMore={loadingPhotos}

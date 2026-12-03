@@ -10,7 +10,12 @@ describe("row orders", () => {
       { id: "d", position: 0.5 },
       { id: "e" },
     ]
-    expect(rows.slice().sort(byPositionThenId).map((row) => row.id)).toEqual(["d", "a", "b", "c", "e"])
+    expect(
+      rows
+        .slice()
+        .sort(byPositionThenId)
+        .map((row) => row.id)
+    ).toEqual(["d", "a", "b", "c", "e"])
   })
 
   it("compares epoch pairs by seconds, then nanoseconds, nulls last", () => {

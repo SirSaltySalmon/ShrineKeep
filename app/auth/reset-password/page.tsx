@@ -110,9 +110,7 @@ export default function ResetPasswordPage() {
               iconClassName="h-9 w-9"
               textClassName="text-fluid-xl font-semibold"
             />
-            <CardTitle className="text-fluid-2xl font-bold text-center min-w-0">
-              Invalid or expired link
-            </CardTitle>
+            <CardTitle className="text-fluid-2xl font-bold text-center min-w-0">Invalid or expired link</CardTitle>
             <CardDescription className="text-center min-w-0">
               Request a new password reset link from the sign-in page.
             </CardDescription>
@@ -137,12 +135,8 @@ export default function ResetPasswordPage() {
             iconClassName="h-9 w-9"
             textClassName="text-fluid-xl font-semibold"
           />
-          <CardTitle className="text-fluid-2xl font-bold text-center min-w-0">
-            Set new password
-          </CardTitle>
-          <CardDescription className="text-center min-w-0">
-            Enter your new password below.
-          </CardDescription>
+          <CardTitle className="text-fluid-2xl font-bold text-center min-w-0">Set new password</CardTitle>
+          <CardDescription className="text-center min-w-0">Enter your new password below.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4 layout-shrink-visible">
           <form onSubmit={handleSubmit} className="space-y-4 min-w-0">
@@ -174,18 +168,13 @@ export default function ResetPasswordPage() {
                 autoComplete="new-password"
               />
             </div>
-            {error && (
-              <p className="text-fluid-sm text-destructive min-w-0 break-words">{error}</p>
-            )}
+            {error && <p className="text-fluid-sm text-destructive min-w-0 break-words">{error}</p>}
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? "Updating…" : "Update password"}
             </Button>
           </form>
           <div className="text-center">
-            <Link
-              href="/auth/login"
-              className="text-fluid-sm text-primary hover:underline"
-            >
+            <Link href="/auth/login" className="text-fluid-sm text-primary hover:underline">
               Back to sign in
             </Link>
           </div>

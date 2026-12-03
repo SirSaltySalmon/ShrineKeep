@@ -69,7 +69,7 @@ const RECEIPT_LINES = [
   "Wishlist + share link",
   "Tags, filters, search",
   "Theme editor + export",
-  "Agentic management support"
+  "Agentic management support",
 ]
 
 /** `onTint` is for a section with a tag-colour wash, where muted text falls under 4.5:1. */
@@ -101,13 +101,22 @@ export default function LandingPage() {
             textClassName="text-fluid-xl sm:text-2xl font-semibold"
           />
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-5">
-            <a href="#demo" className="hidden text-fluid-base text-muted-foreground transition-colors hover:text-foreground md:block">
+            <a
+              href="#demo"
+              className="hidden text-fluid-base text-muted-foreground transition-colors hover:text-foreground md:block"
+            >
               Demo
             </a>
-            <a href="#blind-box" className="hidden text-fluid-base text-muted-foreground transition-colors hover:text-foreground md:block">
+            <a
+              href="#blind-box"
+              className="hidden text-fluid-base text-muted-foreground transition-colors hover:text-foreground md:block"
+            >
               Game
             </a>
-            <a href="#contact" className="text-fluid-base text-muted-foreground transition-colors hover:text-foreground">
+            <a
+              href="#contact"
+              className="text-fluid-base text-muted-foreground transition-colors hover:text-foreground"
+            >
               Contact
             </a>
             <Button asChild variant="ghost" size="sm" className="text-fluid-base">
@@ -156,8 +165,9 @@ export default function LandingPage() {
             >
               <div className="mt-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-6 sm:mt-10 lg:mt-8">
                 <p className="max-w-xl flex-1 basis-[24rem] text-fluid-lg text-foreground sm:text-fluid-xl">
-                  ShrineKeep is THE collection manager for people who drop big money into their hobby.
-                  Powerful file system-inspired organization, finances, shareables, and agentic assistance. All in your favorite color.
+                  ShrineKeep is THE collection manager for people who drop big money into their hobby. Powerful file
+                  system-inspired organization, finances, shareables, and agentic assistance. All in your favorite
+                  color.
                 </p>
                 <div className="flex flex-wrap items-start gap-3 sm:gap-4">
                   <div className="flex flex-col items-center gap-1.5">
@@ -227,7 +237,7 @@ export default function LandingPage() {
                 <span style={{ fontFamily: FONT.bebas, fontSize: "1.2em", letterSpacing: "0.01em" }}>SCREENSHOT.</span>
               </h2>
               <p className="mt-4 max-w-2xl text-fluid-lg text-muted-foreground">
-               Interact freely and watch your money move. Available in Comic Sans!
+                Interact freely and watch your money move. Available in Comic Sans!
               </p>
             </ScrollReveal>
             <ScrollReveal delayMs={120} threshold={0.05} className="mt-8 sm:mt-10 lg:mt-6">
@@ -242,13 +252,19 @@ export default function LandingPage() {
             <ScrollReveal>
               <SectionLabel>What&apos;s in the box</SectionLabel>
               <h2 className="mt-3 max-w-4xl text-4xl leading-[1.02] text-foreground sm:text-6xl">
-                <span style={{ fontFamily: FONT.merriweather, fontWeight: 700, fontSize: "0.86em" }}>Your shrine deserves </span>
+                <span style={{ fontFamily: FONT.merriweather, fontWeight: 700, fontSize: "0.86em" }}>
+                  Your shrine deserves{" "}
+                </span>
                 <span style={{ fontFamily: FONT.bebas, fontSize: "1.2em", letterSpacing: "0.01em" }}> MORE </span>
-                <span style={{ fontFamily: FONT.sourceItalic, fontStyle: "italic", fontWeight: 900 }}>than a spreadsheet.</span>
+                <span style={{ fontFamily: FONT.sourceItalic, fontStyle: "italic", fontWeight: 900 }}>
+                  than a spreadsheet.
+                </span>
               </h2>
             </ScrollReveal>
             <ScrollReveal delayMs={120} threshold={0.05} className="mt-8 sm:mt-10">
-              <ol className={`grid grid-cols-1 gap-0.5 overflow-hidden rounded-lg border-2 border-foreground bg-foreground sm:grid-cols-2 xl:grid-cols-4 ${HARD_SHADOW}`}>
+              <ol
+                className={`grid grid-cols-1 gap-0.5 overflow-hidden rounded-lg border-2 border-foreground bg-foreground sm:grid-cols-2 xl:grid-cols-4 ${HARD_SHADOW}`}
+              >
                 {FEATURES.map((feature, i) => (
                   <li
                     key={feature.title}
@@ -282,7 +298,9 @@ export default function LandingPage() {
             <ScrollReveal>
               <SectionLabel onTint>Intermission</SectionLabel>
               <h2 className="mt-3 max-w-4xl text-4xl leading-[1.02] text-foreground sm:text-6xl">
-                <span style={{ fontFamily: FONT.bebas, fontSize: "1.2em", letterSpacing: "0.01em" }}>JUST ONE MORE </span>
+                <span style={{ fontFamily: FONT.bebas, fontSize: "1.2em", letterSpacing: "0.01em" }}>
+                  JUST ONE MORE{" "}
+                </span>
                 <span style={{ fontFamily: FONT.playfairItalic, fontStyle: "italic", fontWeight: 900 }}>pull...</span>
               </h2>
               <p className="mt-4 max-w-2xl text-fluid-lg text-foreground/80">
@@ -302,7 +320,9 @@ export default function LandingPage() {
             <ScrollReveal>
               <h2 className="text-5xl leading-[0.98] sm:text-7xl">
                 <span style={{ fontFamily: FONT.playfairItalic, fontStyle: "italic", fontWeight: 900 }}>Go on... </span>
-                <span style={{ fontFamily: FONT.bebas, fontSize: "1.2em", letterSpacing: "0.01em" }}>get ORGANIZED </span>
+                <span style={{ fontFamily: FONT.bebas, fontSize: "1.2em", letterSpacing: "0.01em" }}>
+                  get ORGANIZED{" "}
+                </span>
               </h2>
               <p className="mt-5 max-w-xl text-fluid-lg text-background/75">
                 Rather not spend time making an account yet? Open the sandbox and poke around, no sign up required.
@@ -313,7 +333,9 @@ export default function LandingPage() {
                   size="lg"
                   className="rounded-lg border-2 border-background bg-background px-6 text-foreground hover:bg-background/90 sm:px-8"
                 >
-                  <Link href="/auth/signup" className={CTA_TEXT}>Start your shrine</Link>
+                  <Link href="/auth/signup" className={CTA_TEXT}>
+                    Start your shrine
+                  </Link>
                 </Button>
                 <Button
                   asChild
@@ -321,7 +343,9 @@ export default function LandingPage() {
                   variant="outline"
                   className="rounded-lg border-2 border-background bg-transparent px-6 text-background hover:bg-background hover:text-foreground sm:px-8"
                 >
-                  <Link href="/judge" className={CTA_TEXT}>Open the sandbox</Link>
+                  <Link href="/judge" className={CTA_TEXT}>
+                    Open the sandbox
+                  </Link>
                 </Button>
               </div>
             </ScrollReveal>
@@ -370,7 +394,9 @@ export default function LandingPage() {
                       "repeating-linear-gradient(90deg, hsl(var(--foreground)) 0 2px, transparent 2px 5px, hsl(var(--foreground)) 5px 6px, transparent 6px 9px, hsl(var(--foreground)) 9px 12px, transparent 12px 14px)",
                   }}
                 />
-                <p className="mt-2 text-center text-[11px] tracking-widest text-muted-foreground">THANK YOU FOR HAVING FUN !!!</p>
+                <p className="mt-2 text-center text-[11px] tracking-widest text-muted-foreground">
+                  THANK YOU FOR HAVING FUN !!!
+                </p>
               </div>
             </ScrollReveal>
           </div>
@@ -395,7 +421,10 @@ export default function LandingPage() {
                 <div className="flex flex-wrap gap-x-3 border-b border-border pb-2">
                   <dt className="w-20 text-muted-foreground">Email</dt>
                   <dd>
-                    <a href="mailto:binhkhang.work@gmail.com" className="underline underline-offset-4 hover:no-underline">
+                    <a
+                      href="mailto:binhkhang.work@gmail.com"
+                      className="underline underline-offset-4 hover:no-underline"
+                    >
                       binhkhang.work@gmail.com
                     </a>
                   </dd>

@@ -91,9 +91,7 @@ export async function GET(request: NextRequest) {
   const graphRequired = backend === "neo4j"
 
   const [graph, postgres] = await Promise.all([
-    graphRequired || isGraphConfigured()
-      ? timed(pingGraph)
-      : Promise.resolve<CheckResult>({ state: "skipped" }),
+    graphRequired || isGraphConfigured() ? timed(pingGraph) : Promise.resolve<CheckResult>({ state: "skipped" }),
     timed(pingPostgres),
   ])
 
@@ -115,8 +113,7 @@ export async function GET(request: NextRequest) {
   }
 
   // In supabase mode the graph serves nothing, so its state is detail only.
-  const healthy =
-    postgres.state === "up" && (!graphRequired || (graph.state === "up" && schema?.state === "up"))
+  const healthy = postgres.state === "up" && (!graphRequired || (graph.state === "up" && schema?.state === "up"))
 
   const status = healthy ? "ok" : "degraded"
   const body = isAuthorized(request)

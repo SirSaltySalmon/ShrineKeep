@@ -69,7 +69,12 @@ export interface UseServerSeedOptions {
  * (before the hooks that read them); entries it holds with older data are
  * replaced in an effect, as `HydrationBoundary` does.
  */
-export function useServerSeed({ entries, serverRenderedAt, loadFailed = false, refetchOnFailure }: UseServerSeedOptions): void {
+export function useServerSeed({
+  entries,
+  serverRenderedAt,
+  loadFailed = false,
+  refetchOnFailure,
+}: UseServerSeedOptions): void {
   const client = useQueryClient()
 
   // Read as "in render": only new queries are written here.

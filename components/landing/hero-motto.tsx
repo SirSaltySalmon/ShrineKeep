@@ -135,7 +135,10 @@ export function HeroMotto({ freeItemCap }: { freeItemCap: number }) {
         {/* Rotating stamp sits in the gap the first line leaves on the right. */}
         <span
           aria-hidden
-          className={cn("pointer-events-none absolute right-0 top-[0.5cqw] hidden w-[14cqw] sm:block", SETTLE_TRANSITION)}
+          className={cn(
+            "pointer-events-none absolute right-0 top-[0.5cqw] hidden w-[14cqw] sm:block",
+            SETTLE_TRANSITION
+          )}
           style={{ ...SETTLE_TIMING, transform: messy ? "translate(-6cqw, 9cqw) rotate(24deg)" : "rotate(8deg)" }}
         >
           {/* The spin is on the <svg>, not a group inside it, so the browser can composite it. */}
@@ -143,13 +146,32 @@ export function HeroMotto({ freeItemCap }: { freeItemCap: number }) {
             <defs>
               <path id="sk-stamp-ring" d="M50 50m-39 0a39 39 0 1 1 78 0a39 39 0 1 1-78 0" />
             </defs>
-            <circle cx="50" cy="50" r="48.5" fill="hsl(var(--background))" stroke="hsl(var(--foreground))" strokeWidth="1.5" />
-            <text fontSize="8.4" fontWeight="600" fill="hsl(var(--foreground))" style={{ fontFamily: LANDING_FONT.mono }}>
+            <circle
+              cx="50"
+              cy="50"
+              r="48.5"
+              fill="hsl(var(--background))"
+              stroke="hsl(var(--foreground))"
+              strokeWidth="1.5"
+            />
+            <text
+              fontSize="8.4"
+              fontWeight="600"
+              fill="hsl(var(--foreground))"
+              style={{ fontFamily: LANDING_FONT.mono }}
+            >
               <textPath href="#sk-stamp-ring" textLength="243" lengthAdjust="spacing">
                 {stampText}
               </textPath>
             </text>
-            <circle cx="50" cy="50" r="27" fill="hsl(var(--tag-yellow))" stroke="hsl(var(--foreground))" strokeWidth="1.5" />
+            <circle
+              cx="50"
+              cy="50"
+              r="27"
+              fill="hsl(var(--tag-yellow))"
+              stroke="hsl(var(--foreground))"
+              strokeWidth="1.5"
+            />
           </svg>
           <SiteLogoMark
             strokeWidth={5}

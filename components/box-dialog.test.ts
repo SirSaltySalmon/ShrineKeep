@@ -3,10 +3,7 @@ import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 
 describe("box dialog layout", () => {
-  const src = readFileSync(
-    fileURLToPath(new URL("./box-dialog.tsx", import.meta.url)),
-    "utf8",
-  )
+  const src = readFileSync(fileURLToPath(new URL("./box-dialog.tsx", import.meta.url)), "utf8")
 
   it("matches the item dialog shell instead of a nested scroller", () => {
     expect(src).toContain('DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto min-w-0"')

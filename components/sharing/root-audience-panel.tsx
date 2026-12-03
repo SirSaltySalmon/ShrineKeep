@@ -18,10 +18,7 @@ export interface RootAudiencePanelProps {
   onOwnerSharingChange?: (sharing: AvailableOwnerSharing) => void
 }
 
-export function RootAudiencePanel({
-  ownerSharing,
-  onOwnerSharingChange,
-}: RootAudiencePanelProps) {
+export function RootAudiencePanel({ ownerSharing, onOwnerSharingChange }: RootAudiencePanelProps) {
   const [root, setRoot] = useState<SharingSettings>(ownerSharing.root)
   const [sharingRevision, setSharingRevision] = useState(ownerSharing.revision)
   const [saving, setSaving] = useState(false)
@@ -59,9 +56,11 @@ export function RootAudiencePanel({
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
         const code = (data as { error?: { code?: string } })?.error?.code
-        throw new Error(code === "revision_conflict"
-          ? "Sharing settings changed in another tab. Reload and try again."
-          : "Failed to save sharing settings")
+        throw new Error(
+          code === "revision_conflict"
+            ? "Sharing settings changed in another tab. Reload and try again."
+            : "Failed to save sharing settings"
+        )
       }
       const next = data as { revision?: string }
       let parsed: ReturnType<typeof parseOwnerSharingSummary> = null
@@ -91,7 +90,8 @@ export function RootAudiencePanel({
             <div>
               <h2 className="text-fluid-lg font-semibold">Root box</h2>
               <p className="text-fluid-sm text-muted-foreground mt-0.5">
-                Visibility settings here act as the parent setting for all boxes and loose objects without a box. Learn more in a future blog post...
+                Visibility settings here act as the parent setting for all boxes and loose objects without a box. Learn
+                more in a future blog post...
               </p>
             </div>
             <ContainerAudienceFields
@@ -101,9 +101,7 @@ export function RootAudiencePanel({
               idPrefix="root"
             />
             <div className="flex flex-wrap items-center justify-end gap-2 sk-rule-t pt-4">
-              {saved && (
-                <span className="text-fluid-sm text-muted-foreground mr-auto">Sharing settings saved.</span>
-              )}
+              {saved && <span className="text-fluid-sm text-muted-foreground mr-auto">Sharing settings saved.</span>}
               <Button type="button" variant="outline" onClick={restore} disabled={saving}>
                 Cancel
               </Button>

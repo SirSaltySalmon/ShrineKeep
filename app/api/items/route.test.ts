@@ -312,9 +312,16 @@ describe("PATCH /api/items", () => {
     mockGetOwnedBoxIdSet.mockResolvedValue(new Set(["box-1"]))
     mockApplyItemPatch.mockRejectedValue(new ItemCapExceededError(100, 100))
 
-    const response = await PATCH(makeRequest({
-      id: "item-1", is_wishlist: false, box_id: "box-1",
-    }, "PATCH") as any)
+    const response = await PATCH(
+      makeRequest(
+        {
+          id: "item-1",
+          is_wishlist: false,
+          box_id: "box-1",
+        },
+        "PATCH"
+      ) as any
+    )
 
     expect(response.status).toBe(403)
     await expect(response.json()).resolves.toEqual({
@@ -347,9 +354,17 @@ describe("PATCH /api/items", () => {
     mockCreateSupabaseServerClient.mockResolvedValue(liveUserClient())
     mockGetOwnedBoxIdSet.mockResolvedValue(new Set<string>())
 
-    const response = await PATCH(makeRequest({
-      id: "item-1", is_wishlist: false, box_id: "not-mine", wishlist_target_box_id: null,
-    }, "PATCH") as any)
+    const response = await PATCH(
+      makeRequest(
+        {
+          id: "item-1",
+          is_wishlist: false,
+          box_id: "not-mine",
+          wishlist_target_box_id: null,
+        },
+        "PATCH"
+      ) as any
+    )
 
     expect(response.status).toBe(400)
     expect(mockApplyItemPatch).not.toHaveBeenCalled()
@@ -431,9 +446,15 @@ describe("PATCH /api/items", () => {
       details: "Internal database details",
     })
 
-    const response = await PATCH(makeRequest({
-      id: "item-1", wishlist_target_box_id: "public-box",
-    }, "PATCH") as any)
+    const response = await PATCH(
+      makeRequest(
+        {
+          id: "item-1",
+          wishlist_target_box_id: "public-box",
+        },
+        "PATCH"
+      ) as any
+    )
 
     expect(response.status).toBe(409)
     const body = await response.json()

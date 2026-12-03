@@ -82,9 +82,7 @@ export function OptionsSettings({
     <div className="space-y-6">
       <div>
         <h2 className="text-fluid-xl font-semibold mb-2">Options</h2>
-        <p className="text-fluid-sm text-muted-foreground mb-4">
-          App behavior, display preferences, and sharing.
-        </p>
+        <p className="text-fluid-sm text-muted-foreground mb-4">App behavior, display preferences, and sharing.</p>
       </div>
 
       <div className="space-y-3">
@@ -95,11 +93,7 @@ export function OptionsSettings({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Switch
-            id="options-graph-overlay"
-            checked={graphOverlay}
-            onCheckedChange={onGraphOverlayChange}
-          />
+          <Switch id="options-graph-overlay" checked={graphOverlay} onCheckedChange={onGraphOverlayChange} />
           <Label htmlFor="options-graph-overlay" className="text-fluid-sm">
             Draw value and acquisition on one graph (overlay)
           </Label>
@@ -109,15 +103,8 @@ export function OptionsSettings({
       <div className="space-y-4">
         <div>
           <h3 className="text-fluid-lg font-semibold mb-2">Root box</h3>
-          <p className="text-fluid-sm text-muted-foreground mb-4">
-            All items and boxes belong to this container.
-          </p>
-          <ContainerAudienceFields
-            containerLabel="Root box"
-            value={root}
-            onChange={onRootChange}
-            idPrefix="root"
-          />
+          <p className="text-fluid-sm text-muted-foreground mb-4">All items and boxes belong to this container.</p>
+          <ContainerAudienceFields containerLabel="Root box" value={root} onChange={onRootChange} idPrefix="root" />
         </div>
         <WishlistVisibilitySummary visibleCount={visibleCount} totalCount={totalCount} />
       </div>
@@ -143,9 +130,7 @@ export function OptionsSettings({
       </div>
 
       <div className="flex justify-end gap-2 sk-rule-t pt-4">
-        {saved && (
-          <span className="text-fluid-sm text-muted-foreground self-center">Options saved!</span>
-        )}
+        {saved && <span className="text-fluid-sm text-muted-foreground self-center">Options saved!</span>}
         <Button type="button" variant="outline" onClick={onCancelSharing} disabled={saving || savingSharing}>
           Cancel
         </Button>

@@ -1,4 +1,4 @@
-import type { CapacitorConfig } from "@capacitor/cli";
+import type { CapacitorConfig } from "@capacitor/cli"
 
 /**
  * Next.js + Capacitor: Capacitor wants a static webDir with index.html (this repo uses `www/`).
@@ -13,7 +13,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
  *    (no Route Handlers in the exported surface, `images.unoptimized`, etc.), build to `out`,
  *    then set webDir to `out` instead of `www`.
  */
-const devServerUrl = process.env.CAPACITOR_DEV_SERVER_URL;
+const devServerUrl = process.env.CAPACITOR_DEV_SERVER_URL
 
 const config: CapacitorConfig = {
   appId: "com.shrinekeep.app",
@@ -27,6 +27,6 @@ const config: CapacitorConfig = {
         },
       }
     : {}),
-};
+}
 
-export default config;
+export default config

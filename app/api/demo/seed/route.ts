@@ -56,8 +56,7 @@ export async function POST(_request: NextRequest) {
 
     return NextResponse.json({ success: true, createdBoxIds })
   } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : "Failed to seed demo data"
+    const message = error instanceof Error ? error.message : "Failed to seed demo data"
     console.error("demo seed:", error)
     return NextResponse.json({ error: message }, { status: 500 })
   }

@@ -55,7 +55,9 @@ describe("wishlist page item list", () => {
     vi.stubEnv("NEXT_PUBLIC_DATA_BACKEND", "neo4j")
     const supabase = { from: vi.fn(), auth: { getUser: vi.fn() } }
     fetchMock.mockResolvedValue(json([{ id: "item-1", photos: [], item_tags: [] }]))
-    await expect(loadWishlistItemRows(supabase as never)).resolves.toEqual([{ id: "item-1", photos: [], item_tags: [] }])
+    await expect(loadWishlistItemRows(supabase as never)).resolves.toEqual([
+      { id: "item-1", photos: [], item_tags: [] },
+    ])
     expect(fetchMock).toHaveBeenCalledWith("/api/data/wishlist/items", { cache: "no-store" })
 
     fetchMock.mockResolvedValue(json({ error: "Unauthorized" }, 401))

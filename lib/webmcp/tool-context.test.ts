@@ -74,7 +74,9 @@ describe("WebMCP intent-routing context", () => {
       wishlistEditsToolDescription("dashboard"),
     ]) {
       expect(description).toContain("suggest suitable approaches")
-      expect(description).toContain("Do not start researching until the user has approved an approach for every requested field")
+      expect(description).toContain(
+        "Do not start researching until the user has approved an approach for every requested field"
+      )
     }
   })
 })

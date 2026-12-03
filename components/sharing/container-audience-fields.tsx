@@ -2,13 +2,7 @@
 
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { chooseCollection, chooseWishlist } from "@/lib/sharing/sharing-draft"
 import { audiencesDominatedBy, type Audience, type SharingSettings } from "@/lib/sharing/contracts"
 
@@ -47,10 +41,9 @@ export function ContainerAudienceFields({
       <p className="text-fluid-xs text-muted-foreground break-words">
         {containerLabel
           ? `Collection and wishlist visibility for ${containerLabel} are independent.`
-          : "Collection and wishlist visibility are independent."}
-        {" "}
-        A child cannot be wider than this container in the same audience. Restricting narrows wider
-        descendants; widening does not change them.
+          : "Collection and wishlist visibility are independent."}{" "}
+        A child cannot be wider than this container in the same audience. Restricting narrows wider descendants;
+        widening does not change them.
       </p>
 
       <AudienceSelect
@@ -91,8 +84,8 @@ export function ContainerAudienceFields({
         <div className="space-y-0.5 min-w-0">
           <Label htmlFor={`${idPrefix}-share-financials`}>Share collection finances</Label>
           <p className="text-fluid-xs text-muted-foreground">
-            Show acquisition cost and current value for collection items in this container. Totals can still
-            include descendants that share theirs.
+            Show acquisition cost and current value for collection items in this container. Totals can still include
+            descendants that share theirs.
           </p>
         </div>
         <Switch

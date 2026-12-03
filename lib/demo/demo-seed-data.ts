@@ -31,14 +31,11 @@ export const DEMO_WISHLIST_ITEM_IDS = [
   "44444444-4444-4444-4444-444444444403",
 ] as const
 
-export type DemoSkeletonBoxId =
-  (typeof DEMO_SKELETON_BOX_IDS)[keyof typeof DEMO_SKELETON_BOX_IDS]
+export type DemoSkeletonBoxId = (typeof DEMO_SKELETON_BOX_IDS)[keyof typeof DEMO_SKELETON_BOX_IDS]
 
-export const DEMO_PLACEHOLDER_PRIMARY =
-  "https://placehold.co/400x600/e2e8f0/64748b?text=Demo"
+export const DEMO_PLACEHOLDER_PRIMARY = "https://placehold.co/400x600/e2e8f0/64748b?text=Demo"
 
-export const DEMO_PLACEHOLDER_SECONDARY =
-  "https://placehold.co/400x600/f1f5f9/94a3b8?text=Gallery"
+export const DEMO_PLACEHOLDER_SECONDARY = "https://placehold.co/400x600/f1f5f9/94a3b8?text=Gallery"
 
 export const DEMO_TAG_SPECS: readonly { name: string; color: TagColor }[] = [
   { name: "Rare", color: "red" },
@@ -195,10 +192,7 @@ export const DEMO_WISHLIST_ITEM_SPECS: readonly DemoWishlistSeedSpec[] = [
   },
 ]
 
-function tagIdsForNames(
-  names: string[],
-  tagIdsByName: Map<string, string>
-): string[] {
+function tagIdsForNames(names: string[], tagIdsByName: Map<string, string>): string[] {
   const out: string[] = []
   for (const n of names) {
     const id = tagIdsByName.get(n)

@@ -27,15 +27,10 @@ export default function ImageGalleryCarousel({
   images,
   initialIndex = 0,
 }: ImageGalleryCarouselProps) {
-  const clampedInitial = images.length
-    ? Math.min(Math.max(0, initialIndex), images.length - 1)
-    : 0
+  const clampedInitial = images.length ? Math.min(Math.max(0, initialIndex), images.length - 1) : 0
   const [index, setIndex] = useState(clampedInitial)
   const [openReset, setOpenReset] = useState({ open, length: images.length, initialIndex })
-  if (
-    open &&
-    (!openReset.open || openReset.length !== images.length || openReset.initialIndex !== initialIndex)
-  ) {
+  if (open && (!openReset.open || openReset.length !== images.length || openReset.initialIndex !== initialIndex)) {
     setOpenReset({ open, length: images.length, initialIndex })
     setIndex(clampedInitial)
   } else if (!open && openReset.open) {
@@ -125,11 +120,7 @@ export default function ImageGalleryCarousel({
         <div className="relative z-0 w-full max-w-5xl aspect-square max-h-[85vh] flex items-center justify-center pointer-events-none">
           {current && (
             <div className="relative w-full h-full min-h-[300px]">
-              <ThumbnailImage
-                src={current.url}
-                alt={current.alt ?? `Image ${index + 1}`}
-                className="object-contain"
-              />
+              <ThumbnailImage src={current.url} alt={current.alt ?? `Image ${index + 1}`} className="object-contain" />
             </div>
           )}
         </div>
@@ -149,9 +140,9 @@ export default function ImageGalleryCarousel({
         )}
       </div>
 
-        {hasMultiple && (
-          <div className="flex justify-center gap-1.5 pb-6 pt-2 shrink-0 pointer-events-auto" data-gallery-control>
-            {images.slice(0, MAX_IMAGES).map((img, i) => (
+      {hasMultiple && (
+        <div className="flex justify-center gap-1.5 pb-6 pt-2 shrink-0 pointer-events-auto" data-gallery-control>
+          {images.slice(0, MAX_IMAGES).map((img, i) => (
             <button
               key={i}
               type="button"

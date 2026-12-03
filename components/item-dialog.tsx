@@ -5,7 +5,14 @@ import * as Sentry from "@sentry/nextjs"
 import { createSupabaseClient } from "@/lib/supabase/client"
 import { Item, Photo, Tag, TAG_COLORS, type TagColor } from "@/lib/types"
 import { sortTagsByColorThenName, getTagChipStyle } from "@/lib/utils"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -38,9 +45,7 @@ function toLocalPhotos(item: Item | null): LocalPhoto[] {
   if (!item) return []
   const photos = item.photos as Photo[] | undefined
   if (photos?.length) {
-    const sorted = [...photos].sort(
-      (a, b) => new Date(a.uploaded_at).getTime() - new Date(b.uploaded_at).getTime()
-    )
+    const sorted = [...photos].sort((a, b) => new Date(a.uploaded_at).getTime() - new Date(b.uploaded_at).getTime())
     const hasThumb = sorted.some((p) => p.is_thumbnail)
     return sorted.map((p) => ({
       id: p.id,
@@ -76,12 +81,16 @@ function snapshotFromEditor(args: {
     name: args.name.trim(),
     description: args.description.trim() || null,
     current_value: currentValueNum && !Number.isNaN(currentValueNum) ? currentValueNum : null,
-    acquisition_date: args.isWishlist ? null : (args.acquisitionDate || null),
+    acquisition_date: args.isWishlist ? null : args.acquisitionDate || null,
     acquisition_price: args.isWishlist
       ? null
-      : (acquisitionPriceNum != null && !Number.isNaN(acquisitionPriceNum) ? acquisitionPriceNum : null),
+      : acquisitionPriceNum != null && !Number.isNaN(acquisitionPriceNum)
+        ? acquisitionPriceNum
+        : null,
     expected_price: args.isWishlist
-      ? (expectedPriceNum && !Number.isNaN(expectedPriceNum) ? expectedPriceNum : null)
+      ? expectedPriceNum && !Number.isNaN(expectedPriceNum)
+        ? expectedPriceNum
+        : null
       : null,
     thumbnail_url: args.photos.find((p) => p.is_thumbnail)?.url ?? null,
     box_id: args.isWishlist ? null : args.boxId,
@@ -125,8 +134,7 @@ export default function ItemDialog({
   const canSwitchNewItemMode = isNew && !isWishlist
   const [newItemMode, setNewItemMode] = useState<"collection" | "wishlist">(() => defaultNewItemMode)
   const editingWishlistItem = !isNew && !!item?.is_wishlist
-  const effectiveIsWishlist =
-    isWishlist || editingWishlistItem || (canSwitchNewItemMode && newItemMode === "wishlist")
+  const effectiveIsWishlist = isWishlist || editingWishlistItem || (canSwitchNewItemMode && newItemMode === "wishlist")
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [currentValue, setCurrentValue] = useState("")
@@ -162,7 +170,7 @@ export default function ItemDialog({
   useEffect(() => {
     const previews = uploadPreviewUrls.current
     return () => {
-      previews.forEach(url => URL.revokeObjectURL(url))
+      previews.forEach((url) => URL.revokeObjectURL(url))
       previews.clear()
     }
   }, [open])
@@ -243,9 +251,7 @@ export default function ItemDialog({
       setExpectedPrice("")
       setPhotos([])
       setSelectedTagIds([])
-      setWishlistTargetBoxId(
-        !isWishlist && defaultNewItemMode === "wishlist" && boxId ? boxId : null
-      )
+      setWishlistTargetBoxId(!isWishlist && defaultNewItemMode === "wishlist" && boxId ? boxId : null)
       setUnsavedUploadedPhotos(new Set())
       unsavedUploadsRef.current = new Set()
       baselineRef.current = null
@@ -366,19 +372,17 @@ export default function ItemDialog({
   }
 
   const setThumbnailIndex = (index: number) => {
-    setPhotos((prev) =>
-      prev.map((p, i) => ({ ...p, is_thumbnail: i === index }))
-    )
+    setPhotos((prev) => prev.map((p, i) => ({ ...p, is_thumbnail: i === index })))
   }
 
   const removePhoto = async (index: number) => {
     const photoToRemove = photos[index]
-    
+
     // Handle deletion based on photo type:
     // 1. Saved photo (has id and storage_path) -> delete from database and storage
     // 2. Unsaved photo (no id but has storage_path) -> delete from storage only
     // 3. External URL (no storage_path) -> just remove from UI
-    
+
     if (photoToRemove.storage_path) {
       try {
         if (photoToRemove.id) {
@@ -430,7 +434,7 @@ export default function ItemDialog({
         // For unsaved photos, continue with removal from UI
       }
     }
-    
+
     // Remove photo from UI
     setPhotos((prev) => {
       const next = prev.filter((_, i) => i !== index)
@@ -453,7 +457,9 @@ export default function ItemDialog({
     }
 
     // Get current user ID
-    const { data: { user } } = await supabase.auth.getUser()
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
     if (!user) {
       alert("You must be logged in to upload images.")
       return
@@ -504,9 +510,9 @@ export default function ItemDialog({
       const needThumb = next.length === 0
       newPhotos.forEach((photo, i) => {
         if (next.length >= MAX_PHOTOS) return
-        next.push({ 
-          ...photo, 
-          is_thumbnail: needThumb && i === 0 
+        next.push({
+          ...photo,
+          is_thumbnail: needThumb && i === 0,
         })
       })
       return next
@@ -696,12 +702,14 @@ export default function ItemDialog({
           }}
         >
           <DialogHeader className="min-w-0">
-            <DialogTitle>{isNew ? (effectiveIsWishlist ? "Add to Wishlist" : "Add New Item") : "Edit Item"}</DialogTitle>
+            <DialogTitle>
+              {isNew ? (effectiveIsWishlist ? "Add to Wishlist" : "Add New Item") : "Edit Item"}
+            </DialogTitle>
             <DialogDescription>
               {isNew
-                ? (effectiveIsWishlist
-                    ? "Add a wishlist item that can be linked to a box."
-                    : "Add a new item to your collection.")
+                ? effectiveIsWishlist
+                  ? "Add a wishlist item that can be linked to a box."
+                  : "Add a new item to your collection."
                 : "Update item details"}
             </DialogDescription>
           </DialogHeader>
@@ -731,11 +739,7 @@ export default function ItemDialog({
             )}
             <div className="min-w-0">
               <Label>Name *</Label>
-              <Input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Item name"
-              />
+              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Item name" />
             </div>
             <div className="min-w-0">
               <Label>Description</Label>
@@ -775,12 +779,7 @@ export default function ItemDialog({
                     <div className="rounded-md sk-outline bg-muted/40 px-3 py-2 text-fluid-sm">
                       Selected: {wishlistTargetBoxName ?? (wishlistTargetBoxId ? "Selected box" : "None")}
                     </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setShowBoxPicker(true)}
-                    >
+                    <Button type="button" variant="outline" size="sm" onClick={() => setShowBoxPicker(true)}>
                       Choose box
                     </Button>
                   </div>
@@ -812,11 +811,7 @@ export default function ItemDialog({
                 </div>
                 <div className="min-w-0">
                   <Label>Acquisition Date</Label>
-                  <Input
-                    type="date"
-                    value={acquisitionDate}
-                    onChange={(e) => setAcquisitionDate(e.target.value)}
-                  />
+                  <Input type="date" value={acquisitionDate} onChange={(e) => setAcquisitionDate(e.target.value)} />
                 </div>
               </>
             )}
@@ -941,7 +936,16 @@ export default function ItemDialog({
                     >
                       Create
                     </Button>
-                    <Button type="button" variant="ghost" size="sm" onClick={() => { setShowCreateTag(false); setNewTagName(""); setNewTagColor("blue") }}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setShowCreateTag(false)
+                        setNewTagName("")
+                        setNewTagColor("blue")
+                      }}
+                    >
                       Cancel
                     </Button>
                   </div>
@@ -953,12 +957,7 @@ export default function ItemDialog({
               <div className="flex items-center justify-between gap-2 mb-2">
                 <Label>Images (up to {MAX_PHOTOS})</Label>
                 {photos.length > 0 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => openGallery(0)}
-                  >
+                  <Button type="button" variant="ghost" size="sm" onClick={() => openGallery(0)}>
                     <LayoutGrid className="h-4 w-4 mr-1" />
                     View gallery
                   </Button>
@@ -969,10 +968,7 @@ export default function ItemDialog({
               </p>
               <div className="flex flex-wrap gap-3 mb-2">
                 {photos.map((p, i) => (
-                  <div
-                    key={i}
-                    className="relative w-24 h-24 rounded-lg sk-outline overflow-hidden bg-muted group"
-                  >
+                  <div key={i} className="relative w-24 h-24 rounded-lg sk-outline overflow-hidden bg-muted group">
                     <div
                       role="button"
                       tabIndex={0}
@@ -1046,18 +1042,17 @@ export default function ItemDialog({
 
             {!isNew && item && !effectiveIsWishlist && (
               <div className="sk-rule-t pt-4">
-                <ValueGraph itemId={item.id} acquisitionDate={acquisitionDate.trim() || null} currentValue={currentValue} />
+                <ValueGraph
+                  itemId={item.id}
+                  acquisitionDate={acquisitionDate.trim() || null}
+                  currentValue={currentValue}
+                />
               </div>
             )}
           </div>
           <DialogFooter>
             {!isNew && item && (
-              <Button
-                variant="destructive"
-                onClick={handleDelete}
-                disabled={deleting || saving}
-                className="mr-auto"
-              >
+              <Button variant="destructive" onClick={handleDelete} disabled={deleting || saving} className="mr-auto">
                 <Trash2 className="h-4 w-4 mr-2" />
                 {deleting ? "Deleting..." : "Delete"}
               </Button>
@@ -1096,9 +1091,7 @@ export default function ItemDialog({
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Add Image URL</DialogTitle>
-              <DialogDescription>
-                Paste or enter an image URL to add it to your item
-              </DialogDescription>
+              <DialogDescription>Paste or enter an image URL to add it to your item</DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
               <div>
@@ -1120,15 +1113,16 @@ export default function ItemDialog({
               </div>
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => {
-                setUrlInputValue("")
-                setShowUrlInput(false)
-              }}>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setUrlInputValue("")
+                  setShowUrlInput(false)
+                }}
+              >
                 Cancel
               </Button>
-              <Button onClick={handleAddUrl}>
-                Add
-              </Button>
+              <Button onClick={handleAddUrl}>Add</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

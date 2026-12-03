@@ -34,13 +34,7 @@ export default function DraggableItemCard({
   registerCardRef,
   density,
 }: DraggableItemCardProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    isDragging,
-  } = useDraggable({
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: getItemDragId(item.id),
     data: { type: "item", item },
   })
@@ -60,12 +54,7 @@ export default function DraggableItemCard({
   }
 
   return (
-    <div
-      ref={mergedRef}
-      style={style}
-      data-item-id={item.id}
-      {...listeners}
-    >
+    <div ref={mergedRef} style={style} data-item-id={item.id} {...listeners}>
       <ItemCard
         item={presentOwnerItem(item)}
         variant="collection"

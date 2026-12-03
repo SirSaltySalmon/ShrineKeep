@@ -3,10 +3,7 @@ import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 
 describe("thumbnail image", () => {
-  const src = readFileSync(
-    fileURLToPath(new URL("./thumbnail-image.tsx", import.meta.url)),
-    "utf8",
-  )
+  const src = readFileSync(fileURLToPath(new URL("./thumbnail-image.tsx", import.meta.url)), "utf8")
 
   it("fills the parent by default and can render without crop-fill", () => {
     expect(src).toContain("fill = true")

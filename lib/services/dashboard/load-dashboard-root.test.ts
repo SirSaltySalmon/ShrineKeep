@@ -49,14 +49,27 @@ describe("loadDashboardRootData", () => {
   })
 
   it("null tree when the store says it is too large", async () => {
-    reads.loadRoot.mockResolvedValue({ boxes: [], items: [], tags: [], descendantCounts: {}, childBoxCounts: { root: 0 }, boxTree: null })
+    reads.loadRoot.mockResolvedValue({
+      boxes: [],
+      items: [],
+      tags: [],
+      descendantCounts: {},
+      childBoxCounts: { root: 0 },
+      boxTree: null,
+    })
     const data = await loadDashboardRootData({} as never, "u1")
     expect(data.boxTree).toBeNull()
     expect(data.loadFailed).toBe(false)
   })
 
   it("leaves the tree unknown, not too large, when the store could not read it", async () => {
-    reads.loadRoot.mockResolvedValue({ boxes: [], items: [], tags: [], descendantCounts: {}, childBoxCounts: { root: 0 } })
+    reads.loadRoot.mockResolvedValue({
+      boxes: [],
+      items: [],
+      tags: [],
+      descendantCounts: {},
+      childBoxCounts: { root: 0 },
+    })
     const data = await loadDashboardRootData({} as never, "u1")
     expect(data.boxTree).toBeUndefined()
     expect(data.loadFailed).toBe(false)

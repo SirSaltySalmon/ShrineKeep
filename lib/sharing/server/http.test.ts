@@ -8,7 +8,13 @@ import { GET as tokenWishlist } from "@/app/api/public/wishlist/[token]/route"
 import { GET as profile } from "@/app/api/public/users/[userId]/route"
 import { GET as stats } from "@/app/api/public/users/[userId]/stats/route"
 
-const mocks = vi.hoisted(() => ({ cookies: vi.fn(), headers: vi.fn(), getUser: vi.fn(), rpc: vi.fn(), service: vi.fn() }))
+const mocks = vi.hoisted(() => ({
+  cookies: vi.fn(),
+  headers: vi.fn(),
+  getUser: vi.fn(),
+  rpc: vi.fn(),
+  service: vi.fn(),
+}))
 vi.mock("next/headers", () => ({ cookies: mocks.cookies, headers: mocks.headers }))
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({
@@ -39,45 +45,109 @@ describe("public HTTP boundaries", () => {
   })
   afterEach(() => vi.unstubAllEnvs())
 
-  it.each(["items", "wishlist"] as const)("wires %s details to the verified viewer and safe response", async surface => {
-    const itemId = "61000000-0000-4000-8000-000000000002"
-    const profile = { id: owner, nickname: "Collector", bio: "", avatar: null, sharedStyle: null, relationship: "none" }
-    const item = { id: itemId, name: "Visible", description: null, thumbnail: null,
-      ...(surface === "items" ? { currentValue: null, acquisitionPrice: null, acquisitionDate: null } : { expectedPrice: 0, visibleTarget: null }) }
-    mocks.rpc.mockResolvedValueOnce({ data: { ok: true, data: { revision: "0", viewerCategory: "guest", profile } }, error: null })
-      .mockResolvedValueOnce({ data: { ok: true, data: { revision: "0", viewerCategory: "guest", item, photos: [] } }, error: null })
-    const route = surface === "items" ? collectionDetail : wishlistDetail
-    const result = await route(new NextRequest(`http://localhost/api/public/users/${owner}/${surface}/${itemId}?viewerId=${owner}`), { params: Promise.resolve({ userId: owner, itemId }) })
-    expect(result.status).toBe(200)
-    expect(result.headers.get("cache-control")).toContain("no-store")
-    expect(mocks.rpc.mock.calls[1][1]).toMatchObject({ p_owner_id: owner, p_item_id: itemId, p_surface: surface, p_viewer_id: null })
-    expect(await result.json()).toEqual({ item, photos: { entries: [], nextCursor: null, hasMore: false } })
-  })
+  it.each(["items", "wishlist"] as const)(
+    "wires %s details to the verified viewer and safe response",
+    async (surface) => {
+      const itemId = "61000000-0000-4000-8000-000000000002"
+      const profile = {
+        id: owner,
+        nickname: "Collector",
+        bio: "",
+        avatar: null,
+        sharedStyle: null,
+        relationship: "none",
+      }
+      const item = {
+        id: itemId,
+        name: "Visible",
+        description: null,
+        thumbnail: null,
+        ...(surface === "items"
+          ? { currentValue: null, acquisitionPrice: null, acquisitionDate: null }
+          : { expectedPrice: 0, visibleTarget: null }),
+      }
+      mocks.rpc
+        .mockResolvedValueOnce({
+          data: { ok: true, data: { revision: "0", viewerCategory: "guest", profile } },
+          error: null,
+        })
+        .mockResolvedValueOnce({
+          data: { ok: true, data: { revision: "0", viewerCategory: "guest", item, photos: [] } },
+          error: null,
+        })
+      const route = surface === "items" ? collectionDetail : wishlistDetail
+      const result = await route(
+        new NextRequest(`http://localhost/api/public/users/${owner}/${surface}/${itemId}?viewerId=${owner}`),
+        { params: Promise.resolve({ userId: owner, itemId }) }
+      )
+      expect(result.status).toBe(200)
+      expect(result.headers.get("cache-control")).toContain("no-store")
+      expect(mocks.rpc.mock.calls[1][1]).toMatchObject({
+        p_owner_id: owner,
+        p_item_id: itemId,
+        p_surface: surface,
+        p_viewer_id: null,
+      })
+      expect(await result.json()).toEqual({ item, photos: { entries: [], nextCursor: null, hasMore: false } })
+    }
+  )
 
   it("hydrates profile avatar and style through the verified guest viewer", async () => {
     const avatarUrl = `http://127.0.0.1:54321/storage/v1/object/public/avatars/${owner}/avatar.jpg`
     mocks.rpc.mockResolvedValueOnce({
-      data: { ok: true, data: { revision: "0", viewerCategory: "guest", profile: {
-        id: owner, nickname: "Collector", bio: "", avatar: null, avatarUrl, relationship: "none",
-        sharedStyle: { colorScheme: { background: "0 0% 100%" }, headerFontFamily: "Lora", bodyFontFamily: "Inter", borderRadius: "0.5rem" },
-      } } }, error: null,
+      data: {
+        ok: true,
+        data: {
+          revision: "0",
+          viewerCategory: "guest",
+          profile: {
+            id: owner,
+            nickname: "Collector",
+            bio: "",
+            avatar: null,
+            avatarUrl,
+            relationship: "none",
+            sharedStyle: {
+              colorScheme: { background: "0 0% 100%" },
+              headerFontFamily: "Lora",
+              bodyFontFamily: "Inter",
+              borderRadius: "0.5rem",
+            },
+          },
+        },
+      },
+      error: null,
     })
-    const result = await profile(new NextRequest(`http://localhost/api/public/users/${owner}?viewerId=${owner}`), { params: Promise.resolve({ userId: owner }) })
+    const result = await profile(new NextRequest(`http://localhost/api/public/users/${owner}?viewerId=${owner}`), {
+      params: Promise.resolve({ userId: owner }),
+    })
     expect(result.status).toBe(200)
     const body = await result.json()
     expect(body.avatar).toEqual({ referenceId: owner, url: avatarUrl, expiresAt: null })
     expect(body.sharedStyle.headerFontFamily).toBe("Lora")
     expect(JSON.stringify(body)).not.toMatch(/objectPath|avatarUrl/)
-    expect(mocks.rpc.mock.calls).toEqual([["sharing_read_context", expect.objectContaining({ p_owner_id: owner, p_viewer_id: null })]])
+    expect(mocks.rpc.mock.calls).toEqual([
+      ["sharing_read_context", expect.objectContaining({ p_owner_id: owner, p_viewer_id: null })],
+    ])
   })
 
   it("aliases a wishlist token through verified guest resolution", async () => {
     const token = "c4000000-0000-4000-8000-000000000001"
     const profile = { id: owner, nickname: "Collector", bio: "", avatar: null, sharedStyle: null, relationship: "none" }
-    mocks.rpc.mockResolvedValueOnce({ data: { ok: true, data: { ownerId: owner } }, error: null })
-      .mockResolvedValueOnce({ data: { ok: true, data: { revision: "0", viewerCategory: "guest", profile } }, error: null })
-      .mockResolvedValueOnce({ data: { ok: true, data: { revision: "0", viewerCategory: "guest", rows: [] } }, error: null })
-    const result = await tokenWishlist(new NextRequest(`http://localhost/api/public/wishlist/${token}?viewerId=${owner}`), { params: Promise.resolve({ token }) })
+    mocks.rpc
+      .mockResolvedValueOnce({ data: { ok: true, data: { ownerId: owner } }, error: null })
+      .mockResolvedValueOnce({
+        data: { ok: true, data: { revision: "0", viewerCategory: "guest", profile } },
+        error: null,
+      })
+      .mockResolvedValueOnce({
+        data: { ok: true, data: { revision: "0", viewerCategory: "guest", rows: [] } },
+        error: null,
+      })
+    const result = await tokenWishlist(
+      new NextRequest(`http://localhost/api/public/wishlist/${token}?viewerId=${owner}`),
+      { params: Promise.resolve({ token }) }
+    )
     expect(result.status).toBe(200)
     expect(result.headers.get("cache-control")).toContain("no-store")
     expect(mocks.rpc.mock.calls[0]).toEqual(["sharing_resolve_wishlist_token", { p_token: token, p_viewer_id: null }])
@@ -88,21 +158,41 @@ describe("public HTTP boundaries", () => {
   it("wires public stats to the verified viewer without query identities", async () => {
     const boxId = "61000000-0000-4000-8000-000000000002"
     mocks.rpc.mockResolvedValueOnce({
-      data: { ok: true, data: {
-        currentValue: 10, totalAcquisition: 10, bucket: "day",
-        valueHistory: [{ date: "2024-01-01", value: 0 }],
-        acquisitionHistory: [{ date: "2024-01-01", cumulativeAcquisition: 10 }],
-        itemIds: ["SECRET"],
-      } }, error: null,
+      data: {
+        ok: true,
+        data: {
+          currentValue: 10,
+          totalAcquisition: 10,
+          bucket: "day",
+          valueHistory: [{ date: "2024-01-01", value: 0 }],
+          acquisitionHistory: [{ date: "2024-01-01", cumulativeAcquisition: 10 }],
+          itemIds: ["SECRET"],
+        },
+      },
+      error: null,
     })
-    const result = await stats(new NextRequest(`http://localhost/api/public/users/${owner}/stats?boxId=${boxId}&fromDate=2024-01-01&toDate=2024-01-03&viewerId=${owner}`), { params: Promise.resolve({ userId: owner }) })
+    const result = await stats(
+      new NextRequest(
+        `http://localhost/api/public/users/${owner}/stats?boxId=${boxId}&fromDate=2024-01-01&toDate=2024-01-03&viewerId=${owner}`
+      ),
+      { params: Promise.resolve({ userId: owner }) }
+    )
     expect(result.status).toBe(200)
     expect(result.headers.get("cache-control")).toContain("no-store")
-    expect(mocks.rpc.mock.calls[0]).toEqual(["sharing_read_stats", {
-      p_owner_id: owner, p_viewer_id: null, p_box_id: boxId, p_from: "2024-01-01", p_to: "2024-01-03",
-    }])
+    expect(mocks.rpc.mock.calls[0]).toEqual([
+      "sharing_read_stats",
+      {
+        p_owner_id: owner,
+        p_viewer_id: null,
+        p_box_id: boxId,
+        p_from: "2024-01-01",
+        p_to: "2024-01-03",
+      },
+    ])
     expect(await result.json()).toEqual({
-      currentValue: 10, totalAcquisition: 10, bucket: "day",
+      currentValue: 10,
+      totalAcquisition: 10,
+      bucket: "day",
       valueHistory: [{ date: "2024-01-01", value: 0 }],
       acquisitionHistory: [{ date: "2024-01-01", cumulativeAcquisition: 10 }],
     })
@@ -142,16 +232,45 @@ describe("public HTTP boundaries", () => {
 
   it("preview ignores requested identities and uses verified owner's forced-guest reads", async () => {
     mocks.getUser.mockResolvedValue({ data: { user: { id: owner } }, error: null })
-    mocks.rpc.mockResolvedValueOnce({ error: null, data: { ok: true, data: { revision: "0", viewerCategory: "guest", profile: { id: owner, nickname: "Collector", bio: "", avatar: null, sharedStyle: null, relationship: "none" } } } })
-      .mockResolvedValueOnce({ error: null, data: { ok: true, data: { revision: "0", viewerCategory: "guest", rows: [] } } })
-    const result = await preview(new NextRequest("http://localhost/api/wishlist/preview?ownerId=other&viewerId=other", { headers: { authorization: "Bearer verified-token" } }))
+    mocks.rpc
+      .mockResolvedValueOnce({
+        error: null,
+        data: {
+          ok: true,
+          data: {
+            revision: "0",
+            viewerCategory: "guest",
+            profile: {
+              id: owner,
+              nickname: "Collector",
+              bio: "",
+              avatar: null,
+              sharedStyle: null,
+              relationship: "none",
+            },
+          },
+        },
+      })
+      .mockResolvedValueOnce({
+        error: null,
+        data: { ok: true, data: { revision: "0", viewerCategory: "guest", rows: [] } },
+      })
+    const result = await preview(
+      new NextRequest("http://localhost/api/wishlist/preview?ownerId=other&viewerId=other", {
+        headers: { authorization: "Bearer verified-token" },
+      })
+    )
     expect(result.status).toBe(200)
     expect(mocks.getUser).toHaveBeenCalledWith("verified-token")
-    expect(mocks.rpc.mock.calls.every(call => call[1].p_owner_id === owner && call[1].p_viewer_id === null)).toBe(true)
+    expect(mocks.rpc.mock.calls.every((call) => call[1].p_owner_id === owner && call[1].p_viewer_id === null)).toBe(
+      true
+    )
   })
 
   it("returns generic unavailable errors without leaking infrastructure failures", async () => {
-    mocks.service.mockImplementation(() => { throw new Error("PRIVATE database detail") })
+    mocks.service.mockImplementation(() => {
+      throw new Error("PRIVATE database detail")
+    })
     const result = await publicReadResponse(new NextRequest("http://localhost/api/public/users/x"), vi.fn())
     expect(result.status).toBe(503)
     expect(await result.text()).not.toContain("PRIVATE")
@@ -166,14 +285,44 @@ describe("public HTTP boundaries", () => {
   })
 
   it("loads a guest token wishlist in-process with the verified guest viewer", async () => {
-    const publicProfile = { id: owner, nickname: "Collector", bio: "", avatar: null, sharedStyle: null, relationship: "none" }
-    const wish = { id: "61000000-0000-4000-8000-000000000005", name: "root public wish", description: null, thumbnail: null, expectedPrice: 0, visibleTarget: null }
+    const publicProfile = {
+      id: owner,
+      nickname: "Collector",
+      bio: "",
+      avatar: null,
+      sharedStyle: null,
+      relationship: "none",
+    }
+    const wish = {
+      id: "61000000-0000-4000-8000-000000000005",
+      name: "root public wish",
+      description: null,
+      thumbnail: null,
+      expectedPrice: 0,
+      visibleTarget: null,
+    }
     mocks.rpc
       .mockResolvedValueOnce({ data: { ok: true, data: { ownerId: owner } }, error: null })
-      .mockResolvedValueOnce({ data: { ok: true, data: { revision: "0", viewerCategory: "guest", profile: publicProfile } }, error: null })
-      .mockResolvedValueOnce({ data: { ok: true, data: { revision: "0", viewerCategory: "guest", rows: [{ item: wish, key: { value: "2026-01-01T00:00:00.000Z", id: wish.id } }] } }, error: null })
+      .mockResolvedValueOnce({
+        data: { ok: true, data: { revision: "0", viewerCategory: "guest", profile: publicProfile } },
+        error: null,
+      })
+      .mockResolvedValueOnce({
+        data: {
+          ok: true,
+          data: {
+            revision: "0",
+            viewerCategory: "guest",
+            rows: [{ item: wish, key: { value: "2026-01-01T00:00:00.000Z", id: wish.id } }],
+          },
+        },
+        error: null,
+      })
       .mockResolvedValueOnce({ data: { ok: true, data: { ownerId: owner } }, error: null })
-      .mockResolvedValueOnce({ data: { ok: true, data: { revision: "0", viewerCategory: "guest", profile: publicProfile } }, error: null })
+      .mockResolvedValueOnce({
+        data: { ok: true, data: { revision: "0", viewerCategory: "guest", profile: publicProfile } },
+        error: null,
+      })
     const result = await loadTokenWishlistPage(token)
     expect(result.ok).toBe(true)
     if (!result.ok) return
@@ -187,19 +336,49 @@ describe("public HTTP boundaries", () => {
   it("passes a signed-in friend through to friends-only token entries", async () => {
     mocks.cookies.mockResolvedValue({ getAll: () => [{ name: "sb-project-auth-token", value: "ok" }] })
     mocks.getUser.mockResolvedValue({ data: { user: { id: friend } }, error: null })
-    const publicProfile = { id: owner, nickname: "Collector", bio: "", avatar: null, sharedStyle: null, relationship: "friends" }
-    const friendsWish = { id: "61000000-0000-4000-8000-000000000006", name: "friends wish", description: null, thumbnail: null, expectedPrice: 1, visibleTarget: null }
+    const publicProfile = {
+      id: owner,
+      nickname: "Collector",
+      bio: "",
+      avatar: null,
+      sharedStyle: null,
+      relationship: "friends",
+    }
+    const friendsWish = {
+      id: "61000000-0000-4000-8000-000000000006",
+      name: "friends wish",
+      description: null,
+      thumbnail: null,
+      expectedPrice: 1,
+      visibleTarget: null,
+    }
     mocks.rpc
       .mockResolvedValueOnce({ data: { ok: true, data: { ownerId: owner } }, error: null })
-      .mockResolvedValueOnce({ data: { ok: true, data: { revision: "0", viewerCategory: "friend", profile: publicProfile } }, error: null })
-      .mockResolvedValueOnce({ data: { ok: true, data: { revision: "0", viewerCategory: "friend", rows: [{ item: friendsWish, key: { value: "2026-01-01T00:00:00.000Z", id: friendsWish.id } }] } }, error: null })
+      .mockResolvedValueOnce({
+        data: { ok: true, data: { revision: "0", viewerCategory: "friend", profile: publicProfile } },
+        error: null,
+      })
+      .mockResolvedValueOnce({
+        data: {
+          ok: true,
+          data: {
+            revision: "0",
+            viewerCategory: "friend",
+            rows: [{ item: friendsWish, key: { value: "2026-01-01T00:00:00.000Z", id: friendsWish.id } }],
+          },
+        },
+        error: null,
+      })
       .mockResolvedValueOnce({ data: { ok: true, data: { ownerId: owner } }, error: null })
-      .mockResolvedValueOnce({ data: { ok: true, data: { revision: "0", viewerCategory: "friend", profile: publicProfile } }, error: null })
+      .mockResolvedValueOnce({
+        data: { ok: true, data: { revision: "0", viewerCategory: "friend", profile: publicProfile } },
+        error: null,
+      })
     const result = await loadTokenWishlistPage(token)
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.viewer).toEqual({ kind: "authenticated", userId: friend })
-    expect(result.page.entries.map(item => item.name)).toContain("friends wish")
+    expect(result.page.entries.map((item) => item.name)).toContain("friends wish")
     expect(mocks.rpc.mock.calls[0][1]).toMatchObject({ p_token: token, p_viewer_id: friend })
     expect(mocks.rpc.mock.calls[2][1]).toMatchObject({ p_owner_id: owner, p_viewer_id: friend, p_surface: "wishlist" })
   })
@@ -209,8 +388,11 @@ describe("public HTTP boundaries", () => {
     mocks.getUser.mockResolvedValue({ data: { user: { id: blocked } }, error: null })
     mocks.rpc.mockResolvedValue({ data: { ok: false, error: { code: "not_found", status: 404 } }, error: null })
     expect(await loadTokenWishlistPage(token)).toEqual({ ok: false })
-    expect(mocks.rpc.mock.calls[0]).toEqual(["sharing_resolve_wishlist_token", { p_token: token, p_viewer_id: blocked }])
-    expect(mocks.rpc.mock.calls.every(call => call[1].p_viewer_id !== null)).toBe(true)
+    expect(mocks.rpc.mock.calls[0]).toEqual([
+      "sharing_resolve_wishlist_token",
+      { p_token: token, p_viewer_id: blocked },
+    ])
+    expect(mocks.rpc.mock.calls.every((call) => call[1].p_viewer_id !== null)).toBe(true)
   })
 
   it("404s the public profile page when public reads are disabled without touching the service", async () => {
@@ -225,8 +407,18 @@ describe("public HTTP boundaries", () => {
   })
 
   it("loads a guest profile in-process and keeps owner editor fields out of the payload", async () => {
-    const publicProfile = { id: owner, nickname: "Collector", bio: "Hi", avatar: null, sharedStyle: null, relationship: "none" }
-    mocks.rpc.mockResolvedValueOnce({ data: { ok: true, data: { revision: "0", viewerCategory: "guest", profile: publicProfile } }, error: null })
+    const publicProfile = {
+      id: owner,
+      nickname: "Collector",
+      bio: "Hi",
+      avatar: null,
+      sharedStyle: null,
+      relationship: "none",
+    }
+    mocks.rpc.mockResolvedValueOnce({
+      data: { ok: true, data: { revision: "0", viewerCategory: "guest", profile: publicProfile } },
+      error: null,
+    })
     const result = await loadPublicProfilePage(owner)
     expect(result.ok).toBe(true)
     if (!result.ok) return
@@ -242,8 +434,18 @@ describe("public HTTP boundaries", () => {
   it("loads a public profile as guest when the cookie session cannot be verified", async () => {
     mocks.cookies.mockResolvedValue({ getAll: () => [{ name: "sb-project-auth-token.0", value: "expired" }] })
     mocks.getUser.mockResolvedValue({ data: { user: null }, error: new Error("expired") })
-    const publicProfile = { id: owner, nickname: "Collector", bio: "Hi", avatar: null, sharedStyle: null, relationship: "none" }
-    mocks.rpc.mockResolvedValueOnce({ data: { ok: true, data: { revision: "0", viewerCategory: "guest", profile: publicProfile } }, error: null })
+    const publicProfile = {
+      id: owner,
+      nickname: "Collector",
+      bio: "Hi",
+      avatar: null,
+      sharedStyle: null,
+      relationship: "none",
+    }
+    mocks.rpc.mockResolvedValueOnce({
+      data: { ok: true, data: { revision: "0", viewerCategory: "guest", profile: publicProfile } },
+      error: null,
+    })
     const result = await loadPublicProfilePage(owner)
     expect(result.ok).toBe(true)
     if (!result.ok) return
@@ -255,8 +457,18 @@ describe("public HTTP boundaries", () => {
   it("labels navigation with the signed-in viewer, not the profile owner", async () => {
     mocks.cookies.mockResolvedValue({ getAll: () => [{ name: "sb-project-auth-token", value: "ok" }] })
     mocks.getUser.mockResolvedValue({ data: { user: { id: friend } }, error: null })
-    const publicProfile = { id: owner, nickname: "Collector", bio: "", avatar: null, sharedStyle: null, relationship: "friends" }
-    mocks.rpc.mockResolvedValueOnce({ data: { ok: true, data: { revision: "0", viewerCategory: "friend", profile: publicProfile } }, error: null })
+    const publicProfile = {
+      id: owner,
+      nickname: "Collector",
+      bio: "",
+      avatar: null,
+      sharedStyle: null,
+      relationship: "friends",
+    }
+    mocks.rpc.mockResolvedValueOnce({
+      data: { ok: true, data: { revision: "0", viewerCategory: "friend", profile: publicProfile } },
+      error: null,
+    })
     const result = await loadPublicProfilePage(owner)
     expect(result.ok).toBe(true)
     if (!result.ok) return

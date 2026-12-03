@@ -1,13 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { GET } from "./route"
 
-const { mockCreateSupabaseServerClient, mockClassifyAuthUser, mockRedirectWithCookies } = vi.hoisted(
-  () => ({
-    mockCreateSupabaseServerClient: vi.fn(),
-    mockClassifyAuthUser: vi.fn(),
-    mockRedirectWithCookies: vi.fn(),
-  })
-)
+const { mockCreateSupabaseServerClient, mockClassifyAuthUser, mockRedirectWithCookies } = vi.hoisted(() => ({
+  mockCreateSupabaseServerClient: vi.fn(),
+  mockClassifyAuthUser: vi.fn(),
+  mockRedirectWithCookies: vi.fn(),
+}))
 
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: mockCreateSupabaseServerClient,
@@ -39,7 +37,10 @@ describe("GET /api/judge/session/end", () => {
 
   it("signs out only an expired sandbox", async () => {
     const signOut = vi.fn()
-    const redirectResponse = new Response(null, { status: 307, headers: { location: "http://localhost/judge?expired=1" } })
+    const redirectResponse = new Response(null, {
+      status: 307,
+      headers: { location: "http://localhost/judge?expired=1" },
+    })
     mockClassifyAuthUser.mockResolvedValue("expired")
     mockRedirectWithCookies.mockReturnValue({
       response: redirectResponse,

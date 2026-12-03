@@ -292,7 +292,13 @@ function byPosition<T extends { position: number }>(list: T[]): T[] {
 
 export function parsePastePayload(args: Record<string, unknown>): PastePlan {
   // tmp_nodes
-  const nodes: { temp_id: string; parent_temp_id: string | null; name: string; description: string | null; position: number }[] = []
+  const nodes: {
+    temp_id: string
+    parent_temp_id: string | null
+    name: string
+    description: string | null
+    position: number
+  }[] = []
   const seen: Record<string, true> = {}
   for (const element of elements(args.p_nodes)) {
     const tempText = fieldText(element, "temp_id")
@@ -339,7 +345,7 @@ export function parsePastePayload(args: Record<string, unknown>): PastePlan {
 
   // The SQL inserts roots, then children of inserted boxes, until a round inserts nothing.
   const resolved: boolean[] = boxes.map((box) => box.parent_idx === null)
-  for (let changed = true; changed; ) {
+  for (let changed = true; changed;) {
     changed = false
     boxes.forEach((box) => {
       if (!resolved[box.idx] && box.parent_idx !== null && resolved[box.parent_idx]) {
@@ -382,9 +388,11 @@ export function parsePastePayload(args: Record<string, unknown>): PastePlan {
   plan(wishlistItems, true)
 
   const tagIds: string[] = []
-  specs.forEach((spec) => spec.tag_ids.forEach((id) => {
-    if (tagIds.indexOf(id) < 0) tagIds.push(id)
-  }))
+  specs.forEach((spec) =>
+    spec.tag_ids.forEach((id) => {
+      if (tagIds.indexOf(id) < 0) tagIds.push(id)
+    })
+  )
 
   return {
     boxes,

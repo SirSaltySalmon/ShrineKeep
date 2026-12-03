@@ -110,7 +110,9 @@ describe("isPersistable", () => {
     expect(isPersistable([STATS_SNAPSHOT_QUERY_KEY], userA)).toBe(false)
     expect(isPersistable([STATS_SNAPSHOT_QUERY_KEY, 0], userA)).toBe(false)
     expect(isPersistable([STATS_SNAPSHOT_QUERY_KEY, userA, 0], userA)).toBe(false)
-    expect(isPersistable(sharingKeys.public(userB, { kind: "authenticated", userId: userA }, { surface: "profile" }), userA)).toBe(false)
+    expect(
+      isPersistable(sharingKeys.public(userB, { kind: "authenticated", userId: userA }, { surface: "profile" }), userA)
+    ).toBe(false)
     expect(isPersistable(["box-stats", boxX], userA)).toBe(false)
     expect(isPersistable(dashboardKeys.items(userA, boxX, ""), "")).toBe(false)
   })
@@ -122,7 +124,11 @@ describe("toStored", () => {
     const key = dashboardKeys.items(userA, boxX, "")
     client.setQueryData(key, [{ id: "item-1", name: "Lamp", current_value: 12 }])
     const query = client.getQueryCache().find({ queryKey: key, exact: true })!
-    query.setState({ error: new Error("old failure"), fetchFailureReason: new Error("old failure"), fetchFailureCount: 2 })
+    query.setState({
+      error: new Error("old failure"),
+      fetchFailureReason: new Error("old failure"),
+      fetchFailureCount: 2,
+    })
     const record = toStored(query, { userId: userA, now: NOW })!
     expect(record.query.state.error).toBeNull()
     expect(record.query.state.fetchFailureReason).toBeNull()

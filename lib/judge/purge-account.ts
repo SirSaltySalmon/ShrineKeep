@@ -68,12 +68,20 @@ export async function purgeQueuedAccount(userId: string, deps: PurgeAccountDeps)
   const storageSkipped = counts.skipped === true
 
   if (deps.leaveQueueRow) {
-    return { itemPhotosDeleted: counts.itemPhotosDeleted, avatarsDeleted: counts.avatarsDeleted, storageSkipped, queueRowDeleted: false }
+    return {
+      itemPhotosDeleted: counts.itemPhotosDeleted,
+      avatarsDeleted: counts.avatarsDeleted,
+      storageSkipped,
+      queueRowDeleted: false,
+    }
   }
   const queue = deps.service.from("sandbox_purge_queue")
   const { error } = storageSkipped
     ? // Kept for the storage step; a sweep that cannot purge storage passes it by from now on.
-      await queue.update({ graph_purged_at: new Date().toISOString() }).eq("user_id", userId).is("graph_purged_at", null)
+      await queue
+        .update({ graph_purged_at: new Date().toISOString() })
+        .eq("user_id", userId)
+        .is("graph_purged_at", null)
     : await queue.delete().eq("user_id", userId)
   if (error) throw new AccountPurgeError("queue", new Error(error.message))
 

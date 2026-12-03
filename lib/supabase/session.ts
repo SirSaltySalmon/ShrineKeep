@@ -98,8 +98,7 @@ export async function readTokenUser(auth: SessionAuth, token: string): Promise<S
  * Without it, each call simply runs again.
  */
 const dedupe: <T extends (...args: never[]) => unknown>(fn: T) => T =
-  (React as unknown as { cache?: <T extends (...args: never[]) => unknown>(fn: T) => T }).cache ??
-  (fn => fn)
+  (React as unknown as { cache?: <T extends (...args: never[]) => unknown>(fn: T) => T }).cache ?? ((fn) => fn)
 
 /**
  * Server-component session for read-only pages. Deduplicated within one server

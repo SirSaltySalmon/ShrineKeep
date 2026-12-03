@@ -10,10 +10,7 @@ interface RouteCaptureContext {
   extra?: Record<string, unknown>
 }
 
-function withRouteScope<T>(
-  context: RouteCaptureContext,
-  callback: () => T
-): T {
+function withRouteScope<T>(context: RouteCaptureContext, callback: () => T): T {
   return Sentry.withScope((scope) => {
     scope.setTag("area", context.area)
     scope.setTag("route", context.route)
@@ -34,10 +31,7 @@ function withRouteScope<T>(
   })
 }
 
-export function captureRouteException(
-  error: unknown,
-  context: RouteCaptureContext
-): void {
+export function captureRouteException(error: unknown, context: RouteCaptureContext): void {
   withRouteScope(context, () => {
     Sentry.captureException(error)
   })

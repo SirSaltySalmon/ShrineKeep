@@ -1,14 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { POST } from "./route"
 
-const { mockCreateSupabaseServerClient, mockDeleteGraphItems, mockEnsureGraphUser, mockRelease } = vi.hoisted(
-  () => ({
-    mockCreateSupabaseServerClient: vi.fn(),
-    mockDeleteGraphItems: vi.fn(),
-    mockEnsureGraphUser: vi.fn(),
-    mockRelease: vi.fn(),
-  })
-)
+const { mockCreateSupabaseServerClient, mockDeleteGraphItems, mockEnsureGraphUser, mockRelease } = vi.hoisted(() => ({
+  mockCreateSupabaseServerClient: vi.fn(),
+  mockDeleteGraphItems: vi.fn(),
+  mockEnsureGraphUser: vi.fn(),
+  mockRelease: vi.fn(),
+}))
 
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: mockCreateSupabaseServerClient,
@@ -97,7 +95,9 @@ describe("POST /api/items/delete in neo4j mode", () => {
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({ success: true, deletedPhotos: 0, deletedCount: 2 })
     expect(mockEnsureGraphUser).toHaveBeenCalledWith(USER)
-    expect(mockEnsureGraphUser.mock.invocationCallOrder[0]).toBeLessThan(mockDeleteGraphItems.mock.invocationCallOrder[0])
+    expect(mockEnsureGraphUser.mock.invocationCallOrder[0]).toBeLessThan(
+      mockDeleteGraphItems.mock.invocationCallOrder[0]
+    )
     expect(mockDeleteGraphItems).toHaveBeenCalledWith(USER, [ITEM, OTHER_ITEM])
     expect(storageFrom).not.toHaveBeenCalled()
     expect(mockRelease).toHaveBeenCalledWith(USER, PHOTOS)

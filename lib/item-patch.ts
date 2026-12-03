@@ -164,9 +164,7 @@ function diffPhotos(baseline: ItemFormPhoto[], current: ItemFormPhoto[]): ItemPh
     update.push(patch)
   }
 
-  const deleteIds = baseline
-    .map((photo) => photo.id)
-    .filter((id): id is string => !!id && !currentIds.has(id))
+  const deleteIds = baseline.map((photo) => photo.id).filter((id): id is string => !!id && !currentIds.has(id))
 
   const ops: ItemPhotoOps = {}
   if (create.length > 0) ops.create = create
@@ -179,11 +177,7 @@ function diffPhotos(baseline: ItemFormPhoto[], current: ItemFormPhoto[]): ItemPh
  * Diff two item form snapshots into a sparse PATCH body.
  * Returns null when nothing changed.
  */
-export function diffItemPatch(
-  baseline: ItemFormSnapshot,
-  current: ItemFormSnapshot,
-  itemId: string
-): ItemPatch | null {
+export function diffItemPatch(baseline: ItemFormSnapshot, current: ItemFormSnapshot, itemId: string): ItemPatch | null {
   const patch: ItemPatch = { id: itemId }
 
   for (const key of SCALAR_KEYS) {

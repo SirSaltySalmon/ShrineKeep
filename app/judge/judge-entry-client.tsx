@@ -7,13 +7,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import TurnstileWidget, { type TurnstileWidgetRef } from "@/components/turnstile-widget"
 import { SiteLogoMark } from "@/components/site-logo"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Dialog,
   DialogContent,
@@ -27,13 +21,7 @@ import { clearPersistedDashboard } from "@/lib/query/persist/clear"
 
 type Kind = "anon" | "sandbox" | "user" | "expired"
 
-export default function JudgeEntryClient({
-  kind,
-  expiredNotice,
-}: {
-  kind: Kind
-  expiredNotice: boolean
-}) {
+export default function JudgeEntryClient({ kind, expiredNotice }: { kind: Kind; expiredNotice: boolean }) {
   const router = useRouter()
   const queryClient = useQueryClient()
   const turnstileRef = useRef<TurnstileWidgetRef>(null)

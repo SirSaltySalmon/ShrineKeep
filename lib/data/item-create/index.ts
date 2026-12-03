@@ -2,11 +2,7 @@ import type { createSupabaseServerClient } from "@/lib/supabase/server"
 import { getDataBackend } from "@/lib/data/backend"
 import { ensureGraphUser } from "@/lib/graph/ensure-user"
 import { deleteGraphCreatedBox, listGraphItemMatches } from "./neo4j"
-import {
-  deleteSupabaseCreatedBox,
-  listSupabaseImportMatches,
-  listSupabaseSuggestionMatches,
-} from "./supabase"
+import { deleteSupabaseCreatedBox, listSupabaseImportMatches, listSupabaseSuggestionMatches } from "./supabase"
 import type { ExistingItemMatchRow } from "./types"
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>
@@ -27,7 +23,10 @@ export async function listItemsForImportPreview(supabase: Supabase, userId: stri
 }
 
 /** Existing items for the staged suggestion preview (name, kind and container). */
-export async function listItemsForSuggestionPreview(supabase: Supabase, userId: string): Promise<ExistingItemMatchRow[]> {
+export async function listItemsForSuggestionPreview(
+  supabase: Supabase,
+  userId: string
+): Promise<ExistingItemMatchRow[]> {
   if (getDataBackend() === "neo4j") {
     await ensureGraphUser(userId)
     return listGraphItemMatches(userId)

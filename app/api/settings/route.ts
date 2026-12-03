@@ -26,11 +26,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const { data: settings, error } = await supabase
-      .from("user_settings")
-      .select("*")
-      .eq("user_id", user.id)
-      .single()
+    const { data: settings, error } = await supabase.from("user_settings").select("*").eq("user_id", user.id).single()
 
     if (error && error.code !== "PGRST116") {
       // PGRST116 is "not found" - that's okay, we'll return defaults
@@ -38,22 +34,28 @@ export async function GET(request: NextRequest) {
     }
 
     if (!settings) {
-      return NextResponse.json(await attachOwnerSharing(user.id, {
-        user_id: user.id,
-        color_scheme: null,
-        header_font_family: "Inter",
-        body_font_family: "Inter",
-        border_radius: null,
-        graph_overlay: null,
-        wishlist_link_enabled: false,
-        wishlist_share_token: null,
-        wishlist_apply_colors: false,
-        ai_widget_visible: true,
-        dashboard_demo_prompt_dismissed: false,
-        ai_tutorial_reset_at: null,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      }, { strict: true }))
+      return NextResponse.json(
+        await attachOwnerSharing(
+          user.id,
+          {
+            user_id: user.id,
+            color_scheme: null,
+            header_font_family: "Inter",
+            body_font_family: "Inter",
+            border_radius: null,
+            graph_overlay: null,
+            wishlist_link_enabled: false,
+            wishlist_share_token: null,
+            wishlist_apply_colors: false,
+            ai_widget_visible: true,
+            dashboard_demo_prompt_dismissed: false,
+            ai_tutorial_reset_at: null,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          },
+          { strict: true }
+        )
+      )
     }
 
     // Merge stored display prefs into color_scheme for clients (graph_overlay is separate).
@@ -62,10 +64,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(await attachOwnerSharing(user.id, withoutRecordColumns(settings), { strict: true }))
   } catch (error) {
     console.error("Error fetching settings:", error)
-    return NextResponse.json(
-      { error: "Failed to fetch settings" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to fetch settings" }, { status: 500 })
   }
 }
 
@@ -97,10 +96,7 @@ export async function PUT(request: NextRequest) {
     const themePayload: unknown = theme !== undefined ? theme : color_scheme
     const sanitizedTheme = sanitizeTheme(themePayload)
     if (themePayload !== undefined && themePayload !== null && !sanitizedTheme) {
-      return NextResponse.json(
-        { error: "Invalid theme format" },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: "Invalid theme format" }, { status: 400 })
     }
 
     const updateData: {
@@ -145,9 +141,7 @@ export async function PUT(request: NextRequest) {
         : "Inter"
     }
     if (body_font_family !== undefined) {
-      updateData.body_font_family = validFontValues.has(body_font_family as FontFamilyId)
-        ? body_font_family
-        : "Inter"
+      updateData.body_font_family = validFontValues.has(body_font_family as FontFamilyId) ? body_font_family : "Inter"
     }
     if (typeof border_radius === "string") {
       // Anything that is not an allowed radius, the empty string included, clears the override.
@@ -193,10 +187,7 @@ export async function PUT(request: NextRequest) {
     }
 
     if (typeof displayName === "string" && displayName.trim().length > NAME_MAX_LENGTH) {
-      return NextResponse.json(
-        { error: NAME_MAX_MESSAGE },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: NAME_MAX_MESSAGE }, { status: 400 })
     }
 
     // Upsert settings
@@ -231,7 +222,7 @@ export async function PUT(request: NextRequest) {
           avatarUrl.startsWith(
             `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""}/storage/v1/object/public/avatars/${user.id}/`
           ))
-      userUpdates.avatar_url = allowed ? (avatarUrl || null) : null
+      userUpdates.avatar_url = allowed ? avatarUrl || null : null
     }
     if (!graphOwnsProfile) {
       if (userUpdates.name !== undefined || userUpdates.avatar_url !== undefined) {
@@ -263,10 +254,7 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json(await attachOwnerSharing(user.id, response))
   } catch (error) {
     console.error("Error updating settings:", error)
-    return NextResponse.json(
-      { error: "Failed to update settings" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to update settings" }, { status: 500 })
   }
 }
 

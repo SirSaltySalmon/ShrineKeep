@@ -102,7 +102,11 @@ interface AssetCheck {
 }
 
 /** `public.media_get_owned_asset` for each id: the object path of every ready `item-photos` asset the user owns. */
-async function loadAssetPaths(deps: GraphItemEditDeps, userId: string, assetIds: string[]): Promise<Record<string, string>> {
+async function loadAssetPaths(
+  deps: GraphItemEditDeps,
+  userId: string,
+  assetIds: string[]
+): Promise<Record<string, string>> {
   const paths: Record<string, string> = {}
   if (assetIds.length === 0) return paths
   const service = deps.service()
@@ -168,7 +172,6 @@ async function runGraphItemPatch(
   patch: ItemPatch,
   deps: GraphItemEditDeps
 ): Promise<GraphItemPatchOutcome> {
-
   const props: Record<string, unknown> = {}
   let hasScalars = false
   let nameRequired = false
@@ -213,9 +216,7 @@ async function runGraphItemPatch(
     !!photos &&
     ((photos.create?.length ?? 0) > 0 || (photos.update?.length ?? 0) > 0 || (photos.delete?.length ?? 0) > 0)
 
-  const deleteIds = hasPhotoWork
-    ? Array.from(new Set((photos!.delete ?? []).filter(Boolean))).map(requireUuid)
-    : []
+  const deleteIds = hasPhotoWork ? Array.from(new Set((photos!.delete ?? []).filter(Boolean))).map(requireUuid) : []
   const updates: PhotoUpdateSpec[] = hasPhotoWork
     ? (photos!.update ?? []).map((update) => {
         const hasAsset = update.asset_id !== undefined
@@ -468,17 +469,15 @@ async function runGraphItemPatch(
   if (status !== "ok") throw new Error(`Unexpected item patch status: ${status}`)
 
   const stillReferenced = new Set((row.stillReferenced as string[] | null) ?? [])
-  const deletedPhotos = ((row.deleted as Record<string, unknown>[] | null) ?? []).map(
-    (info): DeletedGraphPhoto => {
-      const path = (info.storage_path as string | null | undefined) ?? null
-      return {
-        id: info.id as string,
-        storage_path: path,
-        asset_id: (info.asset_id as string | null | undefined) ?? null,
-        path_still_referenced: path !== null && stillReferenced.has(path),
-      }
+  const deletedPhotos = ((row.deleted as Record<string, unknown>[] | null) ?? []).map((info): DeletedGraphPhoto => {
+    const path = (info.storage_path as string | null | undefined) ?? null
+    return {
+      id: info.id as string,
+      storage_path: path,
+      asset_id: (info.asset_id as string | null | undefined) ?? null,
+      path_still_referenced: path !== null && stillReferenced.has(path),
     }
-  )
+  })
 
   const count = (value: unknown) => Number(value ?? 0)
   const operations: string[] = []

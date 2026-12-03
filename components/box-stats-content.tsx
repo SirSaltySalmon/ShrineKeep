@@ -21,25 +21,30 @@ interface BoxStatsSummaryProps {
   variant: "cards" | "inline"
 }
 
-export function BoxStatsSummary({
-  currentValue,
-  totalAcquisition,
-  profit,
-  variant,
-}: BoxStatsSummaryProps) {
+export function BoxStatsSummary({ currentValue, totalAcquisition, profit, variant }: BoxStatsSummaryProps) {
   if (variant === "cards") {
     return (
       <>
         <div className="grid grid-cols-2 gap-4 min-w-0 overflow-x-auto overflow-y-hidden">
           <div className="rounded-lg sk-outline p-4 text-center layout-shrink-visible">
-            <div className="text-[clamp(0.65rem,2vw,0.875rem)] font-medium text-muted-foreground mb-1">Current value</div>
-            <div className="text-nowrap text-[clamp(0.75rem,4vw,1.5rem)] font-bold leading-tight layout-shrink-visible" style={{ color: VALUE_COLOR }}>
+            <div className="text-[clamp(0.65rem,2vw,0.875rem)] font-medium text-muted-foreground mb-1">
+              Current value
+            </div>
+            <div
+              className="text-nowrap text-[clamp(0.75rem,4vw,1.5rem)] font-bold leading-tight layout-shrink-visible"
+              style={{ color: VALUE_COLOR }}
+            >
               <Figure amount={currentValue} />
             </div>
           </div>
           <div className="rounded-lg sk-outline p-4 text-center layout-shrink-visible">
-            <div className="text-[clamp(0.65rem,2vw,0.875rem)] font-medium text-muted-foreground mb-1">Acquisition cost</div>
-            <div className="text-nowrap text-[clamp(0.75rem,4vw,1.5rem)] font-bold leading-tight layout-shrink-visible" style={{ color: ACQUISITION_COLOR }}>
+            <div className="text-[clamp(0.65rem,2vw,0.875rem)] font-medium text-muted-foreground mb-1">
+              Acquisition cost
+            </div>
+            <div
+              className="text-nowrap text-[clamp(0.75rem,4vw,1.5rem)] font-bold leading-tight layout-shrink-visible"
+              style={{ color: ACQUISITION_COLOR }}
+            >
               <Figure amount={totalAcquisition} />
             </div>
           </div>

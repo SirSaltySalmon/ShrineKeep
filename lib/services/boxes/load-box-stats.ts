@@ -1,10 +1,6 @@
 import type { createSupabaseServerClient } from "@/lib/supabase/server"
 import { getDataBackend } from "@/lib/data/backend"
-import {
-  loadGraphBoxScopeRows,
-  loadGraphRootStatsRows,
-  loadGraphStatsSnapshotRows,
-} from "@/lib/data/stats/neo4j"
+import { loadGraphBoxScopeRows, loadGraphRootStatsRows, loadGraphStatsSnapshotRows } from "@/lib/data/stats/neo4j"
 import { isUuid } from "@/lib/data/stats/types"
 import { ensureGraphUser } from "@/lib/graph/ensure-user"
 import {
@@ -88,11 +84,7 @@ async function fetchAllRows<T>(
   let total: number | null = null
   for (;;) {
     const from = rows.length
-    const { data, error, count } = await fetchPage(
-      from,
-      from + PAGE_SIZE - 1,
-      from === 0 ? "exact" : undefined
-    )
+    const { data, error, count } = await fetchPage(from, from + PAGE_SIZE - 1, from === 0 ? "exact" : undefined)
     if (error) throw error
     const page = data ?? []
     for (const row of page) rows.push(row)
@@ -105,10 +97,7 @@ async function fetchAllRows<T>(
 }
 
 /** Run `load` over `ids` in chunks of `IN_CHUNK`, a few chunks at a time, and flatten. A failed chunk stops the rest from starting. */
-async function loadInChunks<T>(
-  ids: readonly string[],
-  load: (chunk: string[]) => Promise<T[]>
-): Promise<T[]> {
+async function loadInChunks<T>(ids: readonly string[], load: (chunk: string[]) => Promise<T[]>): Promise<T[]> {
   const chunks: string[][] = []
   for (let i = 0; i < ids.length; i += IN_CHUNK) chunks.push(ids.slice(i, i + IN_CHUNK))
   const results: T[][] = chunks.map(() => [])

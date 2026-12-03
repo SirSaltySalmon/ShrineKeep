@@ -14,12 +14,7 @@ interface ImageSearchProps {
   onSelectImage: (url: string) => void
 }
 
-export default function ImageSearch({
-  open,
-  onOpenChange,
-  itemName,
-  onSelectImage,
-}: ImageSearchProps) {
+export default function ImageSearch({ open, onOpenChange, itemName, onSelectImage }: ImageSearchProps) {
   const [searchQuery, setSearchQuery] = useState(itemName)
   const [images, setImages] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
@@ -62,9 +57,7 @@ export default function ImageSearch({
 
     setLoading(true)
     try {
-      const res = await fetch(
-        `/api/images/search?q=${encodeURIComponent(searchQuery.trim())}`
-      )
+      const res = await fetch(`/api/images/search?q=${encodeURIComponent(searchQuery.trim())}`)
       const data = await res.json()
 
       if (!res.ok) {
@@ -104,9 +97,7 @@ export default function ImageSearch({
       >
         <DialogHeader className="min-w-0">
           <DialogTitle>Search for Images</DialogTitle>
-          <DialogDescription>
-            Search the web for images to use as a thumbnail for your item
-          </DialogDescription>
+          <DialogDescription>Search the web for images to use as a thumbnail for your item</DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4 layout-shrink-visible">
           <div className="flex flex-nowrap items-center gap-2 min-w-0">
@@ -118,11 +109,7 @@ export default function ImageSearch({
               className="flex-1 min-w-0"
             />
             <Button onClick={searchImages} disabled={loading} className="shrink-0" variant="outline">
-              {loading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <SearchIcon className="h-4 w-4" />
-              )}
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <SearchIcon className="h-4 w-4" />}
             </Button>
           </div>
           {loading && (

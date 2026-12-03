@@ -13,11 +13,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-  END_SUBSCRIPTION_NOW_CONFIRMATION_PHRASE,
-  FREE_TIER_CAP,
-  proUpgradeCtaLabel,
-} from "@/lib/subscription"
+import { END_SUBSCRIPTION_NOW_CONFIRMATION_PHRASE, FREE_TIER_CAP, proUpgradeCtaLabel } from "@/lib/subscription"
 
 interface SubscriptionData {
   isPro: boolean
@@ -48,7 +44,9 @@ export default function BillingSettings() {
       .then((d) => setData(d))
 
   useEffect(() => {
-    loadSubscription().catch(console.error).finally(() => setLoading(false))
+    loadSubscription()
+      .catch(console.error)
+      .finally(() => setLoading(false))
   }, [])
 
   const handleManage = async () => {
@@ -143,17 +141,13 @@ export default function BillingSettings() {
     <div className="space-y-6">
       <div>
         <h2 className="text-fluid-xl font-semibold mb-1">Billing</h2>
-        <p className="text-fluid-sm text-muted-foreground">
-          Manage your ShrineKeep subscription.
-        </p>
+        <p className="text-fluid-sm text-muted-foreground">Manage your ShrineKeep subscription.</p>
       </div>
 
       <div className="rounded-lg sk-outline p-4 space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-fluid-sm font-medium">
-              {data?.isPro ? "ShrineKeep Pro" : "Free plan"}
-            </p>
+            <p className="text-fluid-sm font-medium">{data?.isPro ? "ShrineKeep Pro" : "Free plan"}</p>
             {data?.isPro && data.status === "past_due" && (
               <p className="text-fluid-xs text-amber-600 mt-0.5">
                 {data.pastDueGraceEndsAt && typeof data.pastDueGraceDays === "number" ? (
@@ -224,8 +218,7 @@ export default function BillingSettings() {
           <DialogHeader>
             <DialogTitle>End subscription immediately</DialogTitle>
             <DialogDescription>
-              Your Pro access will end right away. This cannot be undone. Type the sentence below exactly
-              to confirm.
+              Your Pro access will end right away. This cannot be undone. Type the sentence below exactly to confirm.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
@@ -246,7 +239,12 @@ export default function BillingSettings() {
             {endNowError && <p className="text-fluid-sm text-destructive">{endNowError}</p>}
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => handleEndNowOpenChange(false)} disabled={endNowLoading}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => handleEndNowOpenChange(false)}
+              disabled={endNowLoading}
+            >
               Cancel
             </Button>
             <Button

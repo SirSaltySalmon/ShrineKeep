@@ -331,7 +331,9 @@ export default function SocialClient({ actorId, sandbox }: SocialClientProps) {
                   key={entry.profile.id}
                   entry={entry}
                   disabled={mutationsLocked}
-                  onUnfriend={() => setConfirm({ kind: "unfriend", userId: entry.profile.id, label: entry.profile.nickname })}
+                  onUnfriend={() =>
+                    setConfirm({ kind: "unfriend", userId: entry.profile.id, label: entry.profile.nickname })
+                  }
                   onBlock={() => setConfirm({ kind: "block", userId: entry.profile.id, label: entry.profile.nickname })}
                 />
               ))}
@@ -362,13 +364,23 @@ export default function SocialClient({ actorId, sandbox }: SocialClientProps) {
                   disabled={mutationsLocked}
                   onAccept={() =>
                     void runMutation(
-                      () => acceptRequest({ targetUserId: entry.profile.id, requestId: entry.requestId, version: entry.version }),
+                      () =>
+                        acceptRequest({
+                          targetUserId: entry.profile.id,
+                          requestId: entry.requestId,
+                          version: entry.version,
+                        }),
                       entry.profile.id
                     )
                   }
                   onDecline={() =>
                     void runMutation(
-                      () => declineRequest({ targetUserId: entry.profile.id, requestId: entry.requestId, version: entry.version }),
+                      () =>
+                        declineRequest({
+                          targetUserId: entry.profile.id,
+                          requestId: entry.requestId,
+                          version: entry.version,
+                        }),
                       entry.profile.id
                     )
                   }
@@ -402,7 +414,12 @@ export default function SocialClient({ actorId, sandbox }: SocialClientProps) {
                   disabled={mutationsLocked}
                   onCancel={() =>
                     void runMutation(
-                      () => cancelRequest({ targetUserId: entry.profile.id, requestId: entry.requestId, version: entry.version }),
+                      () =>
+                        cancelRequest({
+                          targetUserId: entry.profile.id,
+                          requestId: entry.requestId,
+                          version: entry.version,
+                        }),
                       entry.profile.id
                     )
                   }
@@ -449,7 +466,12 @@ export default function SocialClient({ actorId, sandbox }: SocialClientProps) {
                     const action = entry.actionableRequest
                     if (!action) return
                     void runMutation(
-                      () => acceptRequest({ targetUserId: entry.actor.id, requestId: action.requestId, version: action.version }),
+                      () =>
+                        acceptRequest({
+                          targetUserId: entry.actor.id,
+                          requestId: action.requestId,
+                          version: action.version,
+                        }),
                       entry.actor.id
                     )
                   }}
@@ -457,7 +479,12 @@ export default function SocialClient({ actorId, sandbox }: SocialClientProps) {
                     const action = entry.actionableRequest
                     if (!action) return
                     void runMutation(
-                      () => declineRequest({ targetUserId: entry.actor.id, requestId: action.requestId, version: action.version }),
+                      () =>
+                        declineRequest({
+                          targetUserId: entry.actor.id,
+                          requestId: action.requestId,
+                          version: action.version,
+                        }),
                       entry.actor.id
                     )
                   }}
@@ -504,7 +531,12 @@ export default function SocialClient({ actorId, sandbox }: SocialClientProps) {
         </TabsContent>
       </Tabs>
 
-      <Dialog open={confirm !== null} onOpenChange={(open) => { if (!open) setConfirm(null) }}>
+      <Dialog
+        open={confirm !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirm(null)
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>

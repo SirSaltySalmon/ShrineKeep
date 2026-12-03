@@ -65,7 +65,14 @@ function fakeProject(host: string, jwks: object) {
     }
     if (path === "/auth/v1/user") {
       calls.user += 1
-      return Response.json({ id: USER_ID, aud: "authenticated", email: EMAIL, app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() })
+      return Response.json({
+        id: USER_ID,
+        aud: "authenticated",
+        email: EMAIL,
+        app_metadata: {},
+        user_metadata: {},
+        created_at: new Date().toISOString(),
+      })
     }
     calls.other.push(path)
     return Response.json({ message: "unexpected request" }, { status: 500 })
@@ -79,7 +86,14 @@ function fakeProject(host: string, jwks: object) {
       token_type: "bearer",
       expires_in: 3600,
       expires_at: Math.floor(Date.now() / 1000) + 3600,
-      user: { id: USER_ID, aud: "authenticated", email: EMAIL, app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" },
+      user: {
+        id: USER_ID,
+        aud: "authenticated",
+        email: EMAIL,
+        app_metadata: {},
+        user_metadata: {},
+        created_at: "2026-01-01T00:00:00Z",
+      },
     }
     const jar = [{ name: `sb-${host}-auth-token`, value: JSON.stringify(session) }]
     return createServerClient(url, "anon-key-not-used", {

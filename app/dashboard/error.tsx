@@ -25,12 +25,10 @@ export default function DashboardError({ error, retry }: { error: unknown; retry
     <main className="flex min-h-[60vh] items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md min-w-0 overflow-hidden">
         <CardHeader className="space-y-3 min-w-0">
-          <CardTitle className="text-fluid-2xl font-bold text-center min-w-0">
-            This page could not load
-          </CardTitle>
+          <CardTitle className="text-fluid-2xl font-bold text-center min-w-0">This page could not load</CardTitle>
           <CardDescription className="text-center min-w-0">
-            Something went wrong while loading it. Your saved collection is not affected by this error. Try again
-            in a moment.
+            Something went wrong while loading it. Your saved collection is not affected by this error. Try again in a
+            moment.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 layout-shrink-visible text-center">

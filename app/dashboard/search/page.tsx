@@ -25,11 +25,7 @@ export default async function DashboardSearchPage({
     redirect("/auth/login")
   }
 
-  const { data: user } = await supabase
-    .from("users")
-    .select("*")
-    .eq("id", authUser.id)
-    .single()
+  const { data: user } = await supabase.from("users").select("*").eq("id", authUser.id).single()
 
   const params = await searchParams
 

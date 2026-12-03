@@ -12,10 +12,7 @@ export class NonTouchPointerSensor extends PointerSensor {
   static override activators = [
     {
       eventName: "onPointerDown" as const,
-      handler(
-        reactEvent: ReactPointerEvent<Element>,
-        options: PointerSensorOptions
-      ) {
+      handler(reactEvent: ReactPointerEvent<Element>, options: PointerSensorOptions) {
         if (reactEvent.nativeEvent.pointerType === "touch") {
           return false
         }

@@ -72,10 +72,7 @@ describe("POST /api/boxes/sparklines", () => {
 
   it("returns 400 when more than 100 ids are sent", async () => {
     signIn("u1")
-    const boxIds = Array.from(
-      { length: 101 },
-      (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`
-    )
+    const boxIds = Array.from({ length: 101 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`)
     const response = await POST(makeRequest({ boxIds }) as any)
     expect(response.status).toBe(400)
     await expect(response.json()).resolves.toEqual({ error: "At most 100 boxIds per request" })

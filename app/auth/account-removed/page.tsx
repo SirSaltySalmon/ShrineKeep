@@ -29,8 +29,8 @@ export default function AccountRemovedPage() {
           />
           <CardTitle className="text-fluid-2xl font-bold text-center min-w-0">Account removed</CardTitle>
           <CardDescription className="text-center min-w-0">
-            This account no longer exists, so you have been signed out. Its collection and wishlist were deleted
-            with it.
+            This account no longer exists, so you have been signed out. Its collection and wishlist were deleted with
+            it.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4 layout-shrink-visible text-center">

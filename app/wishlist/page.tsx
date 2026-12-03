@@ -15,11 +15,7 @@ export default async function WishlistPage() {
     redirect("/auth/login")
   }
 
-  const { data: settings } = await supabase
-    .from("user_settings")
-    .select("*")
-    .eq("user_id", user.id)
-    .maybeSingle()
+  const { data: settings } = await supabase.from("user_settings").select("*").eq("user_id", user.id).maybeSingle()
 
   // In neo4j mode the User node is the record for these fields and the settings row's copies are
   // left behind, so they are never used as a fallback there.

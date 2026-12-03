@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest"
-import { buildStatsPayload, chooseBucket, dayFromCivil, formatDay, parseDay, statsBuckets } from "./sharing_read_stats_series"
+import {
+  buildStatsPayload,
+  chooseBucket,
+  dayFromCivil,
+  formatDay,
+  parseDay,
+  statsBuckets,
+} from "./sharing_read_stats_series"
 
 const day = (value: string) => parseDay(value) as number
 
@@ -27,12 +34,16 @@ describe("sharing_read_stats calendar", () => {
   })
 
   it("ends month and year buckets at their last day or the range end", () => {
-    expect(statsBuckets(day("2024-01-31"), day("2024-03-15"), "month").map((b) => [formatDay(b.date), formatDay(b.asOf)])).toEqual([
+    expect(
+      statsBuckets(day("2024-01-31"), day("2024-03-15"), "month").map((b) => [formatDay(b.date), formatDay(b.asOf)])
+    ).toEqual([
       ["2024-01-01", "2024-01-31"],
       ["2024-02-01", "2024-02-29"],
       ["2024-03-01", "2024-03-15"],
     ])
-    expect(statsBuckets(day("2023-06-01"), day("2024-02-02"), "year").map((b) => [formatDay(b.date), formatDay(b.asOf)])).toEqual([
+    expect(
+      statsBuckets(day("2023-06-01"), day("2024-02-02"), "year").map((b) => [formatDay(b.date), formatDay(b.asOf)])
+    ).toEqual([
       ["2023-01-01", "2023-12-31"],
       ["2024-01-01", "2024-02-02"],
     ])
@@ -43,7 +54,12 @@ describe("sharing_read_stats calendar", () => {
     const payload = buildStatsPayload(
       [
         { currentValue: 10, acquisitionPrice: 20, acquisitionDay: day("2024-01-02"), points: [] },
-        { currentValue: 30, acquisitionPrice: null, acquisitionDay: null, points: [{ day: day("2024-01-03"), value: 7 }] },
+        {
+          currentValue: 30,
+          acquisitionPrice: null,
+          acquisitionDay: null,
+          points: [{ day: day("2024-01-03"), value: 7 }],
+        },
       ],
       day("2024-01-01"),
       day("2024-01-06"),

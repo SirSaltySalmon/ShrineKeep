@@ -2,13 +2,7 @@
   "mcpServers": {
     "claude-flow": {
       "command": "pwsh",
-      "args": [
-        "-NoProfile",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-Command",
-        "npx -y @claude-flow/cli@latest mcp start"
-      ],
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "npx -y @claude-flow/cli@latest mcp start"],
       "env": {
         "npm_config_update_notifier": "false",
         "CLAUDE_FLOW_MODE": "v3",

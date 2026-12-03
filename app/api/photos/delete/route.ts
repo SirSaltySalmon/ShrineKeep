@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
 
     const joined = (photo as { items?: { id: string; user_id: string } | { id: string; user_id: string }[] | null })
       .items
-    const item = Array.isArray(joined) ? joined[0] ?? null : joined ?? null
+    const item = Array.isArray(joined) ? (joined[0] ?? null) : (joined ?? null)
     if (!item || item.user_id !== user.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 })
     }

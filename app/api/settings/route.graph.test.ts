@@ -181,7 +181,11 @@ describe("PUT/GET /api/settings in neo4j mode: the User node is the profile reco
     await writeRows("MATCH (u:User {id: $userId}) SET u.wishlist_share_token = $token", { userId: other, token: taken })
     const fresh = `fresh-${randomUUID()}`
     const candidates = [taken, fresh]
-    const result = await saveGraphProfileSettings(id, { regenerate_wishlist_token: true }, () => candidates.shift() ?? randomUUID())
+    const result = await saveGraphProfileSettings(
+      id,
+      { regenerate_wishlist_token: true },
+      () => candidates.shift() ?? randomUUID()
+    )
     expect(result.wishlist_share_token).toBe(fresh)
     expect((await node(other)).token).toBe(taken)
   })

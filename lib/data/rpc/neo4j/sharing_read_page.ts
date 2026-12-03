@@ -140,7 +140,8 @@ function parseAfterKey(key: unknown, surface: Surface): AfterKey | null {
     const value = parseTimestamptz(key.value)
     return value === null ? null : { id, value }
   }
-  if (typeof key.value !== "number" || !Number.isInteger(key.value) || key.value < INT32_MIN || key.value > INT32_MAX) return null
+  if (typeof key.value !== "number" || !Number.isInteger(key.value) || key.value < INT32_MIN || key.value > INT32_MAX)
+    return null
   return { id, value: key.value }
 }
 

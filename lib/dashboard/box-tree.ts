@@ -1,9 +1,4 @@
-import {
-  ROOT_BOX_SCOPE,
-  countChildBoxesByParent,
-  countDescendantsById,
-  normalizeBox,
-} from "@/lib/sharing/box-editor"
+import { ROOT_BOX_SCOPE, countChildBoxesByParent, countDescendantsById, normalizeBox } from "@/lib/sharing/box-editor"
 import type { Box } from "@/lib/types"
 
 /**
@@ -45,9 +40,7 @@ export type BoxTreeResult<Row = Box> =
 
 /** What `GET /api/data/dashboard/tree` answers. */
 export type BoxTreeResponse<Row = Box> =
-  | { tree: { revision: string | null; boxes: Row[] } }
-  | { tooLarge: true }
-  | { unchanged: true }
+  { tree: { revision: string | null; boxes: Row[] } } | { tooLarge: true } | { unchanged: true }
 
 /** A tree read's result as the route sends it. */
 export function boxTreeResponse<Row>(result: BoxTreeResult<Row>): BoxTreeResponse<Row> {
@@ -58,7 +51,11 @@ export function boxTreeResponse<Row>(result: BoxTreeResult<Row>): BoxTreeRespons
 
 /** The route's answer back as a tree read's result. Throws on anything else. */
 export function boxTreeResultFromResponse<Row>(body: unknown): BoxTreeResult<Row> {
-  const answer = (body ?? {}) as Partial<{ tree: { revision?: unknown; boxes?: unknown }; tooLarge: unknown; unchanged: unknown }>
+  const answer = (body ?? {}) as Partial<{
+    tree: { revision?: unknown; boxes?: unknown }
+    tooLarge: unknown
+    unchanged: unknown
+  }>
   if (answer.unchanged === true) return { status: "unchanged" }
   if (answer.tooLarge === true) return { status: "too-large" }
   if (!answer.tree || !Array.isArray(answer.tree.boxes)) throw new Error("Failed to load box tree")

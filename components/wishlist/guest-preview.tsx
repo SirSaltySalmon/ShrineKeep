@@ -44,7 +44,8 @@ export function GuestWishlistPreview({
             Public preview
           </h2>
           <p className="text-fluid-sm text-muted-foreground">
-            {visibleCount} of {totalCount} wishlist items are visible to guests. Per-container audiences control that number.
+            {visibleCount} of {totalCount} wishlist items are visible to guests. Per-container audiences control that
+            number.
           </p>
           {hasUnsavedSharingDraft ? (
             <p className="text-fluid-sm text-muted-foreground">Preview uses saved settings.</p>

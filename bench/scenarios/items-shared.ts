@@ -4,7 +4,12 @@
  */
 import { mapItemWithEmbeds, pgDate, pgTimestamp } from "../../lib/graph/mappers"
 import type { GraphRow } from "../../lib/graph/tx"
-import { buildBoxStats, groupValueRecordsByItem, type BoxStatsSeries, type BoxStatsValueRecord } from "../../lib/stats/box-stats-series"
+import {
+  buildBoxStats,
+  groupValueRecordsByItem,
+  type BoxStatsSeries,
+  type BoxStatsValueRecord,
+} from "../../lib/stats/box-stats-series"
 import type { Tag } from "../../lib/types"
 import { normalizeItem } from "../../lib/utils"
 import type { BenchContext } from "../lib/scenario"
@@ -139,7 +144,9 @@ export function statsRowsFromGraph(rows: GraphRow[]): StatsItemRow[] {
 /** `buildBoxStats` over loaded rows: the computation every contender times. */
 export function statsFromRows(rows: readonly StatsItemRow[], today: string): BoxStatsSeries {
   const records: BoxStatsValueRecord[] = []
-  rows.forEach((row) => row.records.forEach(([value, recordedAt]) => records.push({ item_id: row.id, value, recorded_at: recordedAt })))
+  rows.forEach((row) =>
+    row.records.forEach(([value, recordedAt]) => records.push({ item_id: row.id, value, recorded_at: recordedAt }))
+  )
   return buildBoxStats(rows, groupValueRecordsByItem(records), today)
 }
 

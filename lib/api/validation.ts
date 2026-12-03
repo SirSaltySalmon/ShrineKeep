@@ -9,9 +9,7 @@ type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>
 export async function readJsonObject(request: Request): Promise<Record<string, unknown> | null> {
   try {
     const body: unknown = await request.json()
-    return typeof body === "object" && body !== null && !Array.isArray(body)
-      ? (body as Record<string, unknown>)
-      : null
+    return typeof body === "object" && body !== null && !Array.isArray(body) ? (body as Record<string, unknown>) : null
   } catch {
     return null
   }
@@ -98,11 +96,7 @@ export function itemCreateTypeError(fields: Record<string, unknown>): string | n
  * Validate tag IDs belong to user. Returns Set of valid tag IDs.
  * Required to filter invalid tag IDs before inserting item_tags (prevents foreign key errors).
  */
-export async function validateTags(
-  supabase: Supabase,
-  userId: string,
-  tagIds: string[]
-): Promise<Set<string>> {
+export async function validateTags(supabase: Supabase, userId: string, tagIds: string[]): Promise<Set<string>> {
   if (tagIds.length === 0) return new Set()
 
   if (getDataBackend() === "neo4j") {
@@ -110,11 +104,7 @@ export async function validateTags(
     return graphOwnedTagIds(userId, tagIds)
   }
 
-  const { data: userTags, error } = await supabase
-    .from("tags")
-    .select("id")
-    .eq("user_id", userId)
-    .in("id", tagIds)
+  const { data: userTags, error } = await supabase.from("tags").select("id").eq("user_id", userId).in("id", tagIds)
 
   if (error) throw error
 
@@ -138,11 +128,7 @@ export async function validateItemsBelongToUser(
     return graphOwnedItemIds(userId, itemIds)
   }
 
-  const { data: items, error } = await supabase
-    .from("items")
-    .select("id")
-    .in("id", itemIds)
-    .eq("user_id", userId)
+  const { data: items, error } = await supabase.from("items").select("id").in("id", itemIds).eq("user_id", userId)
 
   if (error) throw error
 
@@ -166,11 +152,7 @@ export async function validateBoxesBelongToUser(
     return graphOwnedBoxIds(userId, boxIds)
   }
 
-  const { data: boxes, error } = await supabase
-    .from("boxes")
-    .select("id")
-    .in("id", boxIds)
-    .eq("user_id", userId)
+  const { data: boxes, error } = await supabase.from("boxes").select("id").in("id", boxIds).eq("user_id", userId)
 
   if (error) throw error
 

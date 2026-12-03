@@ -66,7 +66,9 @@ async function idNames(world: ParityWorld, userId: string, seeded: SeededCollect
 function normalizeResult(result: unknown, names: Record<string, string>): unknown {
   let text = JSON.stringify(result)
   // Photo ids first: their replacement embeds the storage path, which holds the user and item ids.
-  const keys = Object.keys(names).sort((a, b) => (names[a].startsWith("photo:") ? -1 : 0) - (names[b].startsWith("photo:") ? -1 : 0))
+  const keys = Object.keys(names).sort(
+    (a, b) => (names[a].startsWith("photo:") ? -1 : 0) - (names[b].startsWith("photo:") ? -1 : 0)
+  )
   for (const id of keys) text = text.split(id).join(names[id])
   const parsed = JSON.parse(text)
   if (parsed?.ok === true) {
@@ -78,7 +80,9 @@ function normalizeResult(result: unknown, names: Record<string, string>): unknow
 }
 
 async function graphRevision(userId: string): Promise<string> {
-  const [row] = await readRows("MATCH (u:User {id: $id}) RETURN toString(u.sharing_revision) AS revision", { id: userId })
+  const [row] = await readRows("MATCH (u:User {id: $id}) RETURN toString(u.sharing_revision) AS revision", {
+    id: userId,
+  })
   return row.revision as string
 }
 
@@ -146,13 +150,21 @@ const nested: Fixture = {
           {
             name: "Drawer",
             items: [
-              { name: "Drawer coin", tags: ["Rare", "Mint"], photos: 1, values: [{ value: 3, recorded_at: "2026-03-01T00:00:00Z" }] },
+              {
+                name: "Drawer coin",
+                tags: ["Rare", "Mint"],
+                photos: 1,
+                values: [{ value: 3, recorded_at: "2026-03-01T00:00:00Z" }],
+              },
               { name: "Drawer wish", is_wishlist: true },
             ],
             children: [
               {
                 name: "Pocket",
-                items: [{ name: "Pocket pin", photos: 1 }, { name: "Pocket wish", is_wishlist: true }],
+                items: [
+                  { name: "Pocket pin", photos: 1 },
+                  { name: "Pocket wish", is_wishlist: true },
+                ],
                 children: [{ name: "Lining", items: [{ name: "Lining thread" }] }],
               },
             ],
@@ -160,7 +172,11 @@ const nested: Fixture = {
           { name: "Side", items: [{ name: "Side stamp", tags: ["Mint"] }] },
         ],
       },
-      { name: "Cabinet", items: [{ name: "Cabinet figure", photos: 1 }], children: [{ name: "Tray", items: [{ name: "Tray wish", is_wishlist: true }] }] },
+      {
+        name: "Cabinet",
+        items: [{ name: "Cabinet figure", photos: 1 }],
+        children: [{ name: "Tray", items: [{ name: "Tray wish", is_wishlist: true }] }],
+      },
       { name: "Bystander", items: [{ name: "Bystander item", photos: 1, tags: ["Rare"] }] },
     ],
     rootItems: [{ name: "Loose coin" }, { name: "Loose wish", is_wishlist: true }],
@@ -180,9 +196,19 @@ describe("sharing_delete_boxes on Neo4j matches the SQL function", () => {
     const { graph, snapshot } = await differential(nested, ["Drawer"], "delete-all")
     expect(graph.data.deletedCount).toBe(1)
     expect(graph.data.photos).toHaveLength(2)
-    const items = snapshot.items as { name: string; wishlist_target: string | null; wishlist_detached_visibility: string | null }[]
-    expect(items.find((item) => item.name === "Drawer wish")).toMatchObject({ wishlist_target: null, wishlist_detached_visibility: "friends" })
-    expect(items.find((item) => item.name === "Pocket wish")).toMatchObject({ wishlist_target: null, wishlist_detached_visibility: "private" })
+    const items = snapshot.items as {
+      name: string
+      wishlist_target: string | null
+      wishlist_detached_visibility: string | null
+    }[]
+    expect(items.find((item) => item.name === "Drawer wish")).toMatchObject({
+      wishlist_target: null,
+      wishlist_detached_visibility: "friends",
+    })
+    expect(items.find((item) => item.name === "Pocket wish")).toMatchObject({
+      wishlist_target: null,
+      wishlist_detached_visibility: "private",
+    })
     expect(items.find((item) => item.name === "Drawer coin")).toBeUndefined()
   })
 
@@ -248,7 +274,11 @@ describe("sharing_delete_boxes on Neo4j: corrupt hierarchy", () => {
     )
     const before = await snapshotGraph(world.owner.id)
     for (const mode of ["delete-all", "move-up"]) {
-      const graph = await callGraphRpc("sharing_delete_boxes", { p_actor_id: world.owner.id, p_box_ids: [seeded.boxIds.X], p_mode: mode })
+      const graph = await callGraphRpc("sharing_delete_boxes", {
+        p_actor_id: world.owner.id,
+        p_box_ids: [seeded.boxIds.X],
+        p_mode: mode,
+      })
       expect(graph.data).toEqual({ ok: false, error: { code: "invalid_input", status: 400 } })
     }
     expect(await snapshotGraph(world.owner.id)).toEqual(before)
@@ -296,15 +326,23 @@ describe("sharing_delete_boxes on Neo4j: refusals match the SQL function", () =>
   })
 
   it("an empty list is invalid", async () => {
-    expect((await both(() => ({ p_box_ids: [], p_mode: "delete-all" }))) as object).toMatchObject({ error: { code: "invalid_input" } })
+    expect((await both(() => ({ p_box_ids: [], p_mode: "delete-all" }))) as object).toMatchObject({
+      error: { code: "invalid_input" },
+    })
   })
 
   it("more than 200 distinct ids is invalid", async () => {
-    await both(({ own }) => ({ p_box_ids: [own].concat(Array.from({ length: 200 }, () => randomUUID())), p_mode: "delete-all" }))
+    await both(({ own }) => ({
+      p_box_ids: [own].concat(Array.from({ length: 200 }, () => randomUUID())),
+      p_mode: "delete-all",
+    }))
   })
 
   it("more than 200 copies of one id count once", async () => {
-    const result = await both(({ other }) => ({ p_box_ids: Array.from({ length: 250 }, () => other), p_mode: "delete-all" }))
+    const result = await both(({ other }) => ({
+      p_box_ids: Array.from({ length: 250 }, () => other),
+      p_mode: "delete-all",
+    }))
     expect(result).toMatchObject({ error: { code: "not_found" } })
   })
 

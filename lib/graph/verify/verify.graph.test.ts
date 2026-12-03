@@ -174,7 +174,11 @@ describe("graph:verify", () => {
     const london = new pg.Pool({ connectionString: LOCAL_STACK.pgUrl, max: 1, options: "-c TimeZone=Europe/London" })
     try {
       await expect(
-        verifyGraphAgainstPostgres({ pg: london, read: graphReader(getGraphDriver(), getGraphDatabase()), userIds: ids })
+        verifyGraphAgainstPostgres({
+          pg: london,
+          read: graphReader(getGraphDriver(), getGraphDatabase()),
+          userIds: ids,
+        })
       ).rejects.toThrow(/UTC/)
     } finally {
       await london.end()
@@ -183,7 +187,10 @@ describe("graph:verify", () => {
 
   it("the import guard reads the real graph: a full import into this non-empty graph is refused", async () => {
     // The marker check is the real one (read-only); the shared graph is never wiped or marked here.
-    const decision = await decideImport({ scoped: false, wipeAll: false }, graphImportChecks(getGraphDriver(), getGraphDatabase()))
+    const decision = await decideImport(
+      { scoped: false, wipeAll: false },
+      graphImportChecks(getGraphDriver(), getGraphDatabase())
+    )
     expect(decision.action).toBe("refuse")
     const real = graphImportChecks(getGraphDriver(), getGraphDatabase())
     expect(await real.graphIsEmpty()).toBe(false)

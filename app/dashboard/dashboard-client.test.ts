@@ -3,10 +3,7 @@ import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 
 describe("dashboard local item search", () => {
-  const src = readFileSync(
-    fileURLToPath(new URL("./dashboard-client.tsx", import.meta.url)),
-    "utf8",
-  )
+  const src = readFileSync(fileURLToPath(new URL("./dashboard-client.tsx", import.meta.url)), "utf8")
 
   it("keeps ItemGrid mounted when local search has no matches", () => {
     expect(src).not.toMatch(/searchQuery\.trim\(\)\s*&&\s*items\.length === 0/)

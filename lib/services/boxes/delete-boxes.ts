@@ -36,11 +36,7 @@ export function parseDeleteBoxesRequest(body: DeleteBoxesRequestBody): {
   return { boxIds: list.map((item) => item.boxId), mode: list[0].mode }
 }
 
-export async function deleteBoxesForUser(
-  supabase: Supabase,
-  userId: string,
-  body: DeleteBoxesRequestBody
-) {
+export async function deleteBoxesForUser(supabase: Supabase, userId: string, body: DeleteBoxesRequestBody) {
   const { boxIds, mode } = parseDeleteBoxesRequest(body)
   return deleteBoxes(supabase, userId, boxIds, mode)
 }

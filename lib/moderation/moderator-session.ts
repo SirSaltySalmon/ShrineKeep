@@ -5,8 +5,7 @@ import { isAllowedModeratorEmail, moderatorsConfigured } from "@/lib/moderation/
 import { moderationJsonResponse } from "@/lib/moderation/request-auth"
 
 export type ModeratorAuthResult =
-  | { ok: true; email: string; user: { id: string } }
-  | { ok: false; response: NextResponse }
+  { ok: true; email: string; user: { id: string } } | { ok: false; response: NextResponse }
 
 /**
  * Confirms the request has a valid Supabase session whose email is on MODERATOR_EMAILS.

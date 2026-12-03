@@ -31,7 +31,9 @@ describe("syncAccountFlags", () => {
 
   afterAll(async () => {
     await world?.cleanup()
-    await world?.pg.query("DELETE FROM public.sandbox_purge_queue WHERE user_id = ANY($1::uuid[])", [[edited, untouched]])
+    await world?.pg.query("DELETE FROM public.sandbox_purge_queue WHERE user_id = ANY($1::uuid[])", [
+      [edited, untouched],
+    ])
   })
 
   it("leaves matching nodes alone and does not bump their revision", async () => {

@@ -18,24 +18,17 @@ export default function NotFound() {
         </div>
         <div className="space-y-2">
           <EmptyStateKeeper />
-          <h1 className="text-6xl sm:text-7xl font-bold text-foreground tracking-tight">
-            404
-          </h1>
+          <h1 className="text-6xl sm:text-7xl font-bold text-foreground tracking-tight">404</h1>
         </div>
-        <p className="text-lg text-muted-foreground">
-          This page doesn&apos;t exist or has been moved.
-        </p>
+        <p className="text-lg text-muted-foreground">This page doesn&apos;t exist or has been moved.</p>
 
         <div className="rounded-lg sk-outline bg-light-muted p-4 text-left">
-          <p className="text-sm font-medium text-muted-foreground mb-1">
-            Path / code from URL
-          </p>
+          <p className="text-sm font-medium text-muted-foreground mb-1">Path / code from URL</p>
           <NotFoundCode />
         </div>
 
         <p className="text-sm text-muted-foreground">
-          If you expected something else here, you can report this path to
-          support so we can fix it.
+          If you expected something else here, you can report this path to support so we can fix it.
         </p>
 
         <div className="flex flex-wrap gap-3 justify-center pt-2">

@@ -50,7 +50,11 @@ export async function loadUserTags(supabase: SupabaseClient): Promise<Tag[]> {
 export type CreateTagResult = { ok: true; tag: Tag } | { ok: false; message: string | null }
 
 /** Create a tag from the dialog's inline form. `name` is already trimmed and non-empty. */
-export async function createTagInline(supabase: SupabaseClient, name: string, color: TagColor): Promise<CreateTagResult> {
+export async function createTagInline(
+  supabase: SupabaseClient,
+  name: string,
+  color: TagColor
+): Promise<CreateTagResult> {
   if (getClientDataBackend() === "neo4j") {
     // POST /api/tags enforces the tag limit and the unique name itself.
     let res: Response

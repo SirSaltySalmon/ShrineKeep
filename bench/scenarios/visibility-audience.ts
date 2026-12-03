@@ -44,7 +44,8 @@ const ACCESS_SQL = `
          ($2::uuid IS NOT NULL AND ($2 = $1 OR sharing_private.pair_is_friends($2, $1))) AS fr`
 
 /** SQL predicate: box `alias` is visible given `access`. */
-const VISIBLE_SQL = (alias: string) => `(${alias}.collection_visibility = 'public' OR (${alias}.collection_visibility = 'friends' AND access.fr))`
+const VISIBLE_SQL = (alias: string) =>
+  `(${alias}.collection_visibility = 'public' OR (${alias}.collection_visibility = 'friends' AND access.fr))`
 
 /**
  * Cypher prefix: binds `owner` (only if publishable and not blocked with the
@@ -58,14 +59,22 @@ const ACCESS_CYPHER = `
   WHERE viewer IS NULL OR NOT EXISTS { (viewer)-[:BLOCKS]-(owner) }
   WITH owner, (viewer IS NOT NULL AND (viewer = owner OR EXISTS { (viewer)-[:FRIENDS_WITH]-(owner) })) AS isFriend`
 
-const VISIBLE_CYPHER = (alias: string) => `(${alias}.collection_visibility = 'public' OR (${alias}.collection_visibility = 'friends' AND isFriend))`
+const VISIBLE_CYPHER = (alias: string) =>
+  `(${alias}.collection_visibility = 'public' OR (${alias}.collection_visibility = 'friends' AND isFriend))`
 
 /** The app's two calls for any page: context (for revision and category), then the page. */
 async function appPage(ctx: BenchContext, viewerId: string | null, surface: string, parentId: string | null) {
-  const context = await callEnvelope(ctx.service, "sharing_read_context", { p_owner_id: ctx.focusUserId, p_viewer_id: viewerId })
+  const context = await callEnvelope(ctx.service, "sharing_read_context", {
+    p_owner_id: ctx.focusUserId,
+    p_viewer_id: viewerId,
+  })
   return callEnvelope(ctx.service, "sharing_read_page", {
-    p_owner_id: ctx.focusUserId, p_viewer_id: viewerId, p_surface: surface, p_parent_id: parentId,
-    p_after_key: null, p_expected_revision: context.revision,
+    p_owner_id: ctx.focusUserId,
+    p_viewer_id: viewerId,
+    p_surface: surface,
+    p_parent_id: parentId,
+    p_after_key: null,
+    p_expected_revision: context.revision,
   })
 }
 
@@ -95,15 +104,32 @@ function viewerCategory(kind: ViewerKind, expected: string): Scenario<{ viewerId
     },
     contenders: {
       async app(ctx, { viewerId }) {
-        const { data, error } = await ctx.service.rpc("sharing_read_context", { p_owner_id: ctx.focusUserId, p_viewer_id: viewerId })
+        const { data, error } = await ctx.service.rpc("sharing_read_context", {
+          p_owner_id: ctx.focusUserId,
+          p_viewer_id: viewerId,
+        })
         if (error) throw new Error(error.message)
-        const envelope = data as { ok: boolean; error?: { code: string }; data?: { revision: string; viewerCategory: string; profile: { nickname: string; bio: string; relationship: string } } }
+        const envelope = data as {
+          ok: boolean
+          error?: { code: string }
+          data?: {
+            revision: string
+            viewerCategory: string
+            profile: { nickname: string; bio: string; relationship: string }
+          }
+        }
         if (!envelope.ok) {
           if (envelope.error?.code === "not_found") return NOT_FOUND
           throw new Error(envelope.error?.code ?? "sharing_read_context failed")
         }
         const result = envelope.data!
-        return { category: result.viewerCategory, relationship: result.profile.relationship, nickname: result.profile.nickname, bio: result.profile.bio, revision: result.revision }
+        return {
+          category: result.viewerCategory,
+          relationship: result.profile.relationship,
+          nickname: result.profile.nickname,
+          bio: result.profile.bio,
+          revision: result.revision,
+        }
       },
       async sql(ctx, { viewerId }) {
         const rows = await ctx.sql<ContextAnswer & { ok: boolean }>(
@@ -126,7 +152,13 @@ function viewerCategory(kind: ViewerKind, expected: string): Scenario<{ viewerId
         )
         if (rows.length === 0 || !rows[0].ok) return NOT_FOUND
         const row = rows[0]
-        return { category: row.category, relationship: row.relationship, nickname: row.nickname, bio: row.bio, revision: row.revision }
+        return {
+          category: row.category,
+          relationship: row.relationship,
+          nickname: row.nickname,
+          bio: row.bio,
+          revision: row.revision,
+        }
       },
       async cypher(ctx, { viewerId }) {
         const rows = await ctx.cypher(
@@ -151,12 +183,23 @@ function viewerCategory(kind: ViewerKind, expected: string): Scenario<{ viewerId
         )
         if (rows.length === 0) return NOT_FOUND
         const row = rows[0]
-        return { category: row.category as string, relationship: row.relationship as string, nickname: row.nickname as string, bio: row.bio as string, revision: row.revision as string }
+        return {
+          category: row.category as string,
+          relationship: row.relationship as string,
+          nickname: row.nickname as string,
+          bio: row.bio as string,
+          revision: row.revision as string,
+        }
       },
     },
     normalize: (answer) => {
       if (answer.category !== expected) throw new Error(`expected category ${expected}, got ${answer.category}`)
-      return { category: answer.category, relationship: answer.relationship, nickname: answer.nickname, bio: answer.bio }
+      return {
+        category: answer.category,
+        relationship: answer.relationship,
+        nickname: answer.nickname,
+        bio: answer.bio,
+      }
     },
   })
 }
@@ -363,16 +406,22 @@ function boxItems(shareFinancials: boolean): Scenario<{ boxId: string; viewerId:
       },
     },
     normalize: (rows) => {
-      const money = (value: unknown) => (value === null || value === undefined ? null : Math.round(Number(value) * 100) / 100)
-      const masked = rows.every((row) => row.currentValue === null && row.acquisitionPrice === null && row.acquisitionDate === null)
+      const money = (value: unknown) =>
+        value === null || value === undefined ? null : Math.round(Number(value) * 100) / 100
+      const masked = rows.every(
+        (row) => row.currentValue === null && row.acquisitionPrice === null && row.acquisitionDate === null
+      )
       if (rows.length === 0) throw new Error("the chosen box returned no items")
-      if (masked !== !shareFinancials) throw new Error(`financial fields ${masked ? "masked" : "shown"} but share_financials = ${shareFinancials}`)
+      if (masked !== !shareFinancials)
+        throw new Error(`financial fields ${masked ? "masked" : "shown"} but share_financials = ${shareFinancials}`)
       return rows.map((row) => [
         row.id,
         row.thumbnailReferenceId ?? null,
         money(row.currentValue),
         money(row.acquisitionPrice),
-        row.acquisitionDate === null || row.acquisitionDate === undefined ? null : String(row.acquisitionDate).slice(0, 10),
+        row.acquisitionDate === null || row.acquisitionDate === undefined
+          ? null
+          : String(row.acquisitionDate).slice(0, 10),
       ])
     },
   })

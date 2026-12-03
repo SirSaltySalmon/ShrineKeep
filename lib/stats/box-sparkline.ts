@@ -1,8 +1,4 @@
-import {
-  extendAcquisitionToLatestDate,
-  mergeStatsSeries,
-  type BoxStatsSeries,
-} from "@/lib/stats/box-stats-series"
+import { extendAcquisitionToLatestDate, mergeStatsSeries, type BoxStatsSeries } from "@/lib/stats/box-stats-series"
 
 /**
  * The box-card sparkline: wire format, sampling and drawing geometry.
@@ -47,9 +43,7 @@ export function isBoxSparklineId(value: unknown): value is string {
   return typeof value === "string" && UUID.test(value)
 }
 
-export type ParsedSparklineRequest =
-  | { ok: true; boxIds: string[] }
-  | { ok: false; error: string }
+export type ParsedSparklineRequest = { ok: true; boxIds: string[] } | { ok: false; error: string }
 
 /** Validate a request body: `{ boxIds: string[] }`, 1 to `BOX_SPARKLINE_MAX_BOXES` UUIDs. Returns them lower-cased and de-duplicated. */
 export function parseSparklineRequest(body: unknown): ParsedSparklineRequest {
@@ -106,10 +100,7 @@ export function buildBoxSparkline(
   stats: BoxStatsSeries,
   maxPoints: number = BOX_SPARKLINE_MAX_POINTS
 ): BoxSparklineSeries {
-  const acquisitionChartData = extendAcquisitionToLatestDate(
-    stats.valueHistory,
-    stats.acquisitionHistory
-  )
+  const acquisitionChartData = extendAcquisitionToLatestDate(stats.valueHistory, stats.acquisitionHistory)
   const merged = mergeStatsSeries(stats.valueHistory, acquisitionChartData)
   const kept = pickSampleIndices(merged.length, maxPoints).map((i) => merged[i])
   const hasAcquisition = stats.acquisitionHistory.length > 0
@@ -161,8 +152,7 @@ export function sparklineGeometry(
   const max = Math.max(0, ...finite)
   const range = max - min || 1
   const inner = Math.max(1, height - padY * 2)
-  const y = (amount: number) =>
-    padY + inner - (((Number.isFinite(amount) ? amount : 0) - min) / range) * inner
+  const y = (amount: number) => padY + inner - (((Number.isFinite(amount) ? amount : 0) - min) / range) * inner
 
   const line = (amounts: readonly number[]) =>
     amounts

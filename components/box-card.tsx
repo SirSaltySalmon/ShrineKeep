@@ -51,42 +51,44 @@ export default function BoxCard({
   density = DEFAULT_CARD_DENSITY,
   sparkline,
 }: BoxCardProps) {
-  const interactive = frame === "interactive" && (
-    capabilities.canSelect || capabilities.canEdit || capabilities.canDrag || capabilities.canOpenDetail
-  )
+  const interactive =
+    frame === "interactive" &&
+    (capabilities.canSelect || capabilities.canEdit || capabilities.canDrag || capabilities.canOpenDetail)
   const compact = density === "compact"
   const hasSparklineRow = sparkline !== undefined
   const actionButtonClass = compact ? "h-7 w-7" : "h-8 w-8"
 
-  const statsButton = capabilities.canShowStats && onShowStats ? (
-    <Button
-      variant="ghost"
-      size="icon"
-      className={actionButtonClass}
-      onClick={(e) => {
-        e.stopPropagation()
-        onShowStats(box)
-      }}
-      aria-label="View value and acquisition graphs"
-      title="Value & acquisition graphs"
-    >
-      <TrendingUp className="h-4 w-4" />
-    </Button>
-  ) : null
-  const renameButton = capabilities.canRename && onRename ? (
-    <Button
-      variant="ghost"
-      size="icon"
-      className={actionButtonClass}
-      onClick={(e) => {
-        e.stopPropagation()
-        onRename(box)
-      }}
-      aria-label="Rename box"
-    >
-      <Pencil className="h-4 w-4" />
-    </Button>
-  ) : null
+  const statsButton =
+    capabilities.canShowStats && onShowStats ? (
+      <Button
+        variant="ghost"
+        size="icon"
+        className={actionButtonClass}
+        onClick={(e) => {
+          e.stopPropagation()
+          onShowStats(box)
+        }}
+        aria-label="View value and acquisition graphs"
+        title="Value & acquisition graphs"
+      >
+        <TrendingUp className="h-4 w-4" />
+      </Button>
+    ) : null
+  const renameButton =
+    capabilities.canRename && onRename ? (
+      <Button
+        variant="ghost"
+        size="icon"
+        className={actionButtonClass}
+        onClick={(e) => {
+          e.stopPropagation()
+          onRename(box)
+        }}
+        aria-label="Rename box"
+      >
+        <Pencil className="h-4 w-4" />
+      </Button>
+    ) : null
   const hasActions = statsButton !== null || renameButton !== null
   const actions = (
     <div className="flex shrink-0 gap-0.5">
@@ -131,7 +133,9 @@ export default function BoxCard({
         <div className="flex items-center gap-1.5 min-w-0">
           {/* Two columns on a phone leave about 100px for the name: it needs the icon's share. */}
           <Package className="hidden h-4 w-4 shrink-0 text-muted-foreground sm:block" />
-          <CardTitle className="text-fluid-base min-w-0" title={box.name}>{box.name}</CardTitle>
+          <CardTitle className="text-fluid-base min-w-0" title={box.name}>
+            {box.name}
+          </CardTitle>
         </div>
       </CardHeader>
       <CardContent className="p-3 pt-0">
@@ -139,9 +143,7 @@ export default function BoxCard({
           {totals}
           {(box.itemCount !== undefined || hasActions) && (
             <div className="flex items-center justify-between gap-1 min-w-0">
-              <span className="min-w-0 truncate">
-                {box.itemCount !== undefined ? `${box.itemCount} items` : null}
-              </span>
+              <span className="min-w-0 truncate">{box.itemCount !== undefined ? `${box.itemCount} items` : null}</span>
               {hasActions ? actions : null}
             </div>
           )}
@@ -155,22 +157,18 @@ export default function BoxCard({
         <div className="flex items-center justify-between gap-2 min-w-0">
           <div className="flex items-center space-x-2 layout-shrink-visible">
             <Package className="h-4 w-4 sm:h-5 sm:w-5 shrink-0 text-muted-foreground" />
-            <CardTitle className="text-fluid-lg min-w-0" title={box.name}>{box.name}</CardTitle>
+            <CardTitle className="text-fluid-lg min-w-0" title={box.name}>
+              {box.name}
+            </CardTitle>
           </div>
           {actions}
         </div>
-        {box.description && (
-          <CardDescription className="line-clamp-2">
-            {box.description}
-          </CardDescription>
-        )}
+        {box.description && <CardDescription className="line-clamp-2">{box.description}</CardDescription>}
       </CardHeader>
       <CardContent>
         <div className="space-y-1 text-fluid-sm text-muted-foreground layout-shrink-visible">
           {totals}
-          {box.itemCount !== undefined && (
-            <div className="truncate">{box.itemCount} items</div>
-          )}
+          {box.itemCount !== undefined && <div className="truncate">{box.itemCount} items</div>}
         </div>
         {sparklineRow}
       </CardContent>

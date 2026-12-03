@@ -8,14 +8,14 @@ const nextConfig = {
   },
   images: {
     remotePatterns: [
-      { protocol: 'http', hostname: 'localhost' },
+      { protocol: "http", hostname: "localhost" },
       {
-        protocol: 'https',
-        hostname: '**.supabase.co',
+        protocol: "https",
+        hostname: "**.supabase.co",
       },
       {
-        protocol: 'https',
-        hostname: '**.serpapi.com',
+        protocol: "https",
+        hostname: "**.serpapi.com",
       },
     ],
   },
@@ -23,10 +23,9 @@ const nextConfig = {
 
 module.exports = nextConfig
 
-
 // Injected content via Sentry wizard below
 
-const { withSentryConfig } = require("@sentry/nextjs");
+const { withSentryConfig } = require("@sentry/nextjs")
 
 module.exports = withSentryConfig(module.exports, {
   // For all available options, see:
@@ -63,4 +62,4 @@ module.exports = withSentryConfig(module.exports, {
       removeDebugLogging: true,
     },
   },
-});
+})

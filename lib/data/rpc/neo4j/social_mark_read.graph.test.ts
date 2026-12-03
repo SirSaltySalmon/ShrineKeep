@@ -33,7 +33,15 @@ async function notificationWorld(): Promise<{ world: ParityWorld; ids: string[];
     await db.query(
       `INSERT INTO public.social_notifications (id, recipient_id, actor_id, kind, event_id, created_at, read_at, resolved_at)
        VALUES ($1, $2, $3, 'acceptance', $4, $5, $6, $7)`,
-      [notes[name], recipient, actor, randomUUID(), at(Object.keys(notes).length), read ? at(100) : null, resolved ? at(100) : null]
+      [
+        notes[name],
+        recipient,
+        actor,
+        randomUUID(),
+        at(Object.keys(notes).length),
+        read ? at(100) : null,
+        resolved ? at(100) : null,
+      ]
     )
   }
   await add("fromU1", ids[0], ids[1], false, false)
@@ -59,12 +67,24 @@ async function mark(world: ParityWorld, args: Record<string, unknown>) {
 describe("social_mark_read on Neo4j matches the SQL function", () => {
   it("by ids: only the actor's unread ones change; the revision moves only when something changed", async () => {
     const { world, ids, notes } = await notificationWorld()
-    const first = await mark(world, { p_actor_id: ids[0], p_notification_ids: [notes.fromU1, notes.toU1, randomUUID()], p_all_visible: false })
+    const first = await mark(world, {
+      p_actor_id: ids[0],
+      p_notification_ids: [notes.fromU1, notes.toU1, randomUUID()],
+      p_all_visible: false,
+    })
     expect(first.ok).toBe(true)
-    const again = await mark(world, { p_actor_id: ids[0], p_notification_ids: [notes.fromU1, notes.fromU1read], p_all_visible: false })
+    const again = await mark(world, {
+      p_actor_id: ids[0],
+      p_notification_ids: [notes.fromU1, notes.fromU1read],
+      p_all_visible: false,
+    })
     expect(again.data?.revision).toBe(first.data?.revision)
     // Ids mark hidden actors' notifications too; nulls in the list are ignored.
-    await mark(world, { p_actor_id: ids[0], p_notification_ids: [notes.fromU3hidden.toUpperCase(), null], p_all_visible: false })
+    await mark(world, {
+      p_actor_id: ids[0],
+      p_notification_ids: [notes.fromU3hidden.toUpperCase(), null],
+      p_all_visible: false,
+    })
     // No ids and not all-visible passes the SQL's check and changes nothing.
     await mark(world, { p_actor_id: ids[0], p_notification_ids: null, p_all_visible: false })
     await mark(world, { p_actor_id: ids[0], p_notification_ids: null, p_all_visible: null })
@@ -74,7 +94,12 @@ describe("social_mark_read on Neo4j matches the SQL function", () => {
     const { world, ids } = await notificationWorld()
     expect((await mark(world, { p_actor_id: ids[0], p_notification_ids: null, p_all_visible: true })).ok).toBe(true)
     const state = await socialState(world, "graph")
-    expect(state.notifications.filter((note) => note.recipient === "U0" && !note.read).map((note) => note.actor).sort()).toEqual(["U2", "U3"])
+    expect(
+      state.notifications
+        .filter((note) => note.recipient === "U0" && !note.read)
+        .map((note) => note.actor)
+        .sort()
+    ).toEqual(["U2", "U3"])
     await mark(world, { p_actor_id: ids[0], p_all_visible: true })
     await mark(world, { p_actor_id: ids[1], p_all_visible: true })
   })
@@ -174,7 +199,11 @@ describe("social_retain_history on Neo4j matches the SQL function", () => {
 
   it("parses the interval forms an operator would type as Postgres does", () => {
     expect(parseInterval("90 days")).toEqual({ months: 0, days: 90, micros: 0 })
-    expect(parseInterval("1 year 2 mons 3 days 04:05:06")).toEqual({ months: 14, days: 3, micros: (4 * 3600 + 5 * 60 + 6) * 1_000_000 })
+    expect(parseInterval("1 year 2 mons 3 days 04:05:06")).toEqual({
+      months: 14,
+      days: 3,
+      micros: (4 * 3600 + 5 * 60 + 6) * 1_000_000,
+    })
     expect(parseInterval("@ 3 hours ago")).toEqual({ months: 0, days: 0, micros: -3 * 3600 * 1_000_000 })
     expect(parseInterval("P1Y2M3DT4H")).toEqual({ months: 14, days: 3, micros: 4 * 3600 * 1_000_000 })
     expect(parseInterval("1.5 months")).toEqual({ months: 1, days: 15, micros: 0 })

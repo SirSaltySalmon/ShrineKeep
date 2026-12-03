@@ -58,14 +58,10 @@ export default function PublicProfileClient({
             <TabsTrigger value="wishlist">Wishlist</TabsTrigger>
           </TabsList>
           <TabsContent value="showcase">
-            {opened.showcase ? (
-              <ShowcaseTab ownerId={profile.id} viewer={viewer} enabled={tab === "showcase"} />
-            ) : null}
+            {opened.showcase ? <ShowcaseTab ownerId={profile.id} viewer={viewer} enabled={tab === "showcase"} /> : null}
           </TabsContent>
           <TabsContent value="wishlist">
-            {opened.wishlist ? (
-              <WishlistTab ownerId={profile.id} viewer={viewer} enabled={tab === "wishlist"} />
-            ) : null}
+            {opened.wishlist ? <WishlistTab ownerId={profile.id} viewer={viewer} enabled={tab === "wishlist"} /> : null}
           </TabsContent>
         </Tabs>
       </main>

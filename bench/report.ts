@@ -62,7 +62,10 @@ interface CloudFile {
   durationSeconds: number
   skippedNotInGraph: number
   paths: { path: string; title: string }[]
-  summary: Record<string, { users: number; basis?: "single-user" | "per-user-medians"; supabase: Timing; neo4j: Timing; neo4jSpeedup: number }>
+  summary: Record<
+    string,
+    { users: number; basis?: "single-user" | "per-user-medians"; supabase: Timing; neo4j: Timing; neo4jSpeedup: number }
+  >
   users: {
     user: string
     boxes: number
@@ -108,7 +111,11 @@ function preserved(existing: string, name: string): string | null {
 
 function handWritten(existing: string, name: string, placeholder: string): string[] {
   const kept = preserved(existing, name)
-  return [`<!-- ${name}:start -->`, kept !== null ? kept.replace(/^\s*\n/, "").replace(/\s+$/, "") : `<!-- ${name} --> ${placeholder}`, `<!-- ${name}:end -->`]
+  return [
+    `<!-- ${name}:start -->`,
+    kept !== null ? kept.replace(/^\s*\n/, "").replace(/\s+$/, "") : `<!-- ${name} --> ${placeholder}`,
+    `<!-- ${name}:end -->`,
+  ]
 }
 
 function composeImages(): Record<string, string> {
@@ -165,11 +172,15 @@ function localSection(results: ScenarioResult[]): string[] {
     )
     members.forEach((result) => {
       if (result.status !== "ok") {
-        lines.push(`| ${result.scenario} | ${result.scale} | **${result.status.toUpperCase()}**: ${cell(result.detail ?? "")} | | | | | |`)
+        lines.push(
+          `| ${result.scenario} | ${result.scale} | **${result.status.toUpperCase()}**: ${cell(result.detail ?? "")} | | | | | |`
+        )
         return
       }
       const failures = result.failures ?? {}
-      const ranked = CONTENDERS.filter((name) => result.timings[name]).sort((a, b) => result.timings[a]!.p50 - result.timings[b]!.p50)
+      const ranked = CONTENDERS.filter((name) => result.timings[name]).sort(
+        (a, b) => result.timings[a]!.p50 - result.timings[b]!.p50
+      )
       lines.push(
         `| ${result.scenario} | ${result.scale} | ${timingCell(result.timings.app, failures.app)} | ${timingCell(result.timings.sql, failures.sql)} | ${timingCell(
           result.timings.cypher,
@@ -184,9 +195,13 @@ function localSection(results: ScenarioResult[]): string[] {
   results.forEach((result) => {
     const failures = result.failures ?? {}
     CONTENDERS.forEach((name) => {
-      if (failures[name]) failing.push(`| ${result.scenario} | ${result.scale} | ${name} | ${cell(failures[name]!, 240)} |`)
+      if (failures[name])
+        failing.push(`| ${result.scenario} | ${result.scale} | ${name} | ${cell(failures[name]!, 240)} |`)
     })
-    if (result.status !== "ok") failing.push(`| ${result.scenario} | ${result.scale} | (whole scenario: ${result.status}) | ${cell(result.detail ?? "", 240)} |`)
+    if (result.status !== "ok")
+      failing.push(
+        `| ${result.scenario} | ${result.scale} | (whole scenario: ${result.status}) | ${cell(result.detail ?? "", 240)} |`
+      )
   })
   lines.push("### Contenders that fail", "")
   if (failing.length === 0) lines.push("None: every contender answered, and agreed, at every scale it ran.", "")
@@ -239,11 +254,19 @@ function cloudSection(cloud: CloudFile | null): string[] {
   cloud.users.forEach((user) =>
     Object.keys(user.paths).forEach((path) => {
       const result = user.paths[path]
-      if (result.status === "mismatch" || result.status === "error") notTimed.push(`| ${user.user} | ${path} | ${result.status} | ${cell(result.detail ?? "", 200)} |`)
+      if (result.status === "mismatch" || result.status === "error")
+        notTimed.push(`| ${user.user} | ${path} | ${result.status} | ${cell(result.detail ?? "", 200)} |`)
     })
   )
   if (notTimed.length > 0) {
-    lines.push("Paths not timed because the two sides disagreed or failed:", "", "| User | Path | Status | Detail |", "|---|---|---|---|", ...notTimed, "")
+    lines.push(
+      "Paths not timed because the two sides disagreed or failed:",
+      "",
+      "| User | Path | Status | Detail |",
+      "|---|---|---|---|",
+      ...notTimed,
+      ""
+    )
   }
   return lines
 }
@@ -302,7 +325,9 @@ function main() {
     "",
   ]
   writeFileSync(reportPath, lines.join("\n"))
-  console.log(`Wrote docs/neo4j-benchmark-report.md (${results.length} scenario result(s), cloud: ${cloud ? cloud.mode : "none"}).`)
+  console.log(
+    `Wrote docs/neo4j-benchmark-report.md (${results.length} scenario result(s), cloud: ${cloud ? cloud.mode : "none"}).`
+  )
 }
 
 main()

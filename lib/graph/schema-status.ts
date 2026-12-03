@@ -14,7 +14,8 @@ export interface GraphSchemaStatus {
   notOnline: string[]
 }
 
-const DECLARATION = /^CREATE\s+(?:(?:FULLTEXT|RANGE|TEXT|POINT|VECTOR|LOOKUP)\s+)?(CONSTRAINT|INDEX)\s+(\w+)\s+IF\s+NOT\s+EXISTS\b/i
+const DECLARATION =
+  /^CREATE\s+(?:(?:FULLTEXT|RANGE|TEXT|POINT|VECTOR|LOOKUP)\s+)?(CONSTRAINT|INDEX)\s+(\w+)\s+IF\s+NOT\s+EXISTS\b/i
 
 export interface DeclaredSchemaObject {
   kind: "constraint" | "index"

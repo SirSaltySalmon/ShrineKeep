@@ -43,14 +43,9 @@ export function SelectionModeToggle({
 
   if (selectionMode) {
     return (
-      <div
-        className={cn("fixed z-30 flex flex-col items-end", className)}
-        style={{ right: 24, bottom: bottomOffset }}
-      >
+      <div className={cn("fixed z-30 flex flex-col items-end", className)} style={{ right: 24, bottom: bottomOffset }}>
         <div className="min-w-[220px] rounded-2xl sk-outline bg-card/95 backdrop-blur sk-raised-xl overflow-hidden transition-all duration-200 py-2.5 px-3">
-          <p className="text-xs text-muted-foreground text-center mb-2">
-            Tap items or boxes to select
-          </p>
+          <p className="text-xs text-muted-foreground text-center mb-2">Tap items or boxes to select</p>
           <div className="flex flex-col gap-0.5">
             {typeof onSelectAllItems === "function" && itemCount > 0 && (
               <Button
@@ -93,10 +88,7 @@ export function SelectionModeToggle({
   }
 
   return (
-    <div
-      className={cn("fixed z-30 flex flex-col items-end", className)}
-      style={{ right: 24, bottom: bottomOffset }}
-    >
+    <div className={cn("fixed z-30 flex flex-col items-end", className)} style={{ right: 24, bottom: bottomOffset }}>
       <Button
         type="button"
         variant="secondary"

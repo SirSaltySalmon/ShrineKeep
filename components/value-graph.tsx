@@ -121,69 +121,45 @@ export default function ValueGraph({
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-fluid-lg font-semibold min-w-0">Value History</h3>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={addRecordNow}
-            className="shrink-0"
-          >
+          <Button type="button" variant="outline" size="sm" onClick={addRecordNow} className="shrink-0">
             <Plus className="h-4 w-4 mr-1" />
             Record current value
           </Button>
         </div>
         <p className="text-center py-6 text-muted-foreground">
-          No value history yet. Enter a value above and click &quot;Record current value&quot; or save the item to add a record.
+          No value history yet. Enter a value above and click &quot;Record current value&quot; or save the item to add a
+          record.
         </p>
       </div>
     ) : (
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <h3 className="text-fluid-lg font-semibold min-w-0">Value History</h3>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={addRecordNow}
-            className="shrink-0"
-          >
+          <Button type="button" variant="outline" size="sm" onClick={addRecordNow} className="shrink-0">
             <Plus className="h-4 w-4 mr-1" />
             Record current value
           </Button>
         </div>
         <ChartContainer config={valueChartConfig} className="w-full" style={{ height: 300 }}>
-          <LineChart data={historyData.map((record) => ({
-            date: format(new Date(record.recorded_at), "MMM dd"),
-            value: parseFloat(record.value.toString()),
-            fullDate: record.recorded_at,
-            id: record.id,
-          }))}>
+          <LineChart
+            data={historyData.map((record) => ({
+              date: format(new Date(record.recorded_at), "MMM dd"),
+              value: parseFloat(record.value.toString()),
+              fullDate: record.recorded_at,
+              id: record.id,
+            }))}
+          >
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="date" />
             <YAxis tickFormatter={(v) => formatCurrency(Number(v))} />
-            <ChartTooltip
-              content={
-                <ChartTooltipContent
-                  formatter={(value) => formatCurrency(Number(value))}
-                />
-              }
-            />
+            <ChartTooltip content={<ChartTooltipContent formatter={(value) => formatCurrency(Number(value))} />} />
             <ChartLegend content={<ChartLegendContent />} />
-            <Line
-              type="monotone"
-              dataKey="value"
-              stroke="var(--color-value)"
-              strokeWidth={2}
-              name="Value"
-            />
+            <Line type="monotone" dataKey="value" stroke="var(--color-value)" strokeWidth={2} name="Value" />
           </LineChart>
         </ChartContainer>
         <div className="space-y-2">
           {historyData.map((record) => (
-            <div
-              key={record.id}
-              className="flex flex-wrap items-center gap-2 p-2 sk-outline rounded"
-            >
+            <div key={record.id} className="flex flex-wrap items-center gap-2 p-2 sk-outline rounded">
               <div className="shrink-0">
                 <div className="font-medium">{formatCurrency(parseFloat(record.value.toString()))}</div>
                 <Label className="text-fluid-xs text-muted-foreground block mt-1">Date & time</Label>

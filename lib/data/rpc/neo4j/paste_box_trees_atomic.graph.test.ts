@@ -81,7 +81,9 @@ async function applyFixture(world: ParityWorld, userId: string, fixture: Fixture
 }
 
 async function graphRevision(userId: string): Promise<bigint> {
-  const [row] = await readRows("MATCH (u:User {id: $id}) RETURN toString(u.sharing_revision) AS revision", { id: userId })
+  const [row] = await readRows("MATCH (u:User {id: $id}) RETURN toString(u.sharing_revision) AS revision", {
+    id: userId,
+  })
   return BigInt(row.revision as string)
 }
 
@@ -123,14 +125,20 @@ async function differential(fixture: Fixture, build: BuildArgs) {
   await world.syncGraph()
 
   const before = await graphRevision(graphUser.id)
-  const sql = await sqlUser.supabase.rpc("paste_box_trees_atomic", { ...build(sqlSeed, graphSeed), p_user_id: sqlUser.id })
+  const sql = await sqlUser.supabase.rpc("paste_box_trees_atomic", {
+    ...build(sqlSeed, graphSeed),
+    p_user_id: sqlUser.id,
+  })
   const graph = await callGraphRpc("paste_box_trees_atomic", { ...build(graphSeed, sqlSeed), p_user_id: graphUser.id })
 
   const sqlSnapshot = await snapshotPostgres(world, sqlUser.id)
   const graphSnapshot = await snapshotGraph(graphUser.id)
   if (sql.error) {
     expect(graph.data).toBeNull()
-    expect({ message: graph.error?.message, code: graph.error?.code }).toEqual({ message: sql.error.message, code: sql.error.code })
+    expect({ message: graph.error?.message, code: graph.error?.code }).toEqual({
+      message: sql.error.message,
+      code: sql.error.code,
+    })
     expect(await graphRevision(graphUser.id)).toBe(before)
   } else {
     expect(graph.error).toBeNull()
@@ -152,7 +160,10 @@ const TEMP = {
 
 const base: Fixture = {
   spec: {
-    tags: [{ name: "Rare", color: "red" }, { name: "Mint", color: "green" }],
+    tags: [
+      { name: "Rare", color: "red" },
+      { name: "Mint", color: "green" },
+    ],
     boxes: [{ name: "Target", children: [{ name: "Inner target" }] }, { name: "Other shelf" }],
   },
 }
@@ -214,7 +225,12 @@ function richPaste(target: (own: SeededCollection) => string | null): BuildArgs 
         acquisition_price: "10.25",
         thumbnail_url: "https://example.invalid/card.jpg",
         photos: [
-          { url: "https://example.invalid/card.jpg", storage_path: "x/items/card.jpg", asset_id: randomUUID(), is_thumbnail: true },
+          {
+            url: "https://example.invalid/card.jpg",
+            storage_path: "x/items/card.jpg",
+            asset_id: randomUUID(),
+            is_thumbnail: true,
+          },
           { url: "https://example.invalid/card-2.jpg", is_thumbnail: false },
         ],
         // Own tags (one twice), another user's tag (skipped) and a null.
@@ -271,7 +287,11 @@ describe("paste_box_trees_atomic: graph handler vs SQL function", () => {
     const pasted = boxes.filter((box) => String(box.name).startsWith("Pasted"))
     expect(pasted).toHaveLength(5)
     for (const box of pasted) {
-      expect(box).toMatchObject({ collection_visibility: "friends", wishlist_visibility: "public", share_financials: true })
+      expect(box).toMatchObject({
+        collection_visibility: "friends",
+        wishlist_visibility: "public",
+        share_financials: true,
+      })
     }
   })
 
@@ -312,7 +332,11 @@ describe("paste_box_trees_atomic: graph handler vs SQL function", () => {
       p_target_parent_box_id: own.boxIds["Target"],
       p_cap: 1000,
       p_nodes: [node(TEMP.a, null, "Pasted root", 0)],
-      p_items: [collectionItem(TEMP.a, "Cap one", 0), collectionItem(TEMP.a, "Cap two", 1), collectionItem(TEMP.a, "Cap three", 2)],
+      p_items: [
+        collectionItem(TEMP.a, "Cap one", 0),
+        collectionItem(TEMP.a, "Cap two", 1),
+        collectionItem(TEMP.a, "Cap three", 2),
+      ],
       p_wishlist_items: [],
     }))
     expect(sql.error).toMatchObject({ message: "item_limit_reached:98:100", code: "P0001" })
@@ -330,7 +354,10 @@ describe("paste_box_trees_atomic: graph handler vs SQL function", () => {
 
   it("rejects another user's target parent, an unknown one and a malformed one", async () => {
     const tree = { p_cap: 100, p_nodes: [node(TEMP.a, null, "Pasted root", 0)], p_items: [], p_wishlist_items: [] }
-    const theirs = await differential(base, (_own, other) => ({ ...tree, p_target_parent_box_id: other.boxIds["Target"] }))
+    const theirs = await differential(base, (_own, other) => ({
+      ...tree,
+      p_target_parent_box_id: other.boxIds["Target"],
+    }))
     expect(theirs.sql.error).toMatchObject({ message: "invalid parent", code: "23514" })
     const unknown = await differential(base, () => ({ ...tree, p_target_parent_box_id: randomUUID() }))
     expect(unknown.sql.error).toMatchObject({ message: "invalid parent" })
@@ -341,7 +368,13 @@ describe("paste_box_trees_atomic: graph handler vs SQL function", () => {
   it("rejects publishing boxes for an owner who may not publish", async () => {
     const { sql } = await differential(
       { ...base, root: { collection: "public", wishlist: "private", share: false }, publicAccessDisabled: true },
-      () => ({ p_target_parent_box_id: null, p_cap: 100, p_nodes: [node(TEMP.a, null, "Pasted root", 0)], p_items: [], p_wishlist_items: [] })
+      () => ({
+        p_target_parent_box_id: null,
+        p_cap: 100,
+        p_nodes: [node(TEMP.a, null, "Pasted root", 0)],
+        p_items: [],
+        p_wishlist_items: [],
+      })
     )
     expect(sql.error).toMatchObject({ message: "publication unavailable", code: "42501" })
   })
@@ -352,48 +385,133 @@ describe("paste_box_trees_atomic: graph handler vs SQL function", () => {
     ["null nodes", () => ({ p_nodes: null, p_items: null, p_wishlist_items: null })],
     ["nodes that are not an array", () => ({ p_nodes: { temp_id: TEMP.a }, p_items: [], p_wishlist_items: [] })],
     ["a blank box name", () => ({ p_nodes: [node(TEMP.a, null, "   ", 0)], p_items: [], p_wishlist_items: [] })],
-    ["an unknown parent temp id", () => ({ p_nodes: [node(TEMP.a, TEMP.c, "Pasted root", 0)], p_items: [], p_wishlist_items: [] })],
-    ["a malformed temp id", () => ({ p_nodes: [node("temp-1", null, "Pasted root", 0)], p_items: [], p_wishlist_items: [] })],
+    [
+      "an unknown parent temp id",
+      () => ({ p_nodes: [node(TEMP.a, TEMP.c, "Pasted root", 0)], p_items: [], p_wishlist_items: [] }),
+    ],
+    [
+      "a malformed temp id",
+      () => ({ p_nodes: [node("temp-1", null, "Pasted root", 0)], p_items: [], p_wishlist_items: [] }),
+    ],
     ["a missing temp id", () => ({ p_nodes: [{ name: "Pasted root" }], p_items: [], p_wishlist_items: [] })],
-    ["a duplicate temp id", () => ({ p_nodes: [node(TEMP.a, null, "Pasted root", 0), node(TEMP.a, null, "Again", 1)], p_items: [], p_wishlist_items: [] })],
-    ["a fractional position", () => ({ p_nodes: [node(TEMP.a, null, "Pasted root", 1.5)], p_items: [], p_wishlist_items: [] })],
+    [
+      "a duplicate temp id",
+      () => ({
+        p_nodes: [node(TEMP.a, null, "Pasted root", 0), node(TEMP.a, null, "Again", 1)],
+        p_items: [],
+        p_wishlist_items: [],
+      }),
+    ],
+    [
+      "a fractional position",
+      () => ({ p_nodes: [node(TEMP.a, null, "Pasted root", 1.5)], p_items: [], p_wishlist_items: [] }),
+    ],
     [
       "a parent cycle",
       () => ({
-        p_nodes: [node(TEMP.a, null, "Pasted root", 0), node(TEMP.b, TEMP.c, "Loop one", 0), node(TEMP.c, TEMP.b, "Loop two", 0)],
+        p_nodes: [
+          node(TEMP.a, null, "Pasted root", 0),
+          node(TEMP.b, TEMP.c, "Loop one", 0),
+          node(TEMP.c, TEMP.b, "Loop two", 0),
+        ],
         p_items: [],
         p_wishlist_items: [],
       }),
     ],
     ["a blank item name", () => ({ p_nodes: tree, p_items: [collectionItem(TEMP.b, " ", 0)], p_wishlist_items: [] })],
-    ["a blank wishlist item name", () => ({ p_nodes: tree, p_items: [], p_wishlist_items: [wishlistItem(TEMP.b, "", 0)] })],
-    ["an item in an unknown box", () => ({ p_nodes: tree, p_items: [collectionItem(TEMP.e, "Lost card", 0)], p_wishlist_items: [] })],
+    [
+      "a blank wishlist item name",
+      () => ({ p_nodes: tree, p_items: [], p_wishlist_items: [wishlistItem(TEMP.b, "", 0)] }),
+    ],
+    [
+      "an item in an unknown box",
+      () => ({ p_nodes: tree, p_items: [collectionItem(TEMP.e, "Lost card", 0)], p_wishlist_items: [] }),
+    ],
     ["an item without a box", () => ({ p_nodes: tree, p_items: [{ name: "Boxless card" }], p_wishlist_items: [] })],
-    ["a malformed price", () => ({ p_nodes: tree, p_items: [collectionItem(TEMP.b, "Priced", 0, { acquisition_price: "cheap" })], p_wishlist_items: [] })],
-    ["a malformed date", () => ({ p_nodes: tree, p_items: [collectionItem(TEMP.b, "Dated", 0, { acquisition_date: "the 32nd" })], p_wishlist_items: [] })],
-    ["a date with trailing text", () => ({ p_nodes: tree, p_items: [collectionItem(TEMP.b, "Dated", 0, { acquisition_date: "2025-04-12 garbage" })], p_wishlist_items: [] })],
-    ["an impossible date", () => ({ p_nodes: tree, p_items: [collectionItem(TEMP.b, "Dated", 0, { acquisition_date: "2025-02-30" })], p_wishlist_items: [] })],
+    [
+      "a malformed price",
+      () => ({
+        p_nodes: tree,
+        p_items: [collectionItem(TEMP.b, "Priced", 0, { acquisition_price: "cheap" })],
+        p_wishlist_items: [],
+      }),
+    ],
+    [
+      "a malformed date",
+      () => ({
+        p_nodes: tree,
+        p_items: [collectionItem(TEMP.b, "Dated", 0, { acquisition_date: "the 32nd" })],
+        p_wishlist_items: [],
+      }),
+    ],
+    [
+      "a date with trailing text",
+      () => ({
+        p_nodes: tree,
+        p_items: [collectionItem(TEMP.b, "Dated", 0, { acquisition_date: "2025-04-12 garbage" })],
+        p_wishlist_items: [],
+      }),
+    ],
+    [
+      "an impossible date",
+      () => ({
+        p_nodes: tree,
+        p_items: [collectionItem(TEMP.b, "Dated", 0, { acquisition_date: "2025-02-30" })],
+        p_wishlist_items: [],
+      }),
+    ],
     [
       "an impossible value point time",
-      () => ({ p_nodes: tree, p_items: [collectionItem(TEMP.b, "Valued", 0, { value_history: [{ value: 1, recorded_at: "2024-02-31T12:00:00Z" }] })], p_wishlist_items: [] }),
+      () => ({
+        p_nodes: tree,
+        p_items: [
+          collectionItem(TEMP.b, "Valued", 0, { value_history: [{ value: 1, recorded_at: "2024-02-31T12:00:00Z" }] }),
+        ],
+        p_wishlist_items: [],
+      }),
     ],
     [
       "a value point hour out of range",
-      () => ({ p_nodes: tree, p_items: [collectionItem(TEMP.b, "Valued", 0, { value_history: [{ value: 1, recorded_at: "2024-01-01T25:00:00Z" }] })], p_wishlist_items: [] }),
+      () => ({
+        p_nodes: tree,
+        p_items: [
+          collectionItem(TEMP.b, "Valued", 0, { value_history: [{ value: 1, recorded_at: "2024-01-01T25:00:00Z" }] }),
+        ],
+        p_wishlist_items: [],
+      }),
     ],
-    ["a malformed tag id", () => ({ p_nodes: tree, p_items: [collectionItem(TEMP.b, "Tagged", 0, { tag_ids: ["rare"] })], p_wishlist_items: [] })],
+    [
+      "a malformed tag id",
+      () => ({
+        p_nodes: tree,
+        p_items: [collectionItem(TEMP.b, "Tagged", 0, { tag_ids: ["rare"] })],
+        p_wishlist_items: [],
+      }),
+    ],
     [
       "a photo without a url",
-      () => ({ p_nodes: tree, p_items: [], p_wishlist_items: [wishlistItem(TEMP.b, "Photo wish", 0, { photos: [{ is_thumbnail: true }] })] }),
+      () => ({
+        p_nodes: tree,
+        p_items: [],
+        p_wishlist_items: [wishlistItem(TEMP.b, "Photo wish", 0, { photos: [{ is_thumbnail: true }] })],
+      }),
     ],
     [
       "a value point without a value",
-      () => ({ p_nodes: tree, p_items: [collectionItem(TEMP.b, "Valued", 0, { value_history: [{ recorded_at: "2026-01-01T00:00:00Z" }] })], p_wishlist_items: [] }),
+      () => ({
+        p_nodes: tree,
+        p_items: [collectionItem(TEMP.b, "Valued", 0, { value_history: [{ recorded_at: "2026-01-01T00:00:00Z" }] })],
+        p_wishlist_items: [],
+      }),
     ],
   ]
   for (const [label, build] of badPayloads) {
     it(`fails the same way for ${label}`, async () => {
-      const { sql } = await differential(base, (own, other) => ({ p_target_parent_box_id: null, p_cap: 100, ...build(own, other) }))
+      const { sql } = await differential(base, (own, other) => ({
+        p_target_parent_box_id: null,
+        p_cap: 100,
+        ...build(own, other),
+      }))
       expect(sql.error).not.toBeNull()
     })
   }

@@ -37,8 +37,7 @@ export function FolderPrefetchProvider({
 
 /** What started a possible intent: the pointer entering, or focus arriving. */
 export type IntentTrigger =
-  | { kind: "pointer"; pointerType: string; buttons: number }
-  | { kind: "focus"; focusVisible: boolean }
+  { kind: "pointer"; pointerType: string; buttons: number } | { kind: "focus"; focusVisible: boolean }
 
 export interface IntentState {
   /** The folder the target opens (`null` for the top level). */
@@ -111,7 +110,7 @@ export interface FolderIntentHandlers<T extends Element> {
  */
 export function useFolderIntent<T extends Element = HTMLElement>(
   boxId: string | null,
-  options: { dragActive?: boolean } = {},
+  options: { dragActive?: boolean } = {}
 ): FolderIntentHandlers<T> {
   const context = React.useContext(FolderPrefetchContext)
   const dragActive = Boolean(options.dragActive)

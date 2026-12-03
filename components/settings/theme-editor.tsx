@@ -5,13 +5,7 @@ import type { CSSProperties } from "react"
 import { useRouter } from "next/navigation"
 import { ColorPicker } from "@/components/ui/color-picker"
 import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -201,9 +195,7 @@ export function ThemeEditor({
 
   const GROUP_PREVIEWS: (React.ReactNode | null)[] = [
     <div key="page" className="flex flex-wrap items-center gap-3">
-      <div className="rounded-lg sk-outline p-4 bg-background text-foreground text-fluid-sm">
-        Page
-      </div>
+      <div className="rounded-lg sk-outline p-4 bg-background text-foreground text-fluid-sm">Page</div>
       <Card className="min-w-[200px]">
         <CardHeader className="p-4">
           <CardTitle className="text-fluid-sm">Card title</CardTitle>
@@ -221,9 +213,7 @@ export function ThemeEditor({
       <Button type="button" variant="outline" onClick={(e) => e.preventDefault()}>
         Cancel
       </Button>
-      <div className="rounded-md px-4 py-2 bg-muted text-muted-foreground text-fluid-sm">
-        Muted text
-      </div>
+      <div className="rounded-md px-4 py-2 bg-muted text-muted-foreground text-fluid-sm">Muted text</div>
       <Button type="button" variant="ghost" onClick={(e) => e.preventDefault()}>
         Hover
       </Button>
@@ -306,8 +296,8 @@ export function ThemeEditor({
         <div>
           <h3 className="text-fluid-lg font-semibold">Typography</h3>
           <p className="text-fluid-sm text-muted-foreground mt-0.5">
-            Heading font is used for titles (page headings, card titles, dialogs). Body font is used
-            for everything else. Both are exported with theme files.
+            Heading font is used for titles (page headings, card titles, dialogs). Body font is used for everything
+            else. Both are exported with theme files.
           </p>
         </div>
         <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
@@ -320,7 +310,11 @@ export function ThemeEditor({
                 setSelectedPreset("custom")
               }}
             >
-              <SelectTrigger id="theme-heading-font" className="w-[220px]" style={{ fontFamily: FONT_FAMILY_CSS[headerFontFamily] }}>
+              <SelectTrigger
+                id="theme-heading-font"
+                className="w-[220px]"
+                style={{ fontFamily: FONT_FAMILY_CSS[headerFontFamily] }}
+              >
                 <SelectValue placeholder="Inter" />
               </SelectTrigger>
               <SelectContent>
@@ -341,7 +335,11 @@ export function ThemeEditor({
                 setSelectedPreset("custom")
               }}
             >
-              <SelectTrigger id="theme-body-font" className="w-[220px]" style={{ fontFamily: FONT_FAMILY_CSS[bodyFontFamily] }}>
+              <SelectTrigger
+                id="theme-body-font"
+                className="w-[220px]"
+                style={{ fontFamily: FONT_FAMILY_CSS[bodyFontFamily] }}
+              >
                 <SelectValue placeholder="Inter" />
               </SelectTrigger>
               <SelectContent>
@@ -393,17 +391,13 @@ export function ThemeEditor({
         <div>
           <h3 className="text-fluid-lg font-semibold">Outline</h3>
           <p className="text-fluid-sm text-muted-foreground mt-0.5">
-            Soft keeps thin borders and blurred shadows. Hard gives cards, buttons, inputs, dialogs,
-            and menus a 2px border in the foreground color, with a solid offset shadow on raised
-            surfaces. Exported with theme files.
+            Soft keeps thin borders and blurred shadows. Hard gives cards, buttons, inputs, dialogs, and menus a 2px
+            border in the foreground color, with a solid offset shadow on raised surfaces. Exported with theme files.
           </p>
         </div>
         <div className="space-y-4">
           <PreviewBox className="w-full min-w-0">
-            <div
-              className="flex flex-wrap items-center gap-4"
-              style={getThemeOutlineCssVars(outline) as CSSProperties}
-            >
+            <div className="flex flex-wrap items-center gap-4" style={getThemeOutlineCssVars(outline) as CSSProperties}>
               <Card className="min-w-[160px]">
                 <CardHeader className="p-4">
                   <CardTitle className="text-fluid-sm">Card title</CardTitle>
@@ -415,11 +409,7 @@ export function ThemeEditor({
               <Button type="button" variant="outline" onClick={(e) => e.preventDefault()}>
                 Cancel
               </Button>
-              <Input
-                className="h-10 w-[160px]"
-                placeholder="Input text"
-                aria-label="Outline preview input"
-              />
+              <Input className="h-10 w-[160px]" placeholder="Input text" aria-label="Outline preview input" />
             </div>
           </PreviewBox>
           <Select value={outline} onValueChange={handleOutlineChange}>
@@ -435,14 +425,14 @@ export function ThemeEditor({
             </SelectContent>
           </Select>
         </div>
-        <div 
+        <div
           className="rounded-md"
           style={
-                applyColorScheme(getDefaultColorScheme(), {
-                  headerFontFamily: FONT_FAMILY_CSS[DEFAULT_HEADER_FONT_FAMILY],
-                  bodyFontFamily: FONT_FAMILY_CSS[DEFAULT_BODY_FONT_FAMILY],
-                }) as CSSProperties
-              }
+            applyColorScheme(getDefaultColorScheme(), {
+              headerFontFamily: FONT_FAMILY_CSS[DEFAULT_HEADER_FONT_FAMILY],
+              bodyFontFamily: FONT_FAMILY_CSS[DEFAULT_BODY_FONT_FAMILY],
+            }) as CSSProperties
+          }
         >
           <Button onClick={handleResetTheme} variant="outline">
             Reset to Light Mode
@@ -451,9 +441,7 @@ export function ThemeEditor({
       </div>
 
       <div className="flex justify-end gap-2 sk-rule-t pt-4">
-        {savedTheme && (
-          <span className="text-fluid-sm text-muted-foreground self-center">Theme saved!</span>
-        )}
+        {savedTheme && <span className="text-fluid-sm text-muted-foreground self-center">Theme saved!</span>}
         <Button type="button" onClick={handleSaveTheme} disabled={savingTheme}>
           {savingTheme ? "Saving..." : "Save theme"}
         </Button>

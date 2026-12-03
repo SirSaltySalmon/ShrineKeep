@@ -15,13 +15,7 @@ export interface DateRangeFilterProps {
 }
 
 /** Two date inputs (From / To) for graph date range; apply with "Update range". */
-export function DateRangeFilter({
-  fromDate,
-  toDate,
-  onApplyRange,
-  onReset,
-  className,
-}: DateRangeFilterProps) {
+export function DateRangeFilter({ fromDate, toDate, onApplyRange, onReset, className }: DateRangeFilterProps) {
   const [draftFrom, setDraftFrom] = useState(fromDate)
   const [draftTo, setDraftTo] = useState(toDate)
   const [syncedRange, setSyncedRange] = useState({ fromDate, toDate })

@@ -103,17 +103,26 @@ const COUNTS: CountSpec[] = [
   {
     name: "boxes / Box",
     sql: (s) => `SELECT count(*) FROM public.boxes b ${s ? "WHERE b.user_id = ANY($1::uuid[])" : ""}`,
-    cypher: (s) => (s ? "MATCH (u:User)-[:OWNS]->(b:Box) WHERE u.id IN $ids RETURN count(b) AS n" : "MATCH (b:Box) RETURN count(b) AS n"),
+    cypher: (s) =>
+      s
+        ? "MATCH (u:User)-[:OWNS]->(b:Box) WHERE u.id IN $ids RETURN count(b) AS n"
+        : "MATCH (b:Box) RETURN count(b) AS n",
   },
   {
     name: "items / Item",
     sql: (s) => `SELECT count(*) FROM public.items i ${s ? "WHERE i.user_id = ANY($1::uuid[])" : ""}`,
-    cypher: (s) => (s ? "MATCH (u:User)-[:OWNS]->(i:Item) WHERE u.id IN $ids RETURN count(i) AS n" : "MATCH (i:Item) RETURN count(i) AS n"),
+    cypher: (s) =>
+      s
+        ? "MATCH (u:User)-[:OWNS]->(i:Item) WHERE u.id IN $ids RETURN count(i) AS n"
+        : "MATCH (i:Item) RETURN count(i) AS n",
   },
   {
     name: "tags / Tag",
     sql: (s) => `SELECT count(*) FROM public.tags t ${s ? "WHERE t.user_id = ANY($1::uuid[])" : ""}`,
-    cypher: (s) => (s ? "MATCH (u:User)-[:OWNS]->(t:Tag) WHERE u.id IN $ids RETURN count(t) AS n" : "MATCH (t:Tag) RETURN count(t) AS n"),
+    cypher: (s) =>
+      s
+        ? "MATCH (u:User)-[:OWNS]->(t:Tag) WHERE u.id IN $ids RETURN count(t) AS n"
+        : "MATCH (t:Tag) RETURN count(t) AS n",
   },
   {
     name: "item_tags / TAGGED",
@@ -126,7 +135,8 @@ const COUNTS: CountSpec[] = [
   },
   {
     name: "photos / Photo",
-    sql: (s) => `SELECT count(*) FROM public.photos p JOIN public.items i ON i.id = p.item_id ${s ? "WHERE i.user_id = ANY($1::uuid[])" : ""}`,
+    sql: (s) =>
+      `SELECT count(*) FROM public.photos p JOIN public.items i ON i.id = p.item_id ${s ? "WHERE i.user_id = ANY($1::uuid[])" : ""}`,
     cypher: (s) =>
       s
         ? "MATCH (u:User)-[:OWNS]->(:Item)-[:HAS_PHOTO]->(p:Photo) WHERE u.id IN $ids RETURN count(p) AS n"
@@ -152,13 +162,15 @@ const COUNTS: CountSpec[] = [
     name: "social_friendships pending / REQUESTED",
     sql: (s) =>
       `SELECT count(*) FROM public.social_friendships f WHERE f.status = 'pending' ${s ? "AND (f.user_low = ANY($1::uuid[]) OR f.user_high = ANY($1::uuid[]))" : ""}`,
-    cypher: (s) => `MATCH (a:User)-[r:REQUESTED]->(b:User) ${s ? "WHERE a.id IN $ids OR b.id IN $ids" : ""} RETURN count(r) AS n`,
+    cypher: (s) =>
+      `MATCH (a:User)-[r:REQUESTED]->(b:User) ${s ? "WHERE a.id IN $ids OR b.id IN $ids" : ""} RETURN count(r) AS n`,
   },
   {
     name: "user_blocks / BLOCKS",
     sql: (s) =>
       `SELECT count(*) FROM public.user_blocks k ${s ? "WHERE k.blocker_id = ANY($1::uuid[]) OR k.blocked_id = ANY($1::uuid[])" : ""}`,
-    cypher: (s) => `MATCH (a:User)-[r:BLOCKS]->(b:User) ${s ? "WHERE a.id IN $ids OR b.id IN $ids" : ""} RETURN count(r) AS n`,
+    cypher: (s) =>
+      `MATCH (a:User)-[r:BLOCKS]->(b:User) ${s ? "WHERE a.id IN $ids OR b.id IN $ids" : ""} RETURN count(r) AS n`,
   },
   {
     name: "social_notifications / Notification",
@@ -247,7 +259,10 @@ export async function verifyGraphAgainstPostgres(options: VerifyOptions): Promis
 
   const counts: CountRow[] = []
   for (const spec of COUNTS) {
-    const [sqlResult, graphRows] = await Promise.all([db.query(spec.sql(scoped), sqlParams), read(spec.cypher(scoped), cypherParams)])
+    const [sqlResult, graphRows] = await Promise.all([
+      db.query(spec.sql(scoped), sqlParams),
+      read(spec.cypher(scoped), cypherParams),
+    ])
     counts.push({ name: spec.name, postgres: num(sqlResult.rows[0].count), graph: num(graphRows[0]?.n) })
   }
 
@@ -311,7 +326,9 @@ export function formatVerifyReport(report: VerifyReport, options: { showUserIds?
       .sort()
       .forEach((section) => lines.push(`  ${section}: ${bySection[section]} user(s)`))
     if (options.showUserIds) {
-      report.userMismatches.slice(0, 50).forEach((mismatch) => lines.push(`  ${mismatch.userId}: ${mismatch.sections.join(", ")}`))
+      report.userMismatches
+        .slice(0, 50)
+        .forEach((mismatch) => lines.push(`  ${mismatch.userId}: ${mismatch.sections.join(", ")}`))
     }
   }
   lines.push(`graph users with no Postgres row: ${report.graphUsersNotInPostgres}`)
@@ -320,7 +337,9 @@ export function formatVerifyReport(report: VerifyReport, options: { showUserIds?
   )
   lines.push(
     `info: stored objects with no media_assets row: ${
-      report.info.storageObjectsWithoutRegistryRow === null ? "n/a (no storage.objects)" : report.info.storageObjectsWithoutRegistryRow
+      report.info.storageObjectsWithoutRegistryRow === null
+        ? "n/a (no storage.objects)"
+        : report.info.storageObjectsWithoutRegistryRow
     }`
   )
   lines.push(report.ok ? "VERIFY OK" : "VERIFY FAILED")

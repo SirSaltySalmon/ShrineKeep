@@ -24,7 +24,7 @@ export class BoxMutationError extends Error {
 
 function record(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === "object" && !Array.isArray(value)
-    ? value as Record<string, unknown>
+    ? (value as Record<string, unknown>)
     : null
 }
 
@@ -33,11 +33,13 @@ function photoRows(value: unknown): PhotoStorageRow[] {
   return value.flatMap((row) => {
     const photo = record(row)
     if (!photo || typeof photo.id !== "string") return []
-    return [{
-      id: photo.id,
-      storage_path: typeof photo.storage_path === "string" ? photo.storage_path : null,
-      asset_id: typeof photo.asset_id === "string" ? photo.asset_id : null,
-    }]
+    return [
+      {
+        id: photo.id,
+        storage_path: typeof photo.storage_path === "string" ? photo.storage_path : null,
+        asset_id: typeof photo.asset_id === "string" ? photo.asset_id : null,
+      },
+    ]
   })
 }
 

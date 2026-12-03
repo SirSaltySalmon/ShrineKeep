@@ -3,12 +3,7 @@ import { POST } from "./route"
 import { ItemCapExceededError } from "@/lib/api/item-cap-error"
 import { buildApprovedCreatedItems, switchCreateItemKind } from "@/lib/webmcp/review"
 
-const {
-  mockCreateSupabaseServerClient,
-  mockCreateBoxes,
-  mockCreateItems,
-  mockGetOwnedBoxIdSet,
-} = vi.hoisted(() => ({
+const { mockCreateSupabaseServerClient, mockCreateBoxes, mockCreateItems, mockGetOwnedBoxIdSet } = vi.hoisted(() => ({
   mockCreateSupabaseServerClient: vi.fn(),
   mockCreateBoxes: vi.fn(),
   mockCreateItems: vi.fn(),
@@ -77,24 +72,41 @@ describe("POST /api/items/suggestions/create", () => {
     mockCreateBoxes.mockResolvedValue(["box-new"])
     const evidence = "Blue edition; retail USD 25; checked 2026-09-02. https://shop.example.com/blue"
     const drafts = (["collection", "wishlist"] as const).map((itemKind) => ({
-      key: itemKind, name: itemKind, itemKind, description: evidence,
-      currentValue: 20, acquisitionPrice: null, expectedPrice: 25, retailEstimate: 25,
-      rationale: "Retail reference", sources: [{ url: "https://shop.example.com/blue" }], existingMatch: null,
+      key: itemKind,
+      name: itemKind,
+      itemKind,
+      description: evidence,
+      currentValue: 20,
+      acquisitionPrice: null,
+      expectedPrice: 25,
+      retailEstimate: 25,
+      rationale: "Retail reference",
+      sources: [{ url: "https://shop.example.com/blue" }],
+      existingMatch: null,
     }))
     drafts[0].description += " User-reviewed note."
     const reviewed = drafts.map((draft) => switchCreateItemKind({ ...draft, itemKind: "wishlist" }, draft.itemKind))
     const items = buildApprovedCreatedItems(reviewed, new Set(["collection", "wishlist"]), true)
-    const response = await POST(makeRequest({
-      mode: "apply", createNewBox, parentBoxId: "box-1", targetBoxId: "box-1",
-      newBoxName: "Collection", attach_price_evidence: true, items,
-    }) as any)
+    const response = await POST(
+      makeRequest({
+        mode: "apply",
+        createNewBox,
+        parentBoxId: "box-1",
+        targetBoxId: "box-1",
+        newBoxName: "Collection",
+        attach_price_evidence: true,
+        items,
+      }) as any
+    )
     expect(response.status).toBe(200)
     const saved = mockCreateItems.mock.calls[0][0].items
     expect(saved[0].itemData).toMatchObject({ acquisition_price: 25, expected_price: null })
     expect(saved[1].itemData).toMatchObject({ acquisition_price: null, expected_price: 25 })
     expect(saved.every((entry: { itemData: object }) => !("retailEstimate" in entry.itemData))).toBe(true)
-    expect(saved.map((entry: { itemData: { description: string } }) => entry.itemData.description))
-      .toEqual([`${evidence} User-reviewed note.`, evidence])
+    expect(saved.map((entry: { itemData: { description: string } }) => entry.itemData.description)).toEqual([
+      `${evidence} User-reviewed note.`,
+      evidence,
+    ])
     expect(saved[0].itemData.box_id).toBe(createNewBox ? "box-new" : "box-1")
     expect(saved[1].itemData.wishlist_target_box_id).toBe(createNewBox ? "box-new" : "box-1")
   })
@@ -106,9 +118,13 @@ describe("POST /api/items/suggestions/create", () => {
     { flag: true, description: "x".repeat(10_001) },
   ])("rejects invalid description approval or length before writing", async ({ flag, description }) => {
     mockCreateSupabaseServerClient.mockResolvedValue(authenticatedSupabase())
-    const response = await POST(makeRequest({ mode: "apply", attach_price_evidence: flag,
-      items: [{ name: "Item", item_kind: "wishlist", description }],
-    }) as any)
+    const response = await POST(
+      makeRequest({
+        mode: "apply",
+        attach_price_evidence: flag,
+        items: [{ name: "Item", item_kind: "wishlist", description }],
+      }) as any
+    )
     expect(response.status).toBe(400)
     expect(mockCreateItems).not.toHaveBeenCalled()
     expect(mockCreateBoxes).not.toHaveBeenCalled()

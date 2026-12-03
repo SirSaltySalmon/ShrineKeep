@@ -10,10 +10,7 @@ import { SiteLogo } from "@/components/site-logo"
 
 export default function VerifyEmailContent() {
   const searchParams = useSearchParams()
-  const emailFromUrl = useMemo(
-    () => (typeof window !== "undefined" ? searchParams.get("email") : null),
-    [searchParams]
-  )
+  const emailFromUrl = useMemo(() => (typeof window !== "undefined" ? searchParams.get("email") : null), [searchParams])
   const [resendLoading, setResendLoading] = useState(false)
   const [resendResult, setResendResult] = useState<AuthEmailResponse | null>(null)
 
@@ -55,24 +52,14 @@ export default function VerifyEmailContent() {
             <Link href="/auth/login">Sign In</Link>
           </Button>
           <div className="space-y-2">
-            <p className="text-fluid-sm text-muted-foreground min-w-0">
-              Didn&apos;t receive the email?
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={handleResend}
-              disabled={resendLoading}
-            >
+            <p className="text-fluid-sm text-muted-foreground min-w-0">Didn&apos;t receive the email?</p>
+            <Button type="button" variant="outline" className="w-full" onClick={handleResend} disabled={resendLoading}>
               {resendLoading ? "Sending…" : "Resend verification email"}
             </Button>
             {resendResult && !resendResult.ok && (
               <p
                 className={`text-fluid-sm min-w-0 break-words ${
-                  resendResult.code === "rate_limited"
-                    ? "text-amber-600 dark:text-amber-400"
-                    : "text-destructive"
+                  resendResult.code === "rate_limited" ? "text-amber-600 dark:text-amber-400" : "text-destructive"
                 }`}
               >
                 {resendResult.message}

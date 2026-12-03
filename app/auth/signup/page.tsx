@@ -78,10 +78,9 @@ export default function SignupPage() {
     })
 
     if (error) {
-      const msg =
-        error.message?.toLowerCase().includes("provider is not enabled")
-          ? "Google sign-in is not enabled for this app. Enable it in Supabase: Authentication → Providers → Google. See SETUP.md for steps."
-          : error.message
+      const msg = error.message?.toLowerCase().includes("provider is not enabled")
+        ? "Google sign-in is not enabled for this app. Enable it in Supabase: Authentication → Providers → Google. See SETUP.md for steps."
+        : error.message
       setError(msg)
       setLoading(false)
     }
@@ -98,16 +97,12 @@ export default function SignupPage() {
             textClassName="text-fluid-xl font-semibold"
           />
           <CardTitle className="text-fluid-2xl font-bold text-center min-w-0">Create an Account</CardTitle>
-          <CardDescription className="text-center min-w-0">
-            Sign up to start tracking your collections
-          </CardDescription>
+          <CardDescription className="text-center min-w-0">Sign up to start tracking your collections</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4 min-w-0 overflow-hidden">
           <form onSubmit={handleSignup} className="space-y-4 layout-shrink-visible">
             <div className="space-y-2 min-w-0">
-              <Label htmlFor="name">
-                Name
-              </Label>
+              <Label htmlFor="name">Name</Label>
               <Input
                 id="name"
                 type="text"
@@ -118,9 +113,7 @@ export default function SignupPage() {
               />
             </div>
             <div className="space-y-2 min-w-0">
-              <Label htmlFor="email">
-                Email
-              </Label>
+              <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
                 type="email"
@@ -131,9 +124,7 @@ export default function SignupPage() {
               />
             </div>
             <div className="space-y-2 min-w-0">
-              <Label htmlFor="password">
-                Password
-              </Label>
+              <Label htmlFor="password">Password</Label>
               <Input
                 id="password"
                 type="password"
@@ -147,11 +138,7 @@ export default function SignupPage() {
             <div className="space-y-2 min-w-0">
               <TurnstileWidget onSuccess={setCaptchaToken} />
             </div>
-            {error && (
-              <div className="form-error-message">
-                {error}
-              </div>
-            )}
+            {error && <div className="form-error-message">{error}</div>}
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? "Creating account..." : "Sign Up"}
             </Button>
@@ -175,13 +162,7 @@ export default function SignupPage() {
               <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
             </div>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full"
-            onClick={handleGoogleSignup}
-            disabled={loading}
-          >
+          <Button type="button" variant="outline" className="w-full" onClick={handleGoogleSignup} disabled={loading}>
             <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
               <path
                 d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"

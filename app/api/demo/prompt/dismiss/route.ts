@@ -12,8 +12,7 @@ export async function POST() {
     await setDashboardDemoPromptDismissed(supabase, user.id)
     return NextResponse.json({ success: true })
   } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : "Failed to update settings"
+    const message = error instanceof Error ? error.message : "Failed to update settings"
     console.error("demo prompt dismiss:", error)
     return NextResponse.json({ error: message }, { status: 500 })
   }

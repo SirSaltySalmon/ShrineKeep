@@ -33,21 +33,12 @@ export async function getSupabasePickerLevel(
   userId: string,
   boxId: string | null
 ): Promise<BoxPickerLevel> {
-  let query = supabase
-    .from("boxes")
-    .select("*")
-    .eq("user_id", userId)
-    .order("position", { ascending: true })
+  let query = supabase.from("boxes").select("*").eq("user_id", userId).order("position", { ascending: true })
 
   let currentBox: Box | null = null
   if (boxId) {
     query = query.eq("parent_box_id", boxId)
-    const { data: current } = await supabase
-      .from("boxes")
-      .select("*")
-      .eq("id", boxId)
-      .eq("user_id", userId)
-      .single()
+    const { data: current } = await supabase.from("boxes").select("*").eq("id", boxId).eq("user_id", userId).single()
     currentBox = (current as Box | null) ?? null
   } else {
     query = query.is("parent_box_id", null)

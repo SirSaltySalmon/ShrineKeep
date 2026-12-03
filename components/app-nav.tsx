@@ -41,19 +41,31 @@ export default function AppNav({ name, sandbox = false }: AppNavProps) {
                 textClassName="text-fluid-sm"
                 markStrokeWidth={SITE_LOGO_STROKE_MATCH_LUCIDE}
               />
-              <Link href="/dashboard" className="text-fluid-sm hover:underline flex items-center space-x-1 whitespace-nowrap">
+              <Link
+                href="/dashboard"
+                className="text-fluid-sm hover:underline flex items-center space-x-1 whitespace-nowrap"
+              >
                 <Package className="h-4 w-4 shrink-0" />
                 <span>Dashboard</span>
               </Link>
-              <Link href="/wishlist" className="text-fluid-sm hover:underline flex items-center space-x-1 whitespace-nowrap">
+              <Link
+                href="/wishlist"
+                className="text-fluid-sm hover:underline flex items-center space-x-1 whitespace-nowrap"
+              >
                 <Heart className="h-4 w-4 shrink-0" />
                 <span>Wishlist</span>
               </Link>
-              <Link href="/social" className="text-fluid-sm hover:underline flex items-center space-x-1 whitespace-nowrap">
+              <Link
+                href="/social"
+                className="text-fluid-sm hover:underline flex items-center space-x-1 whitespace-nowrap"
+              >
                 <Users className="h-4 w-4 shrink-0" />
                 <span>Social</span>
               </Link>
-              <Link href="/settings" className="text-fluid-sm hover:underline flex items-center space-x-1 whitespace-nowrap">
+              <Link
+                href="/settings"
+                className="text-fluid-sm hover:underline flex items-center space-x-1 whitespace-nowrap"
+              >
                 <Settings className="h-4 w-4 shrink-0" />
                 <span>Settings</span>
               </Link>
@@ -68,7 +80,9 @@ export default function AppNav({ name, sandbox = false }: AppNavProps) {
                 </Link>
               ) : null}
               {name && (
-                <span className="text-fluid-sm text-muted-foreground whitespace-nowrap truncate max-w-[120px] sm:max-w-[200px]">{name}</span>
+                <span className="text-fluid-sm text-muted-foreground whitespace-nowrap truncate max-w-[120px] sm:max-w-[200px]">
+                  {name}
+                </span>
               )}
               <Button
                 variant="ghost"

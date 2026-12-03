@@ -20,8 +20,7 @@ export const creationDescriptionGuidance =
 export const creationApprovalGuidance =
   "Before staging a proposed list, offer A: Approve list only; B: Approve list and research prices for each item; C: Approve list, research prices, and attach evidence links to description. C is recommended for more reliable future valuations. A bare yes approves the list only unless prices were already requested. Set attach_price_evidence=true only for explicit C approval or an equivalent request. Omit unsupported details and never invent missing prices."
 
-const creationPricingGuidance =
-  `If prices are requested: ${priceApproachApprovalGuidance} Wishlist items may receive expected_price; owned items may receive acquisition_price and current_value. Research only the fields the user asked for—do not fill acquisition_price on a valuation-only request. acquisition_price is an editable estimate of original or historical cost, not necessarily what the user paid. Shipping is excluded; all price fields are USD. Include concise price-basis rationales and source URLs.`
+const creationPricingGuidance = `If prices are requested: ${priceApproachApprovalGuidance} Wishlist items may receive expected_price; owned items may receive acquisition_price and current_value. Research only the fields the user asked for—do not fill acquisition_price on a valuation-only request. acquisition_price is an editable estimate of original or historical cost, not necessarily what the user paid. Shipping is excluded; all price fields are USD. Include concise price-basis rationales and source URLs.`
 
 export const includeDescendantsFieldDescription = "Include possessed items in nested boxes."
 
@@ -47,8 +46,7 @@ export const expectedPriceFieldDescription =
 
 export const creationRationaleFieldDescription = "Concise evidence basis for supplied prices."
 
-export const replacementDescriptionFieldDescription =
-  "Replacement description. Use an empty string to clear it."
+export const replacementDescriptionFieldDescription = "Replacement description. Use an empty string to clear it."
 
 export const ownedEditRationaleFieldDescription = "Concise evidence basis for supplied prices."
 

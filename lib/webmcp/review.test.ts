@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest"
-import {
-  buildApprovedCreatedItems,
-  initialSelectedKeys,
-  persistAgentReviewDraft,
-  switchCreateItemKind,
-} from "./review"
+import { buildApprovedCreatedItems, initialSelectedKeys, persistAgentReviewDraft, switchCreateItemKind } from "./review"
 import type { AgentCreateItemSuggestion, AgentCreateItemsBatch } from "./types"
 
 function suggestion(
@@ -29,8 +24,10 @@ describe("buildApprovedCreatedItems", () => {
       suggestion({ key: "skip", name: "Skipped", itemKind: "wishlist", description: "Do not save" }),
     ]
     const selected = new Set(["evidence", "clear"])
-    expect(buildApprovedCreatedItems(drafts, selected, true).map((row) => row.description))
-      .toEqual(["Reviewed evidence", null])
+    expect(buildApprovedCreatedItems(drafts, selected, true).map((row) => row.description)).toEqual([
+      "Reviewed evidence",
+      null,
+    ])
     expect(buildApprovedCreatedItems(drafts, selected).every((row) => row.description === undefined)).toBe(true)
   })
   it("preserves reviewed prices and sends only fields valid for the selected status", () => {

@@ -73,7 +73,9 @@ describe("POST /api/judge/enter", () => {
     mockCreateSupabaseServerClient.mockResolvedValue({
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null } }) },
     })
-    mockMintSandboxSession.mockResolvedValue(new Response(JSON.stringify({ ok: true, resumed: false }), { status: 200 }))
+    mockMintSandboxSession.mockResolvedValue(
+      new Response(JSON.stringify({ ok: true, resumed: false }), { status: 200 })
+    )
     mockDeleteOneExpired.mockResolvedValue("old")
     const response = await post({ captchaToken: "tok" })
     expect(response.status).toBe(200)

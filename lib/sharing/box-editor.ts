@@ -7,9 +7,7 @@ import {
 } from "./contracts"
 import { isPublicBioValid, isPublicNicknameValid } from "./identity"
 
-export type DashboardOwnerSharing =
-  | { available: false }
-  | ({ available: true } & OwnerSharingSnapshot)
+export type DashboardOwnerSharing = { available: false } | ({ available: true } & OwnerSharingSnapshot)
 
 const TOKEN_SHAPE = /^[A-Za-z0-9_-]{8,128}$/
 
@@ -37,7 +35,11 @@ function asRevision(value: unknown): string | null {
 function sharingSettingsFromJson(value: unknown): SharingSettings | null {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null
   const body = value as Record<string, unknown>
-  if (!isAudience(body.collectionVisibility) || !isAudience(body.wishlistVisibility) || typeof body.shareFinancials !== "boolean") {
+  if (
+    !isAudience(body.collectionVisibility) ||
+    !isAudience(body.wishlistVisibility) ||
+    typeof body.shareFinancials !== "boolean"
+  ) {
     return null
   }
   return {
@@ -108,7 +110,7 @@ export function countChildBoxesByParent(rows: BoxTreeRow[]): Record<string, numb
 
 export function normalizeBox<T extends { id: string }>(
   row: T,
-  descendantCounts: Record<string, number> = {},
+  descendantCounts: Record<string, number> = {}
 ): T & { sharing: SharingSettings; descendant_count: number } {
   return {
     ...row,
@@ -179,7 +181,7 @@ export function overlayOwnerSharingSnapshot(
   snapshot: AvailableOwnerSharing,
   writeRevision: string | null | undefined,
   fetched: AvailableOwnerSharing | null,
-  patch?: Partial<Omit<AvailableOwnerSharing, "available" | "revision">>,
+  patch?: Partial<Omit<AvailableOwnerSharing, "available" | "revision">>
 ): AvailableOwnerSharing {
   const base = fetched ?? snapshot
   return {

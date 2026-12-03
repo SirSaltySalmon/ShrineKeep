@@ -25,7 +25,12 @@ function argument(name: string): string | undefined {
 async function main() {
   const pgUrl = argument("pg") ?? process.env.GRAPH_BACKFILL_PG_URL ?? LOCAL_STACK.pgUrl
   const users = argument("users")
-  const ownerIds = users ? users.split(",").map((id) => id.trim()).filter(Boolean) : undefined
+  const ownerIds = users
+    ? users
+        .split(",")
+        .map((id) => id.trim())
+        .filter(Boolean)
+    : undefined
   if (process.argv.includes("--users") && (!ownerIds || ownerIds.length === 0 || users?.startsWith("--"))) {
     throw new Error("--users needs a comma-separated list of user ids.")
   }

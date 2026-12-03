@@ -1,12 +1,6 @@
 import { ITEM_WITH_EMBEDS_PLAIN_RETURN, mapItem, mapItemWithEmbedsPlain } from "@/lib/graph/mappers"
 import { readRows, type GraphRow } from "@/lib/graph/tx"
-import type {
-  CollectionContextRow,
-  ContextTagLink,
-  WishlistContextRow,
-  WishlistData,
-  WishlistItemRow,
-} from "./types"
+import type { CollectionContextRow, ContextTagLink, WishlistContextRow, WishlistData, WishlistItemRow } from "./types"
 import { isUuid } from "./types"
 
 /*
@@ -116,7 +110,9 @@ function numberOrNull(value: unknown): number | null {
 }
 
 function tagLinks(value: unknown): ContextTagLink[] {
-  return ((value as { id: string; name: string }[] | null) ?? []).map((tag) => ({ tag: { id: tag.id, name: tag.name } }))
+  return ((value as { id: string; name: string }[] | null) ?? []).map((tag) => ({
+    tag: { id: tag.id, name: tag.name },
+  }))
 }
 
 /** `mapItem` prints `updated_at` with `pgTimestamp`, exactly as the apply routes read it back (`listGraphItemUpdatedAt`). */

@@ -97,7 +97,14 @@ const DEMO_THEMES: DemoTheme[] = DEMO_PRESETS.map((id) => {
   }
 })
 
-const HEADING_FONTS: FontFamilyId[] = ["Inter", "Playfair Display", "Bebas Neue", "JetBrains Mono", "Lora", "Comic Sans"]
+const HEADING_FONTS: FontFamilyId[] = [
+  "Inter",
+  "Playfair Display",
+  "Bebas Neue",
+  "JetBrains Mono",
+  "Lora",
+  "Comic Sans",
+]
 
 /* ------------------------------ demo data ------------------------------ */
 
@@ -145,20 +152,153 @@ interface DemoItem extends PlacedItem {
 
 // Array order is acquisition order; the graph accumulates along it.
 const INITIAL_ITEMS: DemoItem[] = [
-  { id: "trainer", name: "Trainer Type 1/144", boxId: "mecha", icon: Rocket, tint: "blue", tags: [TAGS.mecha, TAGS.hg], value: 28, price: 22, date: "Jan 14" },
-  { id: "midnight", name: "Midnight Arcade, 1st press", boxId: "vinyl", icon: Disc3, tint: "violet", tags: [TAGS.vinyl, TAGS.sealed], value: 140, price: 38, date: "Feb 3" },
-  { id: "comet", name: "Crimson Comet 1/100", boxId: "mecha", icon: Bot, tint: "red", tags: [TAGS.mecha, TAGS.mg], value: 95, price: 72, date: "Mar 2" },
-  { id: "alice", name: "Alice 65, lavender", boxId: "keebs", icon: Keyboard, tint: "orange", tags: [TAGS.keeb, TAGS.groupBuy], value: 310, price: 420, date: "Apr 1" },
-  { id: "white", name: "White Unit 1/144", boxId: "backlog", icon: Shield, tint: "indigo", tags: [TAGS.mecha, TAGS.rg], value: 48, price: 40, date: "May 20" },
-  { id: "bluehours", name: "Blue Hours, 180g", boxId: "vinyl", icon: Disc3, tint: "blue", tags: [TAGS.vinyl], value: 34, price: 29, date: "Jun 9" },
+  {
+    id: "trainer",
+    name: "Trainer Type 1/144",
+    boxId: "mecha",
+    icon: Rocket,
+    tint: "blue",
+    tags: [TAGS.mecha, TAGS.hg],
+    value: 28,
+    price: 22,
+    date: "Jan 14",
+  },
+  {
+    id: "midnight",
+    name: "Midnight Arcade, 1st press",
+    boxId: "vinyl",
+    icon: Disc3,
+    tint: "violet",
+    tags: [TAGS.vinyl, TAGS.sealed],
+    value: 140,
+    price: 38,
+    date: "Feb 3",
+  },
+  {
+    id: "comet",
+    name: "Crimson Comet 1/100",
+    boxId: "mecha",
+    icon: Bot,
+    tint: "red",
+    tags: [TAGS.mecha, TAGS.mg],
+    value: 95,
+    price: 72,
+    date: "Mar 2",
+  },
+  {
+    id: "alice",
+    name: "Alice 65, lavender",
+    boxId: "keebs",
+    icon: Keyboard,
+    tint: "orange",
+    tags: [TAGS.keeb, TAGS.groupBuy],
+    value: 310,
+    price: 420,
+    date: "Apr 1",
+  },
+  {
+    id: "white",
+    name: "White Unit 1/144",
+    boxId: "backlog",
+    icon: Shield,
+    tint: "indigo",
+    tags: [TAGS.mecha, TAGS.rg],
+    value: 48,
+    price: 40,
+    date: "May 20",
+  },
+  {
+    id: "bluehours",
+    name: "Blue Hours, 180g",
+    boxId: "vinyl",
+    icon: Disc3,
+    tint: "blue",
+    tags: [TAGS.vinyl],
+    value: 34,
+    price: 29,
+    date: "Jun 9",
+  },
   // Loose at the root: things that do not belong in any box yet.
-  { id: "camera", name: "Half-frame film camera", boxId: null, icon: Camera, tint: "green", tags: [TAGS.film], value: 180, price: 140, date: "Jul 12" },
-  { id: "pen", name: "Brass fountain pen", boxId: null, icon: PenTool, tint: "yellow", tags: [TAGS.stationery], value: 64, price: 58, date: "Aug 2" },
-  { id: "fieldwatch", name: "Field watch, 38mm", boxId: null, icon: Watch, tint: "indigo", tags: [TAGS.watch], value: 210, price: 195, date: "Sep 19" },
-  { id: "plush", name: "Moon rabbit plush", boxId: null, icon: Rabbit, tint: "orange", tags: [TAGS.plush], value: 35, price: 30, date: "Oct 5" },
-  { id: "night", name: "Night Type 1/60", boxId: "mecha", icon: Bot, tint: "indigo", tags: [TAGS.mecha], value: 275, price: 260, date: "Today", wishlist: true },
-  { id: "tapedeck", name: "Tape Deck Sessions LP", boxId: "vinyl", icon: Disc3, tint: "green", tags: [TAGS.vinyl], value: 52, price: 45, date: "Today", wishlist: true },
-  { id: "brass", name: "Brass plate TKL", boxId: "keebs", icon: Keyboard, tint: "yellow", tags: [TAGS.keeb], value: 395, price: 380, date: "Today", wishlist: true },
+  {
+    id: "camera",
+    name: "Half-frame film camera",
+    boxId: null,
+    icon: Camera,
+    tint: "green",
+    tags: [TAGS.film],
+    value: 180,
+    price: 140,
+    date: "Jul 12",
+  },
+  {
+    id: "pen",
+    name: "Brass fountain pen",
+    boxId: null,
+    icon: PenTool,
+    tint: "yellow",
+    tags: [TAGS.stationery],
+    value: 64,
+    price: 58,
+    date: "Aug 2",
+  },
+  {
+    id: "fieldwatch",
+    name: "Field watch, 38mm",
+    boxId: null,
+    icon: Watch,
+    tint: "indigo",
+    tags: [TAGS.watch],
+    value: 210,
+    price: 195,
+    date: "Sep 19",
+  },
+  {
+    id: "plush",
+    name: "Moon rabbit plush",
+    boxId: null,
+    icon: Rabbit,
+    tint: "orange",
+    tags: [TAGS.plush],
+    value: 35,
+    price: 30,
+    date: "Oct 5",
+  },
+  {
+    id: "night",
+    name: "Night Type 1/60",
+    boxId: "mecha",
+    icon: Bot,
+    tint: "indigo",
+    tags: [TAGS.mecha],
+    value: 275,
+    price: 260,
+    date: "Today",
+    wishlist: true,
+  },
+  {
+    id: "tapedeck",
+    name: "Tape Deck Sessions LP",
+    boxId: "vinyl",
+    icon: Disc3,
+    tint: "green",
+    tags: [TAGS.vinyl],
+    value: 52,
+    price: 45,
+    date: "Today",
+    wishlist: true,
+  },
+  {
+    id: "brass",
+    name: "Brass plate TKL",
+    boxId: "keebs",
+    icon: Keyboard,
+    tint: "yellow",
+    tags: [TAGS.keeb],
+    value: 395,
+    price: 380,
+    date: "Today",
+    wishlist: true,
+  },
 ]
 
 const tagStyle = (color: TagColor): React.CSSProperties => ({
@@ -169,7 +309,10 @@ const tagStyle = (color: TagColor): React.CSSProperties => ({
 /** The no-photo tile at the top of an item card, washed in the item's tint. */
 function ItemTile({ item }: { item: DemoItem }) {
   return (
-    <div className="flex h-16 items-center justify-center sm:h-20" style={{ background: `hsl(var(--tag-${item.tint}) / 0.16)` }}>
+    <div
+      className="flex h-16 items-center justify-center sm:h-20"
+      style={{ background: `hsl(var(--tag-${item.tint}) / 0.16)` }}
+    >
       <item.icon className="h-8 w-8" style={{ color: `hsl(var(--tag-${item.tint}))` }} aria-hidden />
     </div>
   )
@@ -218,7 +361,9 @@ function dragStyle(transform: Parameters<typeof CSS.Translate.toString>[0], isDr
     // The landing page must stay scrollable under a finger, so no `touch-action: none` here:
     // TouchSensor's long-press takes over the gesture once a drag actually starts.
     WebkitTouchCallout: "none",
-    ...(isDragging ? { opacity: 0.75, zIndex: 30, position: "relative", transition: "none", cursor: "grabbing" } : null),
+    ...(isDragging
+      ? { opacity: 0.75, zIndex: 30, position: "relative", transition: "none", cursor: "grabbing" }
+      : null),
   }
 }
 
@@ -254,7 +399,11 @@ function DemoItemCard({ item }: { item: DemoItem }) {
         <p className="truncate text-fluid-xs text-muted-foreground">{item.date}</p>
         <div className="flex flex-wrap gap-1 pt-1">
           {item.tags.map((t) => (
-            <span key={t.name} className="rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-4" style={tagStyle(t.color)}>
+            <span
+              key={t.name}
+              className="rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-4"
+              style={tagStyle(t.color)}
+            >
               {t.name}
             </span>
           ))}
@@ -277,7 +426,12 @@ function DemoBoxCard({
   dragActive: boolean
   onOpen: () => void
 }) {
-  const { listeners, setNodeRef: setDragRef, transform, isDragging } = useDraggable({
+  const {
+    listeners,
+    setNodeRef: setDragRef,
+    transform,
+    isDragging,
+  } = useDraggable({
     id: `box-drag-${box.id}`,
     data: { kind: "box", id: box.id } satisfies DragData,
   })
@@ -392,7 +546,10 @@ function MiniChart({ items }: { items: DemoItem[] }) {
   const H = 72
   let value = 0
   let spend = 0
-  const points = [{ value: 0, spend: 0 }, ...items.map((item) => ({ value: (value += item.value), spend: (spend += item.price) }))]
+  const points = [
+    { value: 0, spend: 0 },
+    ...items.map((item) => ({ value: (value += item.value), spend: (spend += item.price) })),
+  ]
   const max = Math.max(1, ...points.map((p) => Math.max(p.value, p.spend))) * 1.12
   const x = (i: number) => (points.length === 1 ? 0 : (i / (points.length - 1)) * W)
   const y = (v: number) => H - (v / max) * H
@@ -401,7 +558,16 @@ function MiniChart({ items }: { items: DemoItem[] }) {
   return (
     <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-20 w-full overflow-visible" aria-hidden>
       {[0.25, 0.5, 0.75].map((f) => (
-        <line key={f} x1={0} x2={W} y1={H * f} y2={H * f} stroke="hsl(var(--graph-grid-color))" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
+        <line
+          key={f}
+          x1={0}
+          x2={W}
+          y1={H * f}
+          y2={H * f}
+          stroke="hsl(var(--graph-grid-color))"
+          strokeDasharray="3 4"
+          vectorEffect="non-scaling-stroke"
+        />
       ))}
       <line x1={0} x2={W} y1={H} y2={H} stroke="hsl(var(--graph-axis-color))" vectorEffect="non-scaling-stroke" />
       {(["spend", "value"] as const).map((key) => (
@@ -593,13 +759,21 @@ export function MockDashboard() {
   return (
     // From lg up the demo is one screen tall (`MOCK_DESKTOP_HEIGHT`): the view and the theme
     // editor scroll inside it instead of the page growing.
-    <div className={`grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_17.5rem] lg:grid-rows-[minmax(0,1fr)] ${MOCK_DESKTOP_HEIGHT}`}>
+    <div
+      className={`grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_17.5rem] lg:grid-rows-[minmax(0,1fr)] ${MOCK_DESKTOP_HEIGHT}`}
+    >
       {/* Browser frame: landing tokens outside, shrine tokens inside. */}
-      <div className={`min-w-0 overflow-hidden rounded-lg border-2 border-foreground bg-background lg:flex lg:min-h-0 lg:flex-col ${HARD_SHADOW}`}>
+      <div
+        className={`min-w-0 overflow-hidden rounded-lg border-2 border-foreground bg-background lg:flex lg:min-h-0 lg:flex-col ${HARD_SHADOW}`}
+      >
         <div className="flex items-center gap-3 border-b-2 border-foreground bg-light-muted px-3 py-2">
           <div className="flex gap-1.5" aria-hidden>
             {(["red", "yellow", "green"] as const).map((c) => (
-              <span key={c} className="h-2.5 w-2.5 rounded-full border border-foreground" style={{ background: `hsl(var(--tag-${c}))` }} />
+              <span
+                key={c}
+                className="h-2.5 w-2.5 rounded-full border border-foreground"
+                style={{ background: `hsl(var(--tag-${c}))` }}
+              />
             ))}
           </div>
           <div
@@ -644,7 +818,10 @@ export function MockDashboard() {
                 onDragCancel={() => setActiveDrag(null)}
               >
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                  <nav aria-label="Demo breadcrumb" className="flex min-w-0 flex-wrap items-center gap-0.5 text-fluid-sm">
+                  <nav
+                    aria-label="Demo breadcrumb"
+                    className="flex min-w-0 flex-wrap items-center gap-0.5 text-fluid-sm"
+                  >
                     <DropCrumb
                       dropId="crumb-root"
                       targetBoxId={null}
@@ -656,26 +833,26 @@ export function MockDashboard() {
                       <span className={cn(activeBox && "text-muted-foreground")}>Home</span>
                     </DropCrumb>
                     <div ref={crumbsRef} className="flex min-w-0 flex-wrap items-center gap-0.5">
-                    {path.map((crumb, index) => {
-                      const isLast = index === path.length - 1
-                      return (
-                        <React.Fragment key={crumb.id}>
-                          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
-                          {isLast ? (
-                            <span className="min-w-0 truncate px-1.5 font-medium">{crumb.name}</span>
-                          ) : (
-                            <DropCrumb
-                              dropId={`crumb-${crumb.id}`}
-                              targetBoxId={crumb.id}
-                              dragActive={dragActive}
-                              onNavigate={() => openBox(crumb.id)}
-                            >
-                              <span className="min-w-0 truncate text-muted-foreground">{crumb.name}</span>
-                            </DropCrumb>
-                          )}
-                        </React.Fragment>
-                      )
-                    })}
+                      {path.map((crumb, index) => {
+                        const isLast = index === path.length - 1
+                        return (
+                          <React.Fragment key={crumb.id}>
+                            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                            {isLast ? (
+                              <span className="min-w-0 truncate px-1.5 font-medium">{crumb.name}</span>
+                            ) : (
+                              <DropCrumb
+                                dropId={`crumb-${crumb.id}`}
+                                targetBoxId={crumb.id}
+                                dragActive={dragActive}
+                                onNavigate={() => openBox(crumb.id)}
+                              >
+                                <span className="min-w-0 truncate text-muted-foreground">{crumb.name}</span>
+                              </DropCrumb>
+                            )}
+                          </React.Fragment>
+                        )
+                      })}
                     </div>
                   </nav>
                   <button
@@ -700,81 +877,83 @@ export function MockDashboard() {
                     {notice ?? (
                       <>
                         Drag an item or a whole box onto a box to move it
-                        <span className="hidden [@media(pointer:coarse)]:inline"> (press and hold first)</span>. Everything
-                        lives in exactly one place.
+                        <span className="hidden [@media(pointer:coarse)]:inline"> (press and hold first)</span>.
+                        Everything lives in exactly one place.
                       </>
                     )}
                   </FadeOnChange>
                 </p>
 
                 <div key={boxId ?? "home"} className={cn("space-y-3", placeFadeClass)}>
-                {childBoxes.length > 0 && (
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {childBoxes.map((box) => {
-                      const inside = ownedInSubtree(items, boxes, box.id)
-                      return (
-                        <DemoBoxCard
-                          key={box.id}
-                          box={box}
-                          itemCount={inside.length}
-                          totalValue={inside.reduce((sum, item) => sum + item.value, 0)}
-                          dragActive={dragActive}
-                          onOpen={() => openBox(box.id)}
-                        />
-                      )
-                    })}
-                  </div>
-                )}
+                  {childBoxes.length > 0 && (
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      {childBoxes.map((box) => {
+                        const inside = ownedInSubtree(items, boxes, box.id)
+                        return (
+                          <DemoBoxCard
+                            key={box.id}
+                            box={box}
+                            itemCount={inside.length}
+                            totalValue={inside.reduce((sum, item) => sum + item.value, 0)}
+                            dragActive={dragActive}
+                            onOpen={() => openBox(box.id)}
+                          />
+                        )
+                      })}
+                    </div>
+                  )}
 
-                {activeBox && (
-                  <MoveToParentZone label={activeBox.parentId ? `Move to "${boxName(activeBox.parentId)}"` : "Move to root (no box)"} />
-                )}
+                  {activeBox && (
+                    <MoveToParentZone
+                      label={activeBox.parentId ? `Move to "${boxName(activeBox.parentId)}"` : "Move to root (no box)"}
+                    />
+                  )}
 
-                {hereTags.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-fluid-xs text-muted-foreground">Tags</span>
-                    {hereTags.map((t) => {
-                      const active = activeTag === t.name
-                      return (
-                        <button
-                          key={t.name}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => setTag(active ? null : t.name)}
-                          className={cn(
-                            "rounded-md border-2 px-1.5 py-0.5 text-fluid-xs font-medium transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                            activeTag && !active && "opacity-45"
-                          )}
-                          style={
-                            active || !activeTag
-                              ? { ...tagStyle(t.color), borderColor: `hsl(var(--tag-${t.color}))` }
-                              : { borderColor: `hsl(var(--tag-${t.color}))` }
-                          }
-                        >
-                          {t.name}
-                        </button>
-                      )
-                    })}
-                  </div>
-                )}
+                  {hereTags.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-fluid-xs text-muted-foreground">Tags</span>
+                      {hereTags.map((t) => {
+                        const active = activeTag === t.name
+                        return (
+                          <button
+                            key={t.name}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setTag(active ? null : t.name)}
+                            className={cn(
+                              "rounded-md border-2 px-1.5 py-0.5 text-fluid-xs font-medium transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                              activeTag && !active && "opacity-45"
+                            )}
+                            style={
+                              active || !activeTag
+                                ? { ...tagStyle(t.color), borderColor: `hsl(var(--tag-${t.color}))` }
+                                : { borderColor: `hsl(var(--tag-${t.color}))` }
+                            }
+                          >
+                            {t.name}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
 
-                <div ref={itemsRef}>
-                {visibleItems.length === 0 ? (
-                  <p className="rounded-lg border-dashed sk-outline p-6 text-center text-fluid-sm text-muted-foreground">
-                    {activeBox
-                      ? childBoxes.length > 0
-                        ? `No loose items in ${activeBox.name}. They are all in the boxes above.`
-                        : `${activeBox.name} is empty. Go Home and drag something in.`
-                      : "Nothing loose at Home. Everything has a box."}
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {visibleItems.map((item) => (
-                      <DemoItemCard key={item.id} item={item} />
-                    ))}
+                  <div ref={itemsRef}>
+                    {visibleItems.length === 0 ? (
+                      <p className="rounded-lg border-dashed sk-outline p-6 text-center text-fluid-sm text-muted-foreground">
+                        {activeBox
+                          ? childBoxes.length > 0
+                            ? `No loose items in ${activeBox.name}. They are all in the boxes above.`
+                            : `${activeBox.name} is empty. Go Home and drag something in.`
+                          : "Nothing loose at Home. Everything has a box."}
+                      </p>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        {visibleItems.map((item) => (
+                          <DemoItemCard key={item.id} item={item} />
+                        ))}
+                      </div>
+                    )}
                   </div>
-                )}
-                </div>
                 </div>
               </DndContext>
             ) : (
@@ -782,7 +961,8 @@ export function MockDashboard() {
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="text-fluid-xl font-semibold">Wishlist</h3>
                   <p className="text-fluid-xs text-muted-foreground" aria-live="polite">
-                    <FadeOnChange signal={wishlist.length}>{wishlistTotal - wishlist.length}</FadeOnChange> of {wishlistTotal} acquired
+                    <FadeOnChange signal={wishlist.length}>{wishlistTotal - wishlist.length}</FadeOnChange> of{" "}
+                    {wishlistTotal} acquired
                   </p>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-muted">
@@ -795,14 +975,23 @@ export function MockDashboard() {
                   // Same empty copy as the real wishlist (app/wishlist/wishlist-client.tsx).
                   <div className="py-12 text-center">
                     <p className="text-muted-foreground">Your wishlist is empty. Add items you want to acquire!</p>
-                    <Button size="sm" variant="outline" className="mt-4" onClick={() => openView("dashboard")} data-wishlist-action>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="mt-4"
+                      onClick={() => openView("dashboard")}
+                      data-wishlist-action
+                    >
                       Back to dashboard
                     </Button>
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                     {wishlist.map((item) => (
-                      <article key={item.id} className="min-w-0 overflow-hidden rounded-lg sk-outline-strong bg-card text-card-foreground">
+                      <article
+                        key={item.id}
+                        className="min-w-0 overflow-hidden rounded-lg sk-outline-strong bg-card text-card-foreground"
+                      >
                         <ItemTile item={item} />
                         <div className="space-y-1 p-2.5">
                           <h4 className="truncate text-fluid-sm font-semibold" title={item.name}>
@@ -812,7 +1001,12 @@ export function MockDashboard() {
                             Expected: {formatCurrency(item.price)}
                           </p>
                           <p className="truncate text-fluid-xs text-muted-foreground">For {boxName(item.boxId)}</p>
-                          <Button size="sm" className="mt-1 h-8 w-full text-xs" onClick={() => acquire(item.id)} data-wishlist-action>
+                          <Button
+                            size="sm"
+                            className="mt-1 h-8 w-full text-xs"
+                            onClick={() => acquire(item.id)}
+                            data-wishlist-action
+                          >
                             <Check className="mr-1.5 h-3.5 w-3.5" aria-hidden />
                             Mark as Acquired
                           </Button>
@@ -832,7 +1026,10 @@ export function MockDashboard() {
         className={`rounded-lg border-2 border-foreground bg-background p-4 lg:min-h-0 lg:overflow-y-auto ${HARD_SHADOW}`}
         aria-label="Demo theme controls"
       >
-        <p className="text-fluid-xs font-semibold uppercase tracking-wider text-muted-foreground" style={{ fontFamily: LANDING_FONT.mono }}>
+        <p
+          className="text-fluid-xs font-semibold uppercase tracking-wider text-muted-foreground"
+          style={{ fontFamily: LANDING_FONT.mono }}
+        >
           Theme editor
         </p>
 
@@ -856,10 +1053,23 @@ export function MockDashboard() {
                     )}
                     style={{ background: `hsl(${t.scheme.background})` }}
                   >
-                    <span className="absolute inset-y-0 right-0 w-1/2" style={{ background: `hsl(${t.scheme.primary})` }} />
-                    <span className="absolute bottom-0 left-0 h-1/3 w-full" style={{ background: `hsl(${t.scheme.valueColor})` }} />
+                    <span
+                      className="absolute inset-y-0 right-0 w-1/2"
+                      style={{ background: `hsl(${t.scheme.primary})` }}
+                    />
+                    <span
+                      className="absolute bottom-0 left-0 h-1/3 w-full"
+                      style={{ background: `hsl(${t.scheme.valueColor})` }}
+                    />
                   </span>
-                  <span className={cn("text-[11px] leading-none", active ? "font-semibold text-foreground" : "text-muted-foreground")}>{t.name}</span>
+                  <span
+                    className={cn(
+                      "text-[11px] leading-none",
+                      active ? "font-semibold text-foreground" : "text-muted-foreground"
+                    )}
+                  >
+                    {t.name}
+                  </span>
                 </button>
               )
             })}

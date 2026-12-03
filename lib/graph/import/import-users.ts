@@ -120,7 +120,18 @@ export async function importUsersFromPostgres(options: ImportOptions): Promise<I
   const scoped = options.userIds !== undefined
   const ids = scoped ? Array.from(options.userIds as readonly string[]) : []
   if (scoped && ids.length === 0) {
-    return { users: 0, boxes: 0, tags: 0, items: 0, itemTags: 0, photos: 0, valuePoints: 0, friendships: 0, blocks: 0, notifications: 0 }
+    return {
+      users: 0,
+      boxes: 0,
+      tags: 0,
+      items: 0,
+      itemTags: 0,
+      photos: 0,
+      valuePoints: 0,
+      friendships: 0,
+      blocks: 0,
+      notifications: 0,
+    }
   }
   const params: unknown[] = scoped ? [ids] : []
   const ownedBy = (column: string) => (scoped ? [`${column} = ANY($1::uuid[])`] : [])
@@ -133,7 +144,11 @@ export async function importUsersFromPostgres(options: ImportOptions): Promise<I
     await wipeGraphUsers(driver, database, ids)
   } else {
     const all = await pg.query("SELECT id::text AS id FROM public.users")
-    await wipeGraphUsers(driver, database, all.rows.map((entry) => entry.id as string))
+    await wipeGraphUsers(
+      driver,
+      database,
+      all.rows.map((entry) => entry.id as string)
+    )
   }
 
   const users = await forEachPage(

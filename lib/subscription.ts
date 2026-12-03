@@ -35,8 +35,7 @@ export function proUpgradeCtaLabel(): string {
 export const PAST_DUE_GRACE_DAYS = 7
 
 /** Exact phrase required to confirm immediate subscription end (billing settings). */
-export const END_SUBSCRIPTION_NOW_CONFIRMATION_PHRASE =
-  "I would like to end my remaining subscription"
+export const END_SUBSCRIPTION_NOW_CONFIRMATION_PHRASE = "I would like to end my remaining subscription"
 
 export interface SubscriptionStatus {
   isPro: boolean
@@ -54,10 +53,7 @@ export function addPastDueGraceDays(periodEnd: Date): Date {
   return d
 }
 
-export function getPastDueGraceEndsAt(
-  status: string | null | undefined,
-  currentPeriodEnd: Date | null
-): Date | null {
+export function getPastDueGraceEndsAt(status: string | null | undefined, currentPeriodEnd: Date | null): Date | null {
   if (status !== "past_due" || !currentPeriodEnd) return null
   return addPastDueGraceDays(currentPeriodEnd)
 }
@@ -101,10 +97,7 @@ export async function isProUser(supabase: Supabase, userId: string): Promise<boo
 /**
  * Get full subscription status for display (settings, dashboard banner).
  */
-export async function getSubscriptionStatus(
-  supabase: Supabase,
-  userId: string
-): Promise<SubscriptionStatus> {
+export async function getSubscriptionStatus(supabase: Supabase, userId: string): Promise<SubscriptionStatus> {
   try {
     const { data } = await supabase
       .from("subscriptions")
@@ -185,18 +178,10 @@ export async function getItemCount(supabase: Supabase, userId: string): Promise<
  * Math.max(grandfathered_item_count, FREE_TIER_CAP) as their cap.
  * Pro users get Infinity.
  */
-export async function getEffectiveCap(
-  supabase: Supabase,
-  userId: string,
-  isPro: boolean
-): Promise<number> {
+export async function getEffectiveCap(supabase: Supabase, userId: string, isPro: boolean): Promise<number> {
   if (isPro) return Infinity
 
-  const { data } = await supabase
-    .from("users")
-    .select("grandfathered_item_count")
-    .eq("id", userId)
-    .single()
+  const { data } = await supabase.from("users").select("grandfathered_item_count").eq("id", userId).single()
 
   const grandfathered = data?.grandfathered_item_count ?? null
   if (grandfathered !== null && grandfathered > FREE_TIER_CAP) {

@@ -24,10 +24,7 @@ function isValidColor(c: string): c is TagColor {
 }
 
 const limitReached = () =>
-  NextResponse.json(
-    { error: `Maximum ${MAX_TAGS_PER_USER} tags. Delete some in Settings > Tags.` },
-    { status: 400 }
-  )
+  NextResponse.json({ error: `Maximum ${MAX_TAGS_PER_USER} tags. Delete some in Settings > Tags.` }, { status: 400 })
 const duplicateName = () => NextResponse.json({ error: DUPLICATE_TAG_MESSAGE }, { status: 400 })
 const invalidId = () => NextResponse.json({ error: INVALID_TAG_ID }, { status: 400 })
 
@@ -154,7 +151,9 @@ export async function DELETE(request: NextRequest) {
       await ensureGraphUser(user.id)
       return NextResponse.json(await deleteGraphTag(user.id, id))
     }
-    const { data, error } = await deleteSupabaseTag(session.supabase as unknown as SupabaseClient, user.id, id).select("id")
+    const { data, error } = await deleteSupabaseTag(session.supabase as unknown as SupabaseClient, user.id, id).select(
+      "id"
+    )
     if (error) throw error
     return NextResponse.json({ deleted: (data ?? []).length > 0 })
   } catch (error) {

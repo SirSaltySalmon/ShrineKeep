@@ -251,10 +251,10 @@ async function ownedIds(label: "Box" | "Item" | "Tag", userId: string, ids: stri
   const unique = Array.from(new Set(ids.filter(Boolean).map(lower)))
   if (unique.length === 0) return new Set<string>()
   // `label` is one of three fixed strings, never request input.
-  const rows = await readRows(
-    `MATCH (n:${label}) WHERE n.id IN $ids AND n.user_id = $userId RETURN n.id AS id`,
-    { userId, ids: unique }
-  )
+  const rows = await readRows(`MATCH (n:${label}) WHERE n.id IN $ids AND n.user_id = $userId RETURN n.id AS id`, {
+    userId,
+    ids: unique,
+  })
   return new Set(rows.map((row) => row.id as string))
 }
 

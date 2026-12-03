@@ -6,12 +6,8 @@ describe("isSandboxExpired", () => {
     expect(isSandboxExpired({ is_sandbox: false, sandbox_expires_at: "2000-01-01T00:00:00.000Z" })).toBe(false)
     expect(isSandboxExpired({ is_sandbox: true, sandbox_expires_at: null })).toBe(true)
     const now = Date.parse("2026-09-02T00:00:00.000Z")
-    expect(
-      isSandboxExpired({ is_sandbox: true, sandbox_expires_at: "2026-09-03T00:00:00.000Z" }, now)
-    ).toBe(false)
-    expect(
-      isSandboxExpired({ is_sandbox: true, sandbox_expires_at: "2026-09-01T00:00:00.000Z" }, now)
-    ).toBe(true)
+    expect(isSandboxExpired({ is_sandbox: true, sandbox_expires_at: "2026-09-03T00:00:00.000Z" }, now)).toBe(false)
+    expect(isSandboxExpired({ is_sandbox: true, sandbox_expires_at: "2026-09-01T00:00:00.000Z" }, now)).toBe(true)
   })
 })
 
@@ -38,10 +34,7 @@ describe("loadSandboxRow", () => {
 describe("assertSandboxNotExpired", () => {
   it("401s an expired sandbox and allows a live user", async () => {
     await expect(
-      assertSandboxNotExpired(
-        usersClient({ is_sandbox: true, sandbox_expires_at: "2000-01-01T00:00:00.000Z" }),
-        "u1"
-      )
+      assertSandboxNotExpired(usersClient({ is_sandbox: true, sandbox_expires_at: "2000-01-01T00:00:00.000Z" }), "u1")
     ).resolves.toMatchObject({ ok: false, status: 401 })
     await expect(
       assertSandboxNotExpired(usersClient({ is_sandbox: false, sandbox_expires_at: null }), "u1")

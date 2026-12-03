@@ -16,7 +16,8 @@ const BATCH_LIMIT = 10
 
 const headers = { "Cache-Control": "no-store" }
 
-type ReconcileReport = ReconcileResult | { error: "breaker"; scanned: number; unreferenced: number } | { error: "failed" }
+type ReconcileReport =
+  ReconcileResult | { error: "breaker"; scanned: number; unreferenced: number } | { error: "failed" }
 
 /**
  * The daily GC cron (Vercel cron GET with `Authorization: Bearer CRON_SECRET`;

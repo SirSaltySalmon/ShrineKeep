@@ -36,7 +36,10 @@ export function strictLocalSupabase(userId: string): SupabaseClient {
     if (match) {
       const returned = Number(match[2]) - Number(match[1]) + 1
       const cut = returned >= POSTGREST_MAX_ROWS && (match[3] === "*" || Number(match[3]) > Number(match[2]) + 1)
-      if (cut) throw new Error(`PostgREST max-rows cut a response at ${POSTGREST_MAX_ROWS} rows; the app would use the partial answer as complete`)
+      if (cut)
+        throw new Error(
+          `PostgREST max-rows cut a response at ${POSTGREST_MAX_ROWS} rows; the app would use the partial answer as complete`
+        )
     }
     return response
   }
@@ -83,7 +86,8 @@ const sortedIds = (ids: string[]) => ids.slice().sort()
 const children = defineScenario<{ boxId: string; client: SupabaseClient }, string[]>({
   name: "tree-children",
   title: "Children of the box with the most children, ordered by position",
-  notes: "App path: the dashboard folder query in lib/hooks/use-dashboard-data.ts (select * where parent_box_id = box order by position), one PostgREST round trip.",
+  notes:
+    "App path: the dashboard folder query in lib/hooks/use-dashboard-data.ts (select * where parent_box_id = box order by position), one PostgREST round trip.",
   async setup(ctx) {
     const rows = await ctx.sql<{ id: string }>(
       `SELECT parent_box_id AS id FROM public.boxes WHERE user_id = $1 AND parent_box_id IS NOT NULL
@@ -127,7 +131,8 @@ const children = defineScenario<{ boxId: string; client: SupabaseClient }, strin
 const ancestors = defineScenario<{ boxId: string; depth: number }, string[]>({
   name: "tree-ancestors",
   title: "Breadcrumbs (every ancestor, root first) of the deepest box",
-  notes: "App path: components/breadcrumbs.tsx fetches select * by id, then its parent, one PostgREST round trip per level (depth round trips).",
+  notes:
+    "App path: components/breadcrumbs.tsx fetches select * by id, then its parent, one PostgREST round trip per level (depth round trips).",
   async setup(ctx) {
     const deepest = (await boxDepths(ctx))[0]
     return { boxId: deepest.id, depth: deepest.depth }
@@ -178,7 +183,11 @@ async function fetchSubtreeBoxIds(supabase: SupabaseClient, userId: string, root
   const allBoxIds = new Set<string>(rootIds)
   let currentLevel = rootIds.slice()
   while (currentLevel.length > 0) {
-    const { data: children, error } = await supabase.from("boxes").select("id").in("parent_box_id", currentLevel).eq("user_id", userId)
+    const { data: children, error } = await supabase
+      .from("boxes")
+      .select("id")
+      .in("parent_box_id", currentLevel)
+      .eq("user_id", userId)
     if (error) throw error
     if (!children?.length) break
     currentLevel = children.map((c) => c.id as string)
@@ -190,7 +199,8 @@ async function fetchSubtreeBoxIds(supabase: SupabaseClient, userId: string, root
 const subtreeIds = defineScenario<{ boxId: string; client: SupabaseClient }, string[]>({
   name: "tree-subtree-ids",
   title: "Every box id in the largest top-level box's subtree (itself included)",
-  notes: "App path: fetchSubtreeBoxIds in lib/api/copy-expand.ts (copy/paste and subtree counts), one PostgREST .in(parent_box_id, level) round trip per level; the URL grows with the widest level.",
+  notes:
+    "App path: fetchSubtreeBoxIds in lib/api/copy-expand.ts (copy/paste and subtree counts), one PostgREST .in(parent_box_id, level) round trip per level; the URL grows with the widest level.",
   async setup(ctx) {
     const largest = await largestTopLevelBox(ctx)
     return { boxId: largest.id, client: strictLocalSupabase(ctx.focusUserId) }
@@ -225,7 +235,8 @@ const subtreeIds = defineScenario<{ boxId: string; client: SupabaseClient }, str
 const subtreeItemCount = defineScenario<{ boxId: string; client: SupabaseClient }, number>({
   name: "tree-subtree-item-count",
   title: "Collection items anywhere under the largest top-level box",
-  notes: "App path: countCollectionItemsInBoxSubtrees in lib/api/copy-expand.ts (paste cap pre-check): the per-level subtree walk, then one count(exact) with .in(box_id, every subtree id).",
+  notes:
+    "App path: countCollectionItemsInBoxSubtrees in lib/api/copy-expand.ts (paste cap pre-check): the per-level subtree walk, then one count(exact) with .in(box_id, every subtree id).",
   async setup(ctx) {
     const largest = await largestTopLevelBox(ctx)
     return { boxId: largest.id, client: strictLocalSupabase(ctx.focusUserId) }
@@ -269,7 +280,8 @@ const nonZeroPairs = (counts: Record<string, number>): CountPairs =>
 const descendantCounts = defineScenario<{ client: SupabaseClient }, Record<string, number>>({
   name: "tree-descendant-counts",
   title: "Descendant count of every box the user owns (dashboard, each folder load)",
-  notes: "App path: lib/hooks/use-dashboard-data.ts selects id, parent_box_id for the whole tree (one PostgREST request) and runs countDescendantsById from lib/sharing/box-editor.ts in the browser.",
+  notes:
+    "App path: lib/hooks/use-dashboard-data.ts selects id, parent_box_id for the whole tree (one PostgREST request) and runs countDescendantsById from lib/sharing/box-editor.ts in the browser.",
   async setup(ctx) {
     return { client: strictLocalSupabase(ctx.focusUserId) }
   },
@@ -311,11 +323,16 @@ const descendantCounts = defineScenario<{ client: SupabaseClient }, Record<strin
 type Verdict = "rejected" | "accepted"
 
 /** The move cycle check alone: may `boxId` move under `targetId`? Nothing is written. */
-function cycleCheck(name: string, title: string, pick: (ctx: BenchContext) => Promise<{ boxId: string; targetId: string }>): Scenario<{ boxId: string; targetId: string }, Verdict> {
+function cycleCheck(
+  name: string,
+  title: string,
+  pick: (ctx: BenchContext) => Promise<{ boxId: string; targetId: string }>
+): Scenario<{ boxId: string; targetId: string }, Verdict> {
   return defineScenario<{ boxId: string; targetId: string }, Verdict>({
     name,
     title,
-    notes: "App path: validateBoxesMove in lib/api/move-box.ts walks the target's ancestor chain with one PostgREST .single() per level. The guard_box_tree trigger repeats the same check inside the UPDATE, so the walk is extra work.",
+    notes:
+      "App path: validateBoxesMove in lib/api/move-box.ts walks the target's ancestor chain with one PostgREST .single() per level. The guard_box_tree trigger repeats the same check inside the UPDATE, so the walk is extra work.",
     setup: pick,
     contenders: {
       async app(ctx, { boxId, targetId }) {
@@ -323,7 +340,11 @@ function cycleCheck(name: string, title: string, pick: (ctx: BenchContext) => Pr
           await validateBoxesMove(asAppClient(ctx.supabase), ctx.focusUserId, [boxId], targetId)
           return "accepted"
         } catch (error) {
-          if (error instanceof Error && (error.message.startsWith("Cannot move box") || error.message === "A box cannot be moved into itself")) return "rejected"
+          if (
+            error instanceof Error &&
+            (error.message.startsWith("Cannot move box") || error.message === "A box cannot be moved into itself")
+          )
+            return "rejected"
           throw error
         }
       },

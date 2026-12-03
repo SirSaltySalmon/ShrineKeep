@@ -122,7 +122,8 @@ function afterKeyArg(value: unknown): AfterKey | null | "invalid" {
   if (value === null || value === undefined) return null
   if (typeof value !== "object" || Array.isArray(value)) return "invalid"
   const key = value as Record<string, unknown>
-  if (!("id" in key) || !("value" in key) || typeof key.id !== "string" || typeof key.value !== "string") return "invalid"
+  if (!("id" in key) || !("value" in key) || typeof key.id !== "string" || typeof key.value !== "string")
+    return "invalid"
   if (!isUuid(key.id)) return "invalid"
   const at = timestampArg(key.value)
   return at === null ? "invalid" : { id: key.id.toLowerCase(), value: at }

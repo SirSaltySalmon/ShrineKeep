@@ -30,7 +30,7 @@ export function getDropTargetBoxId(overId: string): string | undefined {
 export function isBoxDropBlocked(
   activeDragId: string | null | undefined,
   boxId: string,
-  boxSelected: boolean,
+  boxSelected: boolean
 ): boolean {
   if (activeDragId == null) return false
   if (activeDragId === BOX_DRAG_ID_PREFIX + boxId) return true
@@ -41,7 +41,7 @@ export function isBoxDropBlocked(
 export function shouldCueBoxDrop(
   activeDragId: string | null | undefined,
   boxId: string,
-  boxSelected: boolean,
+  boxSelected: boolean
 ): boolean {
   return activeDragId != null && !isBoxDropBlocked(activeDragId, boxId, boxSelected)
 }

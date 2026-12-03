@@ -25,7 +25,13 @@ import {
 } from "@/lib/sharing/presentation/adapters"
 import { publishedCapabilities, assertPublicCapabilities } from "@/lib/sharing/presentation/capabilities"
 import { PUBLIC_EMPTY_COPY } from "@/lib/sharing/presentation/copy"
-import type { CursorPage, PublicBox, PublicCollectionItem, PublicItemDetail, PublishedViewer } from "@/lib/sharing/contracts"
+import type {
+  CursorPage,
+  PublicBox,
+  PublicCollectionItem,
+  PublicItemDetail,
+  PublishedViewer,
+} from "@/lib/sharing/contracts"
 import type { PresentedItemDetail } from "@/lib/sharing/presentation/models"
 
 const capabilities = publishedCapabilities(false)
@@ -70,7 +76,7 @@ export function ShowcaseTab({ ownerId, viewer, enabled }: ShowcaseTabProps) {
   async function loadMore<T>(
     key: ReturnType<typeof sharingKeys.public>,
     current: CursorPage<T> | undefined,
-    fetchPage: (cursor: string) => Promise<CursorPage<T>>,
+    fetchPage: (cursor: string) => Promise<CursorPage<T>>
   ) {
     if (!current?.hasMore || !current.nextCursor) return
     const page = await fetchPage(current.nextCursor)
@@ -92,7 +98,10 @@ export function ShowcaseTab({ ownerId, viewer, enabled }: ShowcaseTabProps) {
     setLoadingPhotos(true)
     try {
       const loaded = await fetchPublicCollectionDetail(ownerId, detail.item.id, photosCursor)
-      const next = presentPublicItemDetail(loaded as PublicItemDetail<PublicCollectionItem>, presentPublicCollectionItem)
+      const next = presentPublicItemDetail(
+        loaded as PublicItemDetail<PublicCollectionItem>,
+        presentPublicCollectionItem
+      )
       setDetail({
         item: next.item,
         photos: [...detail.photos, ...next.photos],
@@ -162,7 +171,9 @@ export function ShowcaseTab({ ownerId, viewer, enabled }: ShowcaseTabProps) {
                   <Button
                     type="button"
                     variant="secondary"
-                    onClick={() => void loadMore(boxesKey, boxes.data, (cursor) => fetchPublicBoxes(ownerId, { parentId, cursor }))}
+                    onClick={() =>
+                      void loadMore(boxesKey, boxes.data, (cursor) => fetchPublicBoxes(ownerId, { parentId, cursor }))
+                    }
                   >
                     Load more
                   </Button>
@@ -193,7 +204,11 @@ export function ShowcaseTab({ ownerId, viewer, enabled }: ShowcaseTabProps) {
                   <Button
                     type="button"
                     variant="secondary"
-                    onClick={() => void loadMore(itemsKey, items.data, (cursor) => fetchPublicCollectionItems(ownerId, { boxId: parentId, cursor }))}
+                    onClick={() =>
+                      void loadMore(itemsKey, items.data, (cursor) =>
+                        fetchPublicCollectionItems(ownerId, { boxId: parentId, cursor })
+                      )
+                    }
                   >
                     Load more
                   </Button>
@@ -206,7 +221,9 @@ export function ShowcaseTab({ ownerId, viewer, enabled }: ShowcaseTabProps) {
 
       <PublicBoxStatsDialog
         open={statsBox !== null}
-        onOpenChange={(open) => { if (!open) setStatsBox(null) }}
+        onOpenChange={(open) => {
+          if (!open) setStatsBox(null)
+        }}
         ownerId={ownerId}
         viewer={viewer}
         boxId={statsBox?.id ?? null}
@@ -214,7 +231,9 @@ export function ShowcaseTab({ ownerId, viewer, enabled }: ShowcaseTabProps) {
       />
       <PublicItemDetailDialog
         open={detail !== null}
-        onOpenChange={(open) => { if (!open) setDetail(null) }}
+        onOpenChange={(open) => {
+          if (!open) setDetail(null)
+        }}
         detail={detail}
         variant="collection"
         loadingMore={loadingPhotos}

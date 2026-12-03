@@ -59,5 +59,7 @@ export function publicProfileKey(ownerId: string) {
 
 export function isSocialSurface(queryKey: readonly unknown[], surface: SocialReadScope["surface"]) {
   const scope = queryKey[2]
-  return Boolean(scope && typeof scope === "object" && !Array.isArray(scope) && (scope as SocialReadScope).surface === surface)
+  return Boolean(
+    scope && typeof scope === "object" && !Array.isArray(scope) && (scope as SocialReadScope).surface === surface
+  )
 }

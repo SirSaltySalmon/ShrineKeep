@@ -95,7 +95,10 @@ describe("POST /api/moderation/ban-user (neo4j mode)", () => {
   })
 
   it("returns the moderator check's response without a session", async () => {
-    mockRequireModerator.mockResolvedValue({ ok: false, response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) })
+    mockRequireModerator.mockResolvedValue({
+      ok: false,
+      response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+    })
     const response = await POST(request({ user_id: TARGET }))
     expect(response.status).toBe(401)
     expect(mockPurgeAccountGraph).not.toHaveBeenCalled()
@@ -147,11 +150,7 @@ describe("POST /api/moderation/ban-user (neo4j mode)", () => {
     const response = await POST(request({ user_id: TARGET }))
     expect(response.status).toBe(200)
     expect(rpc).toHaveBeenCalledWith("media_queue_owner_purge", { p_owner_id: TARGET })
-    expect(calls.slice(0, 3)).toEqual([
-      `graph:${TARGET}`,
-      "rpc:media_queue_owner_purge",
-      `deleteUser:${TARGET}`,
-    ])
+    expect(calls.slice(0, 3)).toEqual([`graph:${TARGET}`, "rpc:media_queue_owner_purge", `deleteUser:${TARGET}`])
     // The ban leaves the queue to the Auth delete's trigger.
     expect(calls).not.toContain(`queue:${TARGET}`)
   })

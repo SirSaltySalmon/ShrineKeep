@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, discarded: 0, skipped: "graph_does_not_own_storage" })
     }
 
-    const body = await request.json() as { asset_ids?: unknown; storage_paths?: unknown }
+    const body = (await request.json()) as { asset_ids?: unknown; storage_paths?: unknown }
     const assetIds = Array.isArray(body.asset_ids)
       ? body.asset_ids.filter((value): value is string => typeof value === "string")
       : []

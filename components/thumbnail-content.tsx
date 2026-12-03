@@ -4,8 +4,7 @@ import { Button } from "@/components/ui/button"
 import { ImageIcon, Star, Trash2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-const BADGE_BASE =
-  "bg-[hsl(var(--thumbnail-color))] text-[hsl(var(--thumbnail-foreground))] text-fluid-xs font-medium"
+const BADGE_BASE = "bg-[hsl(var(--thumbnail-color))] text-[hsl(var(--thumbnail-foreground))] text-fluid-xs font-medium"
 const STAR_BUTTON =
   "h-8 w-8 text-[hsl(var(--thumbnail-foreground))] hover:bg-[hsl(var(--thumbnail-highlight))] hover:text-[hsl(var(--thumbnail-hover))]"
 const TRASH_BUTTON =
@@ -64,9 +63,7 @@ export function ThumbnailActionButtons({
         title="Set as thumbnail"
         aria-label="Set as thumbnail"
       >
-        <Star
-          className={cn("h-4 w-4", isThumbnail && "fill-[hsl(var(--thumbnail-color))]")}
-        />
+        <Star className={cn("h-4 w-4", isThumbnail && "fill-[hsl(var(--thumbnail-color))]")} />
       </Button>
       <Button
         type="button"
@@ -86,10 +83,7 @@ export function ThumbnailActionButtons({
 /** Placeholder "image" for preview when no src (theme editor). Same aspect and bg as real tile. */
 function ThumbnailPlaceholder() {
   return (
-    <div
-      className="absolute inset-0 flex items-center justify-center bg-muted text-muted-foreground"
-      aria-hidden
-    >
+    <div className="absolute inset-0 flex items-center justify-center bg-muted text-muted-foreground" aria-hidden>
       <ImageIcon className="h-10 w-10 opacity-50" />
     </div>
   )

@@ -7,12 +7,7 @@ import type {
   PublicItemDetail,
   PublicWishlistItem,
 } from "../contracts"
-import type {
-  PresentedBox,
-  PresentedBoxStats,
-  PresentedItem,
-  PresentedItemDetail,
-} from "./models"
+import type { PresentedBox, PresentedBoxStats, PresentedItem, PresentedItemDetail } from "./models"
 
 export function presentOwnerBox(box: Box): PresentedBox {
   return {
@@ -44,7 +39,7 @@ export function presentOwnerItem(item: Item): PresentedItem {
     acquisitionDate: item.acquisition_date ?? null,
     expectedPrice: item.expected_price ?? null,
     visibleTargetName: null,
-    tags: (item.tags ?? []).map(tag => ({ id: tag.id, name: tag.name, color: tag.color })),
+    tags: (item.tags ?? []).map((tag) => ({ id: tag.id, name: tag.name, color: tag.color })),
   }
 }
 
@@ -80,12 +75,12 @@ export function presentPublicWishlistItem(item: PublicWishlistItem): PresentedIt
 
 export function presentPublicItemDetail<T extends PublicCollectionItem | PublicWishlistItem>(
   detail: PublicItemDetail<T>,
-  presentItem: (item: T) => PresentedItem,
+  presentItem: (item: T) => PresentedItem
 ): PresentedItemDetail {
   const item = presentItem(detail.item)
   return {
     item,
-    photos: detail.photos.entries.map(photo => ({ url: photo.url, alt: item.name })),
+    photos: detail.photos.entries.map((photo) => ({ url: photo.url, alt: item.name })),
   }
 }
 
@@ -94,8 +89,8 @@ export function presentPublicBoxStats(stats: PublicBoxStats): PresentedBoxStats 
     currentValue: stats.currentValue,
     totalAcquisition: stats.totalAcquisition,
     profit: stats.currentValue - stats.totalAcquisition,
-    valueChartData: stats.valueHistory.map(point => ({ date: point.date, value: point.value })),
-    acquisitionChartData: stats.acquisitionHistory.map(point => ({
+    valueChartData: stats.valueHistory.map((point) => ({ date: point.date, value: point.value })),
+    acquisitionChartData: stats.acquisitionHistory.map((point) => ({
       date: point.date,
       cumulativeAcquisition: point.cumulativeAcquisition,
     })),
@@ -106,9 +101,9 @@ const OWNER_ONLY_ITEM_KEYS = ["user_id", "box_id", "photos", "storage_path", "is
 const OWNER_ONLY_BOX_KEYS = ["user_id", "is_public", "parent_box_id", "position"] as const
 
 export function publicItemPropKeys(item: PresentedItem): string[] {
-  return Object.keys(item).filter(key => (OWNER_ONLY_ITEM_KEYS as readonly string[]).includes(key))
+  return Object.keys(item).filter((key) => (OWNER_ONLY_ITEM_KEYS as readonly string[]).includes(key))
 }
 
 export function publicBoxPropKeys(box: PresentedBox): string[] {
-  return Object.keys(box).filter(key => (OWNER_ONLY_BOX_KEYS as readonly string[]).includes(key))
+  return Object.keys(box).filter((key) => (OWNER_ONLY_BOX_KEYS as readonly string[]).includes(key))
 }

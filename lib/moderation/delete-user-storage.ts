@@ -7,7 +7,7 @@ import { LOCK_AND_BUMP_OWNER, writeRows } from "@/lib/graph/tx"
 
 function envelope(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === "object" && !Array.isArray(value)
-    ? value as Record<string, unknown>
+    ? (value as Record<string, unknown>)
     : null
 }
 
@@ -50,7 +50,7 @@ const BATCH_LIMIT = 10
  */
 export async function deleteUserStorage(
   supabase: SupabaseClient,
-  userId: string,
+  userId: string
 ): Promise<{ itemPhotosDeleted: number; avatarsDeleted: number; skipped?: true }> {
   const neo4j = getDataBackend() === "neo4j"
   if (neo4j && !(await graphOwnsStorage())) {

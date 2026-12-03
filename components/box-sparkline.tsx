@@ -37,9 +37,7 @@ export default function BoxSparkline({
   const geometry = sparklineGeometry(series, VIEW_WIDTH, height)
 
   if (!geometry) {
-    return reserveSpace ? (
-      <div className={cn("w-full", className)} style={{ height }} aria-hidden />
-    ) : null
+    return reserveSpace ? <div className={cn("w-full", className)} style={{ height }} aria-hidden /> : null
   }
 
   return (

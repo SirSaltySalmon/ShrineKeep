@@ -31,7 +31,12 @@ async function main() {
   if (target !== "env") pointGraphAtLocalStack()
   const pgUrl = argument("pg") ?? process.env.GRAPH_VERIFY_PG_URL ?? LOCAL_STACK.pgUrl
   const users = argument("users")
-  const userIds = users ? users.split(",").map((id) => id.trim()).filter(Boolean) : undefined
+  const userIds = users
+    ? users
+        .split(",")
+        .map((id) => id.trim())
+        .filter(Boolean)
+    : undefined
   if (process.argv.includes("--users") && (!userIds || userIds.length === 0 || users?.startsWith("--"))) {
     throw new Error("--users needs a comma-separated list of user ids.")
   }
@@ -54,7 +59,9 @@ async function main() {
       },
     })
     console.log(`Verifying the ${target === "env" ? "configured" : "local"} Neo4j against Postgres:`)
-    formatVerifyReport(report, { showUserIds: process.argv.includes("--show-ids") }).forEach((line) => console.log(line))
+    formatVerifyReport(report, { showUserIds: process.argv.includes("--show-ids") }).forEach((line) =>
+      console.log(line)
+    )
     if (!report.ok) process.exitCode = 1
   } finally {
     await pool.end()

@@ -52,7 +52,7 @@ export interface UseMarqueeSelectionReturn {
 /**
  * Dashboard-wide marquee (drag-to-select) selection logic for both items and boxes.
  * Can be drawn from anywhere on the dashboard, not just from a specific grid.
- * 
+ *
  * Usage:
  * - Call registerItemCardRef(id, el) for each item card
  * - Call registerBoxCardRef(id, el) for each box card
@@ -179,18 +179,15 @@ export function useMarqueeSelection(): UseMarqueeSelectionReturn {
 
   const MarqueeOverlay = useCallback((): React.ReactElement | null => {
     if (!marquee) return null
-    return React.createElement(
-      "div",
-      {
-        className: "pointer-events-none fixed border-2 border-primary/50 bg-primary/10 z-50",
-        style: {
-          left: Math.min(marquee.startX, marquee.endX),
-          top: Math.min(marquee.startY, marquee.endY),
-          width: Math.abs(marquee.endX - marquee.startX),
-          height: Math.abs(marquee.endY - marquee.startY),
-        },
-      }
-    )
+    return React.createElement("div", {
+      className: "pointer-events-none fixed border-2 border-primary/50 bg-primary/10 z-50",
+      style: {
+        left: Math.min(marquee.startX, marquee.endX),
+        top: Math.min(marquee.startY, marquee.endY),
+        width: Math.abs(marquee.endX - marquee.startX),
+        height: Math.abs(marquee.endY - marquee.startY),
+      },
+    })
   }, [marquee])
 
   return {

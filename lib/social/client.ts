@@ -38,7 +38,9 @@ export function boundSocialPage<T>(entries: T[]): T[] {
 }
 
 function object(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null
 }
 
 async function readJson(response: Response): Promise<unknown> {
@@ -53,9 +55,12 @@ function parseError(_status: number, body: unknown): SocialClientError {
   const error = object(object(body)?.error) ?? object(body)
   const code = typeof error?.code === "string" ? error.code : "temporarily_unavailable"
   if (code === "rate_limited") {
-    const retryAfterSeconds = typeof error?.retryAfterSeconds === "number" && Number.isSafeInteger(error.retryAfterSeconds) && error.retryAfterSeconds > 0
-      ? error.retryAfterSeconds
-      : 1
+    const retryAfterSeconds =
+      typeof error?.retryAfterSeconds === "number" &&
+      Number.isSafeInteger(error.retryAfterSeconds) &&
+      error.retryAfterSeconds > 0
+        ? error.retryAfterSeconds
+        : 1
     return { code: "rate_limited", status: 429, retryAfterSeconds }
   }
   if (code === "stale_request" || code === "idempotency_conflict") return { code, status: 409 }
@@ -74,7 +79,11 @@ async function socialGet(path: string): Promise<unknown> {
   return body
 }
 
-async function socialWrite(path: string, method: string, body?: Record<string, unknown>): Promise<SocialMutationResult> {
+async function socialWrite(
+  path: string,
+  method: string,
+  body?: Record<string, unknown>
+): Promise<SocialMutationResult> {
   const response = await fetch(path, {
     method,
     credentials: "same-origin",
@@ -93,7 +102,12 @@ async function socialWrite(path: string, method: string, body?: Record<string, u
 
 function parsePage<T>(body: unknown, parse: (value: unknown) => T | null): CursorPage<T> {
   const data = object(body)
-  if (!data || !Array.isArray(data.entries) || typeof data.hasMore !== "boolean" || !(data.nextCursor === null || typeof data.nextCursor === "string")) {
+  if (
+    !data ||
+    !Array.isArray(data.entries) ||
+    typeof data.hasMore !== "boolean" ||
+    !(data.nextCursor === null || typeof data.nextCursor === "string")
+  ) {
     throw new SocialRequestError({ code: "temporarily_unavailable", status: 503 })
   }
   const entries: T[] = []
@@ -102,7 +116,11 @@ function parsePage<T>(body: unknown, parse: (value: unknown) => T | null): Curso
     if (!item) throw new SocialRequestError({ code: "temporarily_unavailable", status: 503 })
     entries.push(item)
   }
-  return { entries: boundSocialPage(entries), hasMore: data.hasMore && entries.length >= SOCIAL_DEFAULTS.pageSize, nextCursor: data.hasMore ? data.nextCursor : null }
+  return {
+    entries: boundSocialPage(entries),
+    hasMore: data.hasMore && entries.length >= SOCIAL_DEFAULTS.pageSize,
+    nextCursor: data.hasMore ? data.nextCursor : null,
+  }
 }
 
 function parseIdentity(value: unknown) {
@@ -120,7 +138,15 @@ function parseFriend(value: unknown): FriendEntry | null {
 function parseRequest(value: unknown): RequestEntry | null {
   const row = object(value)
   const profile = parseIdentity(row?.profile)
-  if (!row || !profile || typeof row.requestId !== "string" || !uuid.test(row.requestId) || typeof row.version !== "string" || typeof row.createdAt !== "string") return null
+  if (
+    !row ||
+    !profile ||
+    typeof row.requestId !== "string" ||
+    !uuid.test(row.requestId) ||
+    typeof row.version !== "string" ||
+    typeof row.createdAt !== "string"
+  )
+    return null
   if (row.direction !== "incoming" && row.direction !== "outgoing") return null
   return { profile, requestId: row.requestId, version: row.version, createdAt: row.createdAt, direction: row.direction }
 }
@@ -128,12 +154,26 @@ function parseRequest(value: unknown): RequestEntry | null {
 function parseNotification(value: unknown): SocialNotification | null {
   const row = object(value)
   const actor = parseIdentity(row?.actor)
-  if (!row || typeof row.id !== "string" || !uuid.test(row.id) || !actor || (row.kind !== "request" && row.kind !== "acceptance") || typeof row.createdAt !== "string") return null
+  if (
+    !row ||
+    typeof row.id !== "string" ||
+    !uuid.test(row.id) ||
+    !actor ||
+    (row.kind !== "request" && row.kind !== "acceptance") ||
+    typeof row.createdAt !== "string"
+  )
+    return null
   if (!(row.readAt === null || typeof row.readAt === "string")) return null
   let actionableRequest: SocialNotification["actionableRequest"] = null
   if (row.actionableRequest !== null && row.actionableRequest !== undefined) {
     const action = object(row.actionableRequest)
-    if (!action || typeof action.requestId !== "string" || !uuid.test(action.requestId) || typeof action.version !== "string") return null
+    if (
+      !action ||
+      typeof action.requestId !== "string" ||
+      !uuid.test(action.requestId) ||
+      typeof action.version !== "string"
+    )
+      return null
     actionableRequest = { requestId: action.requestId, version: action.version }
   }
   return { id: row.id, actor, kind: row.kind, createdAt: row.createdAt, readAt: row.readAt, actionableRequest }
@@ -151,7 +191,10 @@ export function friendsSearchQuery(input: string): string {
   return Array.from(trimmed).slice(0, SHARING_LIMITS.searchCharacters).join("")
 }
 
-export async function fetchFriends(request: { query: string; cursor: string | null }): Promise<CursorPage<FriendEntry>> {
+export async function fetchFriends(request: {
+  query: string
+  cursor: string | null
+}): Promise<CursorPage<FriendEntry>> {
   const params = new URLSearchParams()
   if (request.query) params.set("query", request.query)
   if (request.cursor) params.set("cursor", request.cursor)
@@ -159,7 +202,10 @@ export async function fetchFriends(request: { query: string; cursor: string | nu
   return parsePage(await socialGet(`/api/social/friends${suffix}`), parseFriend)
 }
 
-export async function fetchRequests(request: { direction: "incoming" | "outgoing"; cursor: string | null }): Promise<CursorPage<RequestEntry>> {
+export async function fetchRequests(request: {
+  direction: "incoming" | "outgoing"
+  cursor: string | null
+}): Promise<CursorPage<RequestEntry>> {
   const params = new URLSearchParams({ direction: request.direction })
   if (request.cursor) params.set("cursor", request.cursor)
   return parsePage(await socialGet(`/api/social/requests?${params.toString()}`), parseRequest)
@@ -186,15 +232,24 @@ export async function sendFriendRequest(targetUserId: string, idempotencyKey: st
 
 /** Accept binds the path and version from the current row or notification. Never substitute a newer request. */
 export async function acceptRequest(input: { targetUserId: string; requestId: string; version: string }) {
-  return socialWrite(`/api/social/requests/${input.requestId}/accept`, "POST", { targetUserId: input.targetUserId, version: input.version })
+  return socialWrite(`/api/social/requests/${input.requestId}/accept`, "POST", {
+    targetUserId: input.targetUserId,
+    version: input.version,
+  })
 }
 
 export async function declineRequest(input: { targetUserId: string; requestId: string; version: string }) {
-  return socialWrite(`/api/social/requests/${input.requestId}/decline`, "POST", { targetUserId: input.targetUserId, version: input.version })
+  return socialWrite(`/api/social/requests/${input.requestId}/decline`, "POST", {
+    targetUserId: input.targetUserId,
+    version: input.version,
+  })
 }
 
 export async function cancelRequest(input: { targetUserId: string; requestId: string; version: string }) {
-  return socialWrite(`/api/social/requests/${input.requestId}`, "DELETE", { targetUserId: input.targetUserId, version: input.version })
+  return socialWrite(`/api/social/requests/${input.requestId}`, "DELETE", {
+    targetUserId: input.targetUserId,
+    version: input.version,
+  })
 }
 
 export async function unfriendUser(targetUserId: string) {

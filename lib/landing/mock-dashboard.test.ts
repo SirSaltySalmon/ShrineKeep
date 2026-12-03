@@ -68,11 +68,15 @@ describe("pathTo", () => {
 
 describe("resolveDrop", () => {
   it("moves an item into the box it is dropped on", () => {
-    expect(resolveDrop({ kind: "item", id: "loose" }, { to: "box", boxId: "vinyl" }, state(null))).toEqual({ boxId: "vinyl" })
+    expect(resolveDrop({ kind: "item", id: "loose" }, { to: "box", boxId: "vinyl" }, state(null))).toEqual({
+      boxId: "vinyl",
+    })
   })
 
   it("moves an item to the root from a breadcrumb", () => {
-    expect(resolveDrop({ kind: "item", id: "unbuilt" }, { to: "box", boxId: null }, state("backlog"))).toEqual({ boxId: null })
+    expect(resolveDrop({ kind: "item", id: "unbuilt" }, { to: "box", boxId: null }, state("backlog"))).toEqual({
+      boxId: null,
+    })
   })
 
   it("resolves the parent zone to the open box's parent", () => {
@@ -95,8 +99,12 @@ describe("resolveDrop", () => {
   })
 
   it("moves a box into an unrelated box or out to the root", () => {
-    expect(resolveDrop({ kind: "box", id: "vinyl" }, { to: "box", boxId: "deep" }, state(null))).toEqual({ boxId: "deep" })
-    expect(resolveDrop({ kind: "box", id: "backlog" }, { to: "box", boxId: null }, state("mecha"))).toEqual({ boxId: null })
+    expect(resolveDrop({ kind: "box", id: "vinyl" }, { to: "box", boxId: "deep" }, state(null))).toEqual({
+      boxId: "deep",
+    })
+    expect(resolveDrop({ kind: "box", id: "backlog" }, { to: "box", boxId: null }, state("mecha"))).toEqual({
+      boxId: null,
+    })
   })
 
   it("ignores a drag of something that no longer exists", () => {

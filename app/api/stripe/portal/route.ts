@@ -2,11 +2,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { NextResponse } from "next/server"
 import { stripe } from "@/lib/stripe/server"
 import { assertNotSandbox } from "@/lib/judge/sandbox"
-import {
-  captureRouteException,
-  captureRouteMessage,
-  startRouteSpan,
-} from "@/lib/monitoring/sentry"
+import { captureRouteException, captureRouteMessage, startRouteSpan } from "@/lib/monitoring/sentry"
 
 export const runtime = "nodejs"
 

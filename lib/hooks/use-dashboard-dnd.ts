@@ -103,11 +103,7 @@ export function useDashboardDnd({
 
       const moveItemIds =
         selectedItemIds.has(itemId) && selectedItemIds.size > 0
-          ? items
-              .filter(
-                (i) => selectedItemIds.has(i.id) && (i.box_id ?? null) === currentItemBoxId
-              )
-              .map((i) => i.id)
+          ? items.filter((i) => selectedItemIds.has(i.id) && (i.box_id ?? null) === currentItemBoxId).map((i) => i.id)
           : [itemId]
 
       if (moveItemIds.length === 0) return
@@ -144,11 +140,7 @@ export function useDashboardDnd({
       const moveBoxIds =
         selectedBoxIds.has(boxId) && selectedBoxIds.size > 0
           ? boxes
-              .filter(
-                (b) =>
-                  selectedBoxIds.has(b.id) &&
-                  (b.parent_box_id ?? null) === currentBoxParentId
-              )
+              .filter((b) => selectedBoxIds.has(b.id) && (b.parent_box_id ?? null) === currentBoxParentId)
               .map((b) => b.id)
           : [boxId]
 
@@ -162,11 +154,7 @@ export function useDashboardDnd({
         if (!res.ok) throw new Error(await moveErrorMessage(res, "Failed to move box"))
         // Every folder's boxes: counts and inherited sharing change in folders other than the
         // two the boxes moved between.
-        await Promise.all([
-          loadBoxes(),
-          loadItems(currentBoxId),
-          invalidateCollectionStats(queryClient),
-        ])
+        await Promise.all([loadBoxes(), loadItems(currentBoxId), invalidateCollectionStats(queryClient)])
       } catch (e) {
         console.error("Error moving box:", e)
         alertMoveFailed(e)

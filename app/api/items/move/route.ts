@@ -29,10 +29,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ success: true, movedCount })
       } catch (error: unknown) {
         if (isPrivacyConflictError(error)) {
-          return NextResponse.json(
-            { error: PRIVACY_CONFLICT_MESSAGE, code: PRIVACY_CONFLICT_CODE },
-            { status: 409 }
-          )
+          return NextResponse.json({ error: PRIVACY_CONFLICT_MESSAGE, code: PRIVACY_CONFLICT_CODE }, { status: 409 })
         }
         if (
           error instanceof Error &&
@@ -42,8 +39,7 @@ export async function POST(request: NextRequest) {
         ) {
           return NextResponse.json({ error: error.message }, { status: 400 })
         }
-        const message =
-          error instanceof Error ? error.message : "Failed to move item"
+        const message = error instanceof Error ? error.message : "Failed to move item"
         return NextResponse.json({ error: message }, { status: 500 })
       }
     }

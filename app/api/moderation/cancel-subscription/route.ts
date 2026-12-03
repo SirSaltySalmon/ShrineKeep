@@ -1,17 +1,13 @@
 import type { NextRequest } from "next/server"
 import { cancelUserProSubscription } from "@/lib/moderation/cancel-user-subscription"
 import { requireModerator } from "@/lib/moderation/moderator-session"
-import {
-  moderationJsonResponse,
-  moderationOptionsResponse,
-} from "@/lib/moderation/request-auth"
+import { moderationJsonResponse, moderationOptionsResponse } from "@/lib/moderation/request-auth"
 import { captureRouteException } from "@/lib/monitoring/sentry"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 
 export const runtime = "nodejs"
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 export async function OPTIONS(request: NextRequest) {
   return moderationOptionsResponse(request)
@@ -35,9 +31,7 @@ export async function POST(request: NextRequest) {
   }
 
   const userId =
-    body && typeof body === "object" && "user_id" in body
-      ? (body as { user_id: unknown }).user_id
-      : undefined
+    body && typeof body === "object" && "user_id" in body ? (body as { user_id: unknown }).user_id : undefined
 
   if (typeof userId !== "string" || !UUID_RE.test(userId)) {
     return moderationJsonResponse(request, { error: "user_id must be a valid UUID" }, 400)

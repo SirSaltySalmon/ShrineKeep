@@ -50,9 +50,7 @@ export default function ForgotPasswordPage() {
             iconClassName="h-9 w-9"
             textClassName="text-fluid-xl font-semibold"
           />
-          <CardTitle className="text-fluid-2xl font-bold text-center min-w-0">
-            Forgot password
-          </CardTitle>
+          <CardTitle className="text-fluid-2xl font-bold text-center min-w-0">Forgot password</CardTitle>
           <CardDescription className="text-center min-w-0">
             Enter your email and we&apos;ll send you a link to reset your password.
           </CardDescription>
@@ -77,9 +75,7 @@ export default function ForgotPasswordPage() {
             {result && !result.ok && (
               <p
                 className={`text-fluid-sm min-w-0 break-words ${
-                  result.code === "rate_limited"
-                    ? "text-amber-600 dark:text-amber-400"
-                    : "text-destructive"
+                  result.code === "rate_limited" ? "text-amber-600 dark:text-amber-400" : "text-destructive"
                 }`}
               >
                 {result.message}
@@ -95,10 +91,7 @@ export default function ForgotPasswordPage() {
             </Button>
           </form>
           <div className="text-center">
-            <Link
-              href="/auth/login"
-              className="text-fluid-sm text-primary hover:underline"
-            >
+            <Link href="/auth/login" className="text-fluid-sm text-primary hover:underline">
               Back to sign in
             </Link>
           </div>

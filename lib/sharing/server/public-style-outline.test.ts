@@ -9,7 +9,12 @@ const media = vi.fn()
 
 async function sharedStyleFor(colorScheme: Record<string, unknown>, borderRadius: string | null = "0") {
   const profile = {
-    id: owner, nickname: "Collector", bio: "", avatar: null, avatarUrl: null, relationship: "none",
+    id: owner,
+    nickname: "Collector",
+    bio: "",
+    avatar: null,
+    avatarUrl: null,
+    relationship: "none",
     sharedStyle: { colorScheme, headerFontFamily: "Inter", bodyFontFamily: "Inter", borderRadius },
   }
   const rpc = vi.fn().mockResolvedValue(response({ revision: "1", viewerCategory: "guest", profile }))
@@ -38,11 +43,14 @@ describe("owner outline on public pages", () => {
     expect(publicStyleProperties(style)).toMatchObject({ "--outline-width": "initial", "--outline-shadow": "initial" })
   })
 
-  it.each(["neon", "url(https://SECRET.invalid)", 2, null])("drops an outline that is not soft or hard: %j", async (outline) => {
-    const style = await sharedStyleFor({ background: "0 0% 100%", outline })
-    expect(style?.colorScheme).toEqual({ background: "0 0% 100%" })
-    expect(JSON.stringify(style)).not.toMatch(/SECRET|neon/)
-  })
+  it.each(["neon", "url(https://SECRET.invalid)", 2, null])(
+    "drops an outline that is not soft or hard: %j",
+    async (outline) => {
+      const style = await sharedStyleFor({ background: "0 0% 100%", outline })
+      expect(style?.colorScheme).toEqual({ background: "0 0% 100%" })
+      expect(JSON.stringify(style)).not.toMatch(/SECRET|neon/)
+    }
+  )
 
   it("sets no outline variables when the owner does not share a style", () => {
     expect(publicStyleProperties(null)).toEqual({})

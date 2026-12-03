@@ -12,7 +12,10 @@ export function coachToolsSettled(
   if (statuses.every((status) => status === "disabled" || status === "unsupported")) {
     return "unsupported"
   }
-  if (statuses.some((status) => status === "unsupported") && !statuses.some((status) => status === "checking" || status === "registering")) {
+  if (
+    statuses.some((status) => status === "unsupported") &&
+    !statuses.some((status) => status === "checking" || status === "registering")
+  ) {
     return "unsupported"
   }
   return "checking"

@@ -23,10 +23,12 @@ function validPrice(value: unknown): value is number {
 }
 
 function validTagIds(value: unknown): value is string[] {
-  return Array.isArray(value) &&
+  return (
+    Array.isArray(value) &&
     value.length <= 256 &&
     value.every((id) => typeof id === "string" && id.length > 0) &&
     new Set(value).size === value.length
+  )
 }
 
 export async function POST(request: NextRequest) {
@@ -62,10 +64,7 @@ export async function POST(request: NextRequest) {
         change.expected_price === undefined &&
         change.current_value === undefined
       ) {
-        return NextResponse.json(
-          { error: "Every change must propose at least one editable field" },
-          { status: 400 }
-        )
+        return NextResponse.json({ error: "Every change must propose at least one editable field" }, { status: 400 })
       }
       if (
         change.name !== undefined &&
@@ -102,13 +101,12 @@ export async function POST(request: NextRequest) {
 
     const updatedAtById = new Map((rows ?? []).map((row) => [row.id, row.updated_at]))
     const conflicts = body.changes
-      .filter((change) => updatedAtById.get(graphMode ? change.id.toLowerCase() : change.id) !== change.expected_updated_at)
+      .filter(
+        (change) => updatedAtById.get(graphMode ? change.id.toLowerCase() : change.id) !== change.expected_updated_at
+      )
       .map((change) => change.id)
     if (conflicts.length > 0) {
-      return NextResponse.json(
-        { error: "Some wishlist items changed after staging", conflicts },
-        { status: 409 }
-      )
+      return NextResponse.json({ error: "Some wishlist items changed after staging", conflicts }, { status: 409 })
     }
 
     const applied: string[] = []

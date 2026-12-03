@@ -27,9 +27,7 @@ test("guest profile keeps both tabs and fetches each surface only when opened", 
 })
 
 test("stale auth cookie still renders the public profile", async ({ context, page }) => {
-  await context.addCookies([
-    { name: "sb-project-auth-token", value: "expired", domain: "localhost", path: "/" },
-  ])
+  await context.addCookies([{ name: "sb-project-auth-token", value: "expired", domain: "localhost", path: "/" }])
   await page.goto(profilePath)
   await expect(page).not.toHaveURL(/\/auth\/login/)
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
@@ -88,7 +86,7 @@ test("owner preview matches a signed-out guest wishlist", async ({ browser }) =>
   await expect(ownerPage).toHaveURL(/\/dashboard/)
   const ownerId = await ownerPage.evaluate(async () => {
     const response = await fetch("/api/settings")
-    const body = await response.json() as { user_id?: string }
+    const body = (await response.json()) as { user_id?: string }
     return body.user_id ?? null
   })
   expect(ownerId).toMatch(/^[0-9a-f-]{36}$/i)
@@ -111,9 +109,9 @@ test("owner preview matches a signed-out guest wishlist", async ({ browser }) =>
     return response.json() as Promise<{ entries: Array<{ name: string; expectedPrice: number | null }> }>
   }, ownerId)
 
-  expect(preview.entries.map((entry) => [entry.name, entry.expectedPrice]))
-    .toEqual(guest.entries.map((entry) => [entry.name, entry.expectedPrice]))
+  expect(preview.entries.map((entry) => [entry.name, entry.expectedPrice])).toEqual(
+    guest.entries.map((entry) => [entry.name, entry.expectedPrice])
+  )
   await ownerContext.close()
   await guestContext.close()
 })
-

@@ -7,10 +7,7 @@ import { ensureGraphUser } from "@/lib/graph/ensure-user"
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>
 
 /** Ensure demo tag names exist for the user; returns stable name → id map for paste payloads. */
-export async function ensureDemoTagIds(
-  supabase: Supabase,
-  userId: string
-): Promise<Map<string, string>> {
+export async function ensureDemoTagIds(supabase: Supabase, userId: string): Promise<Map<string, string>> {
   if (getDataBackend() === "neo4j") {
     await ensureGraphUser(userId)
     return ensureGraphDemoTagIds(userId, DEMO_TAG_SPECS)

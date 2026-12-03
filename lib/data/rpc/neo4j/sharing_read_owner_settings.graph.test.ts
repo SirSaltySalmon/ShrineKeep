@@ -39,14 +39,14 @@ describe("sharing_read_owner_settings on Neo4j matches the SQL function", () => 
     const pair = await createPair({ spec: {} })
     await callBoth(pair, "sharing_read_owner_settings", read)
     // Tokens are unique: give each side its own and compare the rest.
-    await pair.world.pg.query("UPDATE public.user_settings SET wishlist_share_token = $2, wishlist_link_enabled = true WHERE user_id = $1", [
-      pair.sql.userId,
-      token,
-    ])
-    await pair.world.pg.query("UPDATE public.user_settings SET wishlist_share_token = $2, wishlist_link_enabled = true WHERE user_id = $1", [
-      pair.graph.userId,
-      `${token}_g`,
-    ])
+    await pair.world.pg.query(
+      "UPDATE public.user_settings SET wishlist_share_token = $2, wishlist_link_enabled = true WHERE user_id = $1",
+      [pair.sql.userId, token]
+    )
+    await pair.world.pg.query(
+      "UPDATE public.user_settings SET wishlist_share_token = $2, wishlist_link_enabled = true WHERE user_id = $1",
+      [pair.graph.userId, `${token}_g`]
+    )
     await pair.world.syncGraph()
     const sql = await pair.world.service.rpc("sharing_read_owner_settings", read(pair.sql))
     const graph = await callGraphRpc("sharing_read_owner_settings", read(pair.graph))

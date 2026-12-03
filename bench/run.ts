@@ -70,7 +70,8 @@ interface ScenarioResult {
 
 function describeError(error: unknown): string {
   if (error instanceof Error) return error.message
-  if (typeof error === "object" && error !== null && "message" in error) return String((error as { message: unknown }).message)
+  if (typeof error === "object" && error !== null && "message" in error)
+    return String((error as { message: unknown }).message)
   return typeof error === "string" ? error : JSON.stringify(error)
 }
 
@@ -85,15 +86,28 @@ async function loadScenarios(filter: string | undefined): Promise<Scenario[]> {
     const exported = loaded.default?.default ?? loaded.default
     const list: Scenario[] = Array.isArray(exported) ? exported : [exported]
     for (const scenario of list) {
-      if (!scenario || typeof scenario.name !== "string") throw new Error(`${file} must default-export a scenario or an array of scenarios`)
+      if (!scenario || typeof scenario.name !== "string")
+        throw new Error(`${file} must default-export a scenario or an array of scenarios`)
       if (!filter || scenario.name.includes(filter)) scenarios.push(scenario)
     }
   }
   return scenarios
 }
 
-async function runScenario(scenario: Scenario, ctx: BenchContext, iterationsOverride: number | undefined): Promise<ScenarioResult> {
-  const result: ScenarioResult = { scenario: scenario.name, title: scenario.title, notes: scenario.notes, scale: ctx.scale, status: "ok", failures: {}, timings: {} }
+async function runScenario(
+  scenario: Scenario,
+  ctx: BenchContext,
+  iterationsOverride: number | undefined
+): Promise<ScenarioResult> {
+  const result: ScenarioResult = {
+    scenario: scenario.name,
+    title: scenario.title,
+    notes: scenario.notes,
+    scale: ctx.scale,
+    status: "ok",
+    failures: {},
+    timings: {},
+  }
   let names = CONTENDERS.filter((name) => scenario.contenders[name])
   let params: unknown
   let prepared = false
@@ -167,7 +181,10 @@ async function runScenario(scenario: Scenario, ctx: BenchContext, iterationsOver
 }
 
 function markdown(results: ScenarioResult[]): string {
-  const lines = ["| Scenario | Scale | App today p50 / p95 (ms) | Best SQL p50 / p95 | Cypher p50 / p95 | Fastest |", "|---|---|---|---|---|---|"]
+  const lines = [
+    "| Scenario | Scale | App today p50 / p95 (ms) | Best SQL p50 / p95 | Cypher p50 / p95 | Fastest |",
+    "|---|---|---|---|---|---|",
+  ]
   const cellFor = (result: ScenarioResult, name: ContenderName) => {
     const timing = result.timings[name]
     if (timing) return `${timing.p50} / ${timing.p95}`
@@ -175,11 +192,17 @@ function markdown(results: ScenarioResult[]): string {
   }
   for (const result of results) {
     if (result.status !== "ok") {
-      lines.push(`| ${result.scenario} | ${result.scale} | ${result.status.toUpperCase()}: ${(result.detail ?? "").replace(/\|/g, "/").slice(0, 160)} | | | |`)
+      lines.push(
+        `| ${result.scenario} | ${result.scale} | ${result.status.toUpperCase()}: ${(result.detail ?? "").replace(/\|/g, "/").slice(0, 160)} | | | |`
+      )
       continue
     }
-    const ranked = CONTENDERS.filter((name) => result.timings[name]).sort((a, b) => result.timings[a]!.p50 - result.timings[b]!.p50)
-    lines.push(`| ${result.scenario} | ${result.scale} | ${cellFor(result, "app")} | ${cellFor(result, "sql")} | ${cellFor(result, "cypher")} | ${ranked[0]} |`)
+    const ranked = CONTENDERS.filter((name) => result.timings[name]).sort(
+      (a, b) => result.timings[a]!.p50 - result.timings[b]!.p50
+    )
+    lines.push(
+      `| ${result.scenario} | ${result.scale} | ${cellFor(result, "app")} | ${cellFor(result, "sql")} | ${cellFor(result, "cypher")} | ${ranked[0]} |`
+    )
   }
   return lines.join("\n")
 }
@@ -199,7 +222,8 @@ async function main() {
     for (const scale of scales) {
       const focus = focusUserId(scale)
       const seeded = await pool.query("SELECT count(*)::int AS n FROM public.boxes WHERE user_id = $1", [focus])
-      if (seeded.rows[0].n === 0) throw new Error(`No data for scale "${scale}". Run: npm run bench:seed -- --scale ${scale}`)
+      if (seeded.rows[0].n === 0)
+        throw new Error(`No data for scale "${scale}". Run: npm run bench:seed -- --scale ${scale}`)
       const ctx: BenchContext = {
         scale,
         focusUserId: focus,
@@ -215,8 +239,16 @@ async function main() {
       for (const scenario of scenarios) {
         const result = await runScenario(scenario, ctx, iterations)
         results.push(result)
-        const failed = CONTENDERS.filter((name) => result.failures[name]).map((name) => `${name} FAILS (${result.failures[name]})`)
-        const summary = result.status === "ok" ? CONTENDERS.filter((name) => result.timings[name]).map((name) => `${name} ${result.timings[name]!.p50}ms`).concat(failed).join(", ") : `${result.status}: ${result.detail}`
+        const failed = CONTENDERS.filter((name) => result.failures[name]).map(
+          (name) => `${name} FAILS (${result.failures[name]})`
+        )
+        const summary =
+          result.status === "ok"
+            ? CONTENDERS.filter((name) => result.timings[name])
+                .map((name) => `${name} ${result.timings[name]!.p50}ms`)
+                .concat(failed)
+                .join(", ")
+            : `${result.status}: ${result.detail}`
         console.log(`[${scale}] ${scenario.name}: ${summary}`)
       }
     }

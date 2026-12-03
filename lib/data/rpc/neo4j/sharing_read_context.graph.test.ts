@@ -27,7 +27,12 @@ describe("sharing_read_context on Neo4j matches the SQL function", () => {
   it("answers every viewer the same way, shared style included", async () => {
     const answers: Record<string, any> = {}
     for (const label of Object.keys(fx.viewers)) {
-      answers[label] = await expectSameRpc(fx.world, "sharing_read_context", context(fx.ownerId, fx.viewers[label]), label)
+      answers[label] = await expectSameRpc(
+        fx.world,
+        "sharing_read_context",
+        context(fx.ownerId, fx.viewers[label]),
+        label
+      )
     }
     expect(answers.guest.data.viewerCategory).toBe("guest")
     expect(answers.guest.data.profile.sharedStyle).not.toBeNull()
@@ -47,7 +52,11 @@ describe("sharing_read_context on Neo4j matches the SQL function", () => {
     expect(data.data.profile.nickname).toMatch(/^Collector-/)
     await expectSameRpc(fx.world, "sharing_read_context", context(fx.viewers.friend, fx.viewers.stranger))
     // Upper-case ids are cast like Postgres does.
-    await expectSameRpc(fx.world, "sharing_read_context", context(fx.ownerId.toUpperCase(), fx.viewers.friend!.toUpperCase()))
+    await expectSameRpc(
+      fx.world,
+      "sharing_read_context",
+      context(fx.ownerId.toUpperCase(), fx.viewers.friend!.toUpperCase())
+    )
   })
 
   it("hides unpublishable and unknown owners", async () => {

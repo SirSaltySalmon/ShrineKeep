@@ -24,10 +24,12 @@ function validPrice(value: unknown): value is number {
 }
 
 function validTagIds(value: unknown): value is string[] {
-  return Array.isArray(value) &&
+  return (
+    Array.isArray(value) &&
     value.length <= 256 &&
     value.every((id) => typeof id === "string" && id.length > 0) &&
     new Set(value).size === value.length
+  )
 }
 
 export async function POST(request: NextRequest) {
@@ -57,10 +59,7 @@ export async function POST(request: NextRequest) {
       }
       ids.add(change.id)
       if (typeof change.expected_updated_at !== "string" || !change.expected_updated_at) {
-        return NextResponse.json(
-          { error: "Every change requires expected_updated_at" },
-          { status: 400 }
-        )
+        return NextResponse.json({ error: "Every change requires expected_updated_at" }, { status: 400 })
       }
       if (
         change.name === undefined &&
@@ -69,10 +68,7 @@ export async function POST(request: NextRequest) {
         change.current_value === undefined &&
         change.acquisition_price === undefined
       ) {
-        return NextResponse.json(
-          { error: "Every change must propose at least one editable field" },
-          { status: 400 }
-        )
+        return NextResponse.json({ error: "Every change must propose at least one editable field" }, { status: 400 })
       }
       if (
         change.name !== undefined &&
@@ -109,7 +105,9 @@ export async function POST(request: NextRequest) {
 
     const updatedAtById = new Map((currentRows ?? []).map((row) => [row.id, row.updated_at]))
     const conflicts = body.changes
-      .filter((change) => updatedAtById.get(graphMode ? change.id.toLowerCase() : change.id) !== change.expected_updated_at)
+      .filter(
+        (change) => updatedAtById.get(graphMode ? change.id.toLowerCase() : change.id) !== change.expected_updated_at
+      )
       .map((change) => change.id)
     if (conflicts.length > 0) {
       return NextResponse.json(
@@ -130,12 +128,8 @@ export async function POST(request: NextRequest) {
             ...(change.name !== undefined ? { name: change.name } : {}),
             ...(change.description !== undefined ? { description: change.description } : {}),
             ...(change.tag_ids !== undefined ? { tag_ids: change.tag_ids } : {}),
-            ...(change.current_value !== undefined
-              ? { current_value: change.current_value }
-              : {}),
-            ...(change.acquisition_price !== undefined
-              ? { acquisition_price: change.acquisition_price }
-              : {}),
+            ...(change.current_value !== undefined ? { current_value: change.current_value } : {}),
+            ...(change.acquisition_price !== undefined ? { acquisition_price: change.acquisition_price } : {}),
           },
         })
         applied.push(change.id)

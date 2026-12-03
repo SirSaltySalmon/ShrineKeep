@@ -73,18 +73,26 @@ describe("/api/settings", () => {
     const chain = mockMutableSettings()
     const response = await PUT(makePutRequest({ restart_ai_tutorial: true, ai_widget_visible: false }) as any)
     expect(response.status).toBe(200)
-    expect(chain.upsert).toHaveBeenCalledWith({
-      user_id: "u1", ai_widget_visible: true, dashboard_demo_prompt_dismissed: false,
-      ai_tutorial_reset_at: expect.any(String),
-    }, { onConflict: "user_id" })
+    expect(chain.upsert).toHaveBeenCalledWith(
+      {
+        user_id: "u1",
+        ai_widget_visible: true,
+        dashboard_demo_prompt_dismissed: false,
+        ai_tutorial_reset_at: expect.any(String),
+      },
+      { onConflict: "user_id" }
+    )
     expect(Number.isNaN(Date.parse(chain.upsert.mock.calls[0][0].ai_tutorial_reset_at))).toBe(false)
   })
 
-  it.each([{ ai_widget_visible: "false" }, { restart_ai_tutorial: 1 }, { ai_widget_visible: null }])("rejects malformed AI preferences %j", async (body) => {
-    const chain = mockMutableSettings()
-    expect((await PUT(makePutRequest(body) as any)).status).toBe(400)
-    expect(chain.upsert).not.toHaveBeenCalled()
-  })
+  it.each([{ ai_widget_visible: "false" }, { restart_ai_tutorial: 1 }, { ai_widget_visible: null }])(
+    "rejects malformed AI preferences %j",
+    async (body) => {
+      const chain = mockMutableSettings()
+      expect((await PUT(makePutRequest(body) as any)).status).toBe(400)
+      expect(chain.upsert).not.toHaveBeenCalled()
+    }
+  )
 
   it("does not report success when a preference save fails", async () => {
     mockMutableSettings({ message: "Database unavailable" })
@@ -199,7 +207,11 @@ describe("/api/settings", () => {
     })
 
     it("GET returns a saved hard outline", async () => {
-      mockStoredSettings({ user_id: "u1", color_scheme: { background: "0 0% 100%", outline: "hard" }, border_radius: null })
+      mockStoredSettings({
+        user_id: "u1",
+        color_scheme: { background: "0 0% 100%", outline: "hard" },
+        border_radius: null,
+      })
       const body = await (await GET(new Request("http://localhost/api/settings") as any)).json()
       expect(body.color_scheme.outline).toBe("hard")
     })
@@ -332,7 +344,10 @@ describe("/api/settings", () => {
 
     beforeEach(() => {
       process.env.DATA_BACKEND = "neo4j"
-      mockSaveProfileSettingsToGraph.mockResolvedValue({ wishlist_link_enabled: true, wishlist_share_token: "graph-token-1" })
+      mockSaveProfileSettingsToGraph.mockResolvedValue({
+        wishlist_link_enabled: true,
+        wishlist_share_token: "graph-token-1",
+      })
       mockReadOwnerSettings.mockResolvedValue({ ok: true, data: graphSharing })
       mockGenerateShareToken.mockReturnValue("fresh-token")
     })
@@ -362,7 +377,11 @@ describe("/api/settings", () => {
     it("sends the link toggle to the graph without reading the token from Postgres", async () => {
       const { chain } = mockNeo4jSettings()
       await PUT(makePutRequest({ wishlist_link_enabled: true }) as any)
-      expect(mockSaveProfileSettingsToGraph).toHaveBeenCalledWith("u1", { wishlist_link_enabled: true }, mockGenerateShareToken)
+      expect(mockSaveProfileSettingsToGraph).toHaveBeenCalledWith(
+        "u1",
+        { wishlist_link_enabled: true },
+        mockGenerateShareToken
+      )
       expect(chain.single).not.toHaveBeenCalled()
     })
 
@@ -388,7 +407,10 @@ describe("/api/settings", () => {
 
     it("returns what the graph saved when the read-back fails, never the stale row", async () => {
       mockNeo4jSettings()
-      mockSaveProfileSettingsToGraph.mockResolvedValue({ wishlist_link_enabled: true, wishlist_share_token: "new-token" })
+      mockSaveProfileSettingsToGraph.mockResolvedValue({
+        wishlist_link_enabled: true,
+        wishlist_share_token: "new-token",
+      })
       mockReadOwnerSettings.mockRejectedValue(new Error("graph down"))
       const response = await PUT(makePutRequest({ regenerate_wishlist_token: true }) as any)
       expect(response.status).toBe(200)
@@ -400,7 +422,13 @@ describe("/api/settings", () => {
       const selectChain = {
         eq: vi.fn().mockReturnThis(),
         single: vi.fn().mockResolvedValue({
-          data: { user_id: "u1", color_scheme: null, border_radius: null, wishlist_link_enabled: false, wishlist_share_token: "stale" },
+          data: {
+            user_id: "u1",
+            color_scheme: null,
+            border_radius: null,
+            wishlist_link_enabled: false,
+            wishlist_share_token: "stale",
+          },
           error: null,
         }),
       }
@@ -409,7 +437,11 @@ describe("/api/settings", () => {
         from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnValue(selectChain) }),
       })
       const body = await (await GET(new Request("http://localhost/api/settings") as any)).json()
-      expect(body).toMatchObject({ wishlist_link_enabled: true, wishlist_share_token: "graph-token-1", public_bio: "graph bio" })
+      expect(body).toMatchObject({
+        wishlist_link_enabled: true,
+        wishlist_share_token: "graph-token-1",
+        public_bio: "graph bio",
+      })
 
       mockReadOwnerSettings.mockResolvedValue({ ok: false, error: "unavailable", status: 503 })
       expect((await GET(new Request("http://localhost/api/settings") as any)).status).toBe(500)

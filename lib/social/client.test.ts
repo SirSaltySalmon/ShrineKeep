@@ -32,7 +32,11 @@ describe("friends search paging", () => {
       expect(url).not.toContain("cursor=")
       return Response.json({
         entries: Array.from({ length: 20 }, (_, index) => ({
-          profile: { id: `e1000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`, nickname: `RemoteAlpha ${index}`, avatar: null },
+          profile: {
+            id: `e1000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
+            nickname: `RemoteAlpha ${index}`,
+            avatar: null,
+          },
           acceptedAt: "2026-01-01T00:00:00.000Z",
         })),
         hasMore: true,
@@ -48,14 +52,23 @@ describe("friends search paging", () => {
 
   it("caps rendered rows even if a response over-fetches", async () => {
     expect(boundSocialPage(Array.from({ length: 200 }, (_, index) => index))).toHaveLength(20)
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({
-      entries: Array.from({ length: 21 }, (_, index) => ({
-        profile: { id: `e1000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`, nickname: `N${index}`, avatar: null },
-        acceptedAt: "2026-01-01T00:00:00.000Z",
-      })),
-      hasMore: true,
-      nextCursor: "cursor-2",
-    })))
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          entries: Array.from({ length: 21 }, (_, index) => ({
+            profile: {
+              id: `e1000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
+              nickname: `N${index}`,
+              avatar: null,
+            },
+            acceptedAt: "2026-01-01T00:00:00.000Z",
+          })),
+          hasMore: true,
+          nextCursor: "cursor-2",
+        })
+      )
+    )
     const page = await fetchFriends({ query: "", cursor: null })
     expect(page.entries).toHaveLength(20)
   })
@@ -76,12 +89,19 @@ describe("stale request binding", () => {
     })
     vi.stubGlobal("fetch", fetchMock)
     const notification = { actionableRequest: { requestId: staleId, version: "1" }, newerRequestId: newerId }
-    await acceptRequest({ targetUserId: target, requestId: notification.actionableRequest.requestId, version: notification.actionableRequest.version })
+    await acceptRequest({
+      targetUserId: target,
+      requestId: notification.actionableRequest.requestId,
+      version: notification.actionableRequest.version,
+    })
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   it("surfaces stale_request instead of retrying a different id", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: { code: "stale_request", status: 409 } }, { status: 409 })))
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ error: { code: "stale_request", status: 409 } }, { status: 409 }))
+    )
     await expect(acceptRequest({ targetUserId: target, requestId: staleId, version: "1" })).rejects.toMatchObject({
       error: { code: "stale_request", status: 409 },
     })

@@ -18,15 +18,9 @@ function fakeReads() {
 describe("folder query factories", () => {
   it("use the dashboard keys", () => {
     const reads = fakeReads()
-    expect(folderItemsQueryOptions(reads, "u1", "b1", "cat").queryKey).toEqual(
-      dashboardKeys.items("u1", "b1", "cat"),
-    )
-    expect(folderItemsQueryOptions(reads, "u1", null, "").queryKey).toEqual(
-      dashboardKeys.items("u1", "root", ""),
-    )
-    expect(folderUnacquiredQueryOptions(reads, "u1", "b1").queryKey).toEqual(
-      dashboardKeys.unacquired("u1", "b1"),
-    )
+    expect(folderItemsQueryOptions(reads, "u1", "b1", "cat").queryKey).toEqual(dashboardKeys.items("u1", "b1", "cat"))
+    expect(folderItemsQueryOptions(reads, "u1", null, "").queryKey).toEqual(dashboardKeys.items("u1", "root", ""))
+    expect(folderUnacquiredQueryOptions(reads, "u1", "b1").queryKey).toEqual(dashboardKeys.unacquired("u1", "b1"))
   })
 
   it("carry only a key and a read", () => {

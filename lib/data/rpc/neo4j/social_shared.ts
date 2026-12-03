@@ -26,7 +26,11 @@ const INT64_MIN = BigInt("-9223372036854775808")
 
 /** What PostgREST reports when an argument does not cast to its SQL type (before the function body runs). */
 export class InvalidInputSyntaxError extends Error {
-  constructor(type: string, value: unknown, readonly code = "22P02") {
+  constructor(
+    type: string,
+    value: unknown,
+    readonly code = "22P02"
+  ) {
     super(`invalid input syntax for type ${type}: "${String(value)}"`)
     this.name = "InvalidInputSyntaxError"
   }
@@ -118,7 +122,11 @@ export async function lockAccounts(tx: GraphTx, ...userIds: string[]): Promise<v
 
 /** `sharing_private.revision_payload`. */
 export async function revisionPayload(tx: GraphTx, userId: string): Promise<{ revision: string } | null> {
-  const [row] = await rows(tx, "MATCH (u:User {id: $id}) RETURN toString(coalesce(u.sharing_revision, 0)) AS revision", { id: userId })
+  const [row] = await rows(
+    tx,
+    "MATCH (u:User {id: $id}) RETURN toString(coalesce(u.sharing_revision, 0)) AS revision",
+    { id: userId }
+  )
   return row ? { revision: row.revision as string } : null
 }
 
@@ -267,8 +275,19 @@ RETURN toString(a.sharing_revision) AS revision`
 
 /** Microseconds since the epoch: exact for any date in range of a double (about 285 years either side). */
 function epochMicros(value: unknown): number {
-  const parts = value as { year: number; month: number; day: number; hour: number; minute: number; second: number; nanosecond: number; timeZoneOffsetSeconds?: number }
-  const millis = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second) - (parts.timeZoneOffsetSeconds ?? 0) * 1000
+  const parts = value as {
+    year: number
+    month: number
+    day: number
+    hour: number
+    minute: number
+    second: number
+    nanosecond: number
+    timeZoneOffsetSeconds?: number
+  }
+  const millis =
+    Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second) -
+    (parts.timeZoneOffsetSeconds ?? 0) * 1000
   return millis * 1000 + Math.floor(parts.nanosecond / 1000)
 }
 

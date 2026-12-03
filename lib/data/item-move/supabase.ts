@@ -56,11 +56,7 @@ export async function deleteSupabaseItems(
     console.error("Error fetching photos:", photosError)
   }
 
-  const { error: deleteError } = await supabase
-    .from("items")
-    .delete()
-    .in("id", itemIds)
-    .eq("user_id", userId)
+  const { error: deleteError } = await supabase.from("items").delete().in("id", itemIds).eq("user_id", userId)
 
   if (deleteError) throw deleteError
 

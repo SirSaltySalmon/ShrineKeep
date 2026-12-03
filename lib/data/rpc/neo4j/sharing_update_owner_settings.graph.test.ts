@@ -4,7 +4,16 @@ import { afterAll, describe, expect, it, vi } from "vitest"
 import { callGraphRpc } from "@/lib/data/rpc"
 import { comparableSnapshot, snapshotGraph } from "@/lib/graph/testing/world"
 import { readRows } from "@/lib/graph/tx"
-import { callBoth, cleanupWorlds, createPair, deepTree, revisions, type Pair, type SettingsFixture, type Side } from "./sharing_settings_testing"
+import {
+  callBoth,
+  cleanupWorlds,
+  createPair,
+  deepTree,
+  revisions,
+  type Pair,
+  type SettingsFixture,
+  type Side,
+} from "./sharing_settings_testing"
 
 // Real databases: keep the graph config's budgets even when the default config picks this file up.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 120_000 })
@@ -36,12 +45,9 @@ async function pairFor(fixture: SettingsFixture, extraUsers = 0): Promise<Pair> 
 
 async function save(pair: Pair, settings: Settings) {
   const current = await revisions(pair)
-  return callBoth(
-    pair,
-    "sharing_update_owner_settings",
-    (side: Side) => argsFor(side, settings, current[side.role]),
-    { write: true }
-  )
+  return callBoth(pair, "sharing_update_owner_settings", (side: Side) => argsFor(side, settings, current[side.role]), {
+    write: true,
+  })
 }
 
 function argsFor(side: Side, settings: Settings, revision: string): Record<string, unknown> {
@@ -85,7 +91,11 @@ describe("sharing_update_owner_settings on Neo4j matches the SQL function", () =
   it("saves display name, bio, style and root values, writing the name to both stores", async () => {
     const pair = await pairFor(deepTree)
     const outcome = await save(pair, { nickname: "  Displayed  ", bio: "plain bio", style: true, rootFinancials: true })
-    expect(outcome.graph.data).toMatchObject({ wishlistShareToken: null, wishlistGuestTotalCount: 2, wishlistGuestVisibleCount: 1 })
+    expect(outcome.graph.data).toMatchObject({
+      wishlistShareToken: null,
+      wishlistGuestTotalCount: 2,
+      wishlistGuestVisibleCount: 1,
+    })
     expect(await names(pair)).toEqual({ sql: "Displayed", graphInPostgres: "Displayed", graph: "Displayed" })
     await save(pair, { nickname: null })
     expect(await names(pair)).toEqual({ sql: "", graphInPostgres: "", graph: "" })
@@ -129,8 +139,18 @@ describe("sharing_update_owner_settings on Neo4j matches the SQL function", () =
   })
 
   it("an owner who cannot publish may still save an all-private profile", async () => {
-    const pair = await pairFor({ ...deepTree, root: { collection: "private", wishlist: "private" }, audiences: [], unpublishable: "sandbox" })
-    const outcome = await save(pair, { nickname: "Quiet", bio: "hidden", rootCollection: "private", rootWishlist: "private" })
+    const pair = await pairFor({
+      ...deepTree,
+      root: { collection: "private", wishlist: "private" },
+      audiences: [],
+      unpublishable: "sandbox",
+    })
+    const outcome = await save(pair, {
+      nickname: "Quiet",
+      bio: "hidden",
+      rootCollection: "private",
+      rootWishlist: "private",
+    })
     expect(outcome.graph.ok).toBe(true)
   })
 })
@@ -138,7 +158,10 @@ describe("sharing_update_owner_settings on Neo4j matches the SQL function", () =
 describe("sharing_update_owner_settings on Neo4j: refusals match the SQL function and change nothing", () => {
   it("a stale revision is a revision conflict", async () => {
     const pair = await pairFor(deepTree)
-    const outcome = await save(pair, { rootCollection: "private", revision: (rev) => (BigInt(rev) + BigInt(1)).toString() })
+    const outcome = await save(pair, {
+      rootCollection: "private",
+      revision: (rev) => (BigInt(rev) + BigInt(1)).toString(),
+    })
     expect(outcome.graph).toEqual({ ok: false, error: { code: "revision_conflict", status: 409 } })
   })
 
@@ -180,7 +203,10 @@ describe("sharing_update_owner_settings on Neo4j: refusals match the SQL functio
     const pair = await pairFor(deepTree, 1)
     const taken = token()
     const holder = pair.world.users[2].id
-    await pair.world.pg.query("UPDATE public.user_settings SET wishlist_share_token = $2 WHERE user_id = $1", [holder, taken])
+    await pair.world.pg.query("UPDATE public.user_settings SET wishlist_share_token = $2 WHERE user_id = $1", [
+      holder,
+      taken,
+    ])
     await pair.world.syncGraph()
     const current = await revisions(pair)
     const graphBefore = comparableSnapshot(await snapshotGraph(pair.graph.userId))

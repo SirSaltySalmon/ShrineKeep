@@ -20,7 +20,7 @@ export function descriptionContext(description: string | null, includeFull = fal
     }
   }
   return {
-    description: includeFull ? description : description?.slice(0, DESCRIPTION_PREVIEW_LENGTH) ?? null,
+    description: includeFull ? description : (description?.slice(0, DESCRIPTION_PREVIEW_LENGTH) ?? null),
     description_truncated: !includeFull && (description?.length ?? 0) > DESCRIPTION_PREVIEW_LENGTH,
     description_urls: Array.from(urls),
   }

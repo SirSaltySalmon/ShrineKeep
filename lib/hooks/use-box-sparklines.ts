@@ -50,10 +50,7 @@ export function sparklineIdsKey(boxIds: readonly string[]): string {
 }
 
 /** One round trip per `BOX_SPARKLINE_MAX_BOXES` ids: a single request for any ordinary grid. */
-export async function fetchBoxSparklines(
-  boxIds: readonly string[],
-  signal?: AbortSignal
-): Promise<BoxSparklineMap> {
+export async function fetchBoxSparklines(boxIds: readonly string[], signal?: AbortSignal): Promise<BoxSparklineMap> {
   if (boxIds.length === 0) return {}
   const batches: string[][] = []
   for (let i = 0; i < boxIds.length; i += BOX_SPARKLINE_MAX_BOXES) {
@@ -98,9 +95,7 @@ export function useBoxSparklines(
   const snapshot = useStatsSnapshot({ enabled: queryEnabled, ownerId, revalidateKey: idsKey })
   const fromSnapshot = useMemo(
     () =>
-      queryEnabled && snapshot.status === "ready" && snapshot.index
-        ? snapshotSparklines(snapshot.index, ids)
-        : null,
+      queryEnabled && snapshot.status === "ready" && snapshot.index ? snapshotSparklines(snapshot.index, ids) : null,
     [queryEnabled, snapshot.status, snapshot.index, ids]
   )
 

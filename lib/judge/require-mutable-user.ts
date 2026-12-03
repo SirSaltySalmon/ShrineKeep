@@ -30,8 +30,7 @@ export function writesFrozenResponse(): NextResponse {
 }
 
 export async function requireMutableUser(): Promise<
-  | { ok: true; supabase: Supabase; user: User }
-  | { ok: false; response: NextResponse }
+  { ok: true; supabase: Supabase; user: User } | { ok: false; response: NextResponse }
 > {
   if (writesFrozen()) {
     return { ok: false, response: writesFrozenResponse() }

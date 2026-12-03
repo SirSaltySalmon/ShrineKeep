@@ -71,10 +71,9 @@ function LoginForm() {
     })
 
     if (error) {
-      const msg =
-        error.message?.toLowerCase().includes("provider is not enabled")
-          ? "Google sign-in is not enabled for this app. Enable it in Supabase: Authentication → Providers → Google. See SETUP.md for steps."
-          : error.message
+      const msg = error.message?.toLowerCase().includes("provider is not enabled")
+        ? "Google sign-in is not enabled for this app. Enable it in Supabase: Authentication → Providers → Google. See SETUP.md for steps."
+        : error.message
       setError(msg)
       setLoading(false)
     }
@@ -88,9 +87,7 @@ function LoginForm() {
             <SiteLogoMark className="h-9 w-9 sm:h-10 sm:w-10 text-foreground shrink-0" />
             <span className="min-w-0 text-center leading-tight">Welcome to ShrineKeep</span>
           </CardTitle>
-          <CardDescription className="text-center min-w-0">
-            Sign in to your account to continue
-          </CardDescription>
+          <CardDescription className="text-center min-w-0">Sign in to your account to continue</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4 layout-shrink-visible">
           <form onSubmit={handleEmailLogin} className="space-y-4 layout-shrink-visible">
@@ -108,10 +105,7 @@ function LoginForm() {
             <div className="space-y-2 min-w-0">
               <div className="flex items-center justify-between">
                 <Label htmlFor="password">Password</Label>
-                <Link
-                  href="/auth/forgot-password"
-                  className="text-fluid-xs text-primary hover:underline"
-                >
+                <Link href="/auth/forgot-password" className="text-fluid-xs text-primary hover:underline">
                   Forgot password?
                 </Link>
               </div>
@@ -159,13 +153,7 @@ function LoginForm() {
               <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
             </div>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full"
-            onClick={handleGoogleLogin}
-            disabled={loading}
-          >
+          <Button type="button" variant="outline" className="w-full" onClick={handleGoogleLogin} disabled={loading}>
             <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
               <path
                 d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"

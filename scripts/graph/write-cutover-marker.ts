@@ -27,7 +27,9 @@ async function main() {
   const where = target === "env" ? "the configured Neo4j" : "the local Neo4j"
   if (!process.argv.includes("--write")) {
     const marker = await readCutoverMarker(graph)
-    console.log(marker ? `${where} carries the cutover marker, written at ${marker.at}.` : `${where} has no cutover marker.`)
+    console.log(
+      marker ? `${where} carries the cutover marker, written at ${marker.at}.` : `${where} has no cutover marker.`
+    )
     return
   }
   if (!process.argv.includes("--yes")) {
@@ -35,7 +37,9 @@ async function main() {
   }
   const marker = await writeCutoverMarker(graph)
   console.log(
-    marker.created ? `Wrote the cutover marker to ${where} at ${marker.at}.` : `${where} already carried the marker (written at ${marker.at}).`
+    marker.created
+      ? `Wrote the cutover marker to ${where} at ${marker.at}.`
+      : `${where} already carried the marker (written at ${marker.at}).`
   )
 }
 

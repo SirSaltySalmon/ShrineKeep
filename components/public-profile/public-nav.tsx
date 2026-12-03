@@ -31,7 +31,10 @@ export function PublicNav({ viewerName, sandbox, loginHref }: PublicNavProps) {
                 textClassName="text-fluid-sm"
                 markStrokeWidth={SITE_LOGO_STROKE_MATCH_LUCIDE}
               />
-              <Link href="/dashboard" className="text-fluid-sm hover:underline flex items-center space-x-1 whitespace-nowrap">
+              <Link
+                href="/dashboard"
+                className="text-fluid-sm hover:underline flex items-center space-x-1 whitespace-nowrap"
+              >
                 <Package className="h-4 w-4 shrink-0" />
                 <span>Dashboard</span>
               </Link>

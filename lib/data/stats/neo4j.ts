@@ -72,7 +72,12 @@ function byId<T extends { id: string }>(a: T, b: T): number {
 }
 
 /** One item row (id, box, the stats columns) as an item plus its value records. */
-function readItemRow(row: GraphRow, boxId: string | null, items: GraphStatsItemRow[], pending: [string, unknown[][]][]): void {
+function readItemRow(
+  row: GraphRow,
+  boxId: string | null,
+  items: GraphStatsItemRow[],
+  pending: [string, unknown[][]][]
+): void {
   const id = row.id as string
   items.push({
     id,

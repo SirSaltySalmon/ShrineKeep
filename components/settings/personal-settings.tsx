@@ -6,13 +6,15 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import {
-  NAME_MAX_LENGTH,
-  PASSWORD_MIN_LENGTH,
-  PASSWORD_MAX_LENGTH,
-  PASSWORD_LENGTH_MESSAGE,
-} from "@/lib/validation"
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { NAME_MAX_LENGTH, PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_LENGTH_MESSAGE } from "@/lib/validation"
 import { SHARING_LIMITS } from "@/lib/sharing/contracts"
 import { Textarea } from "@/components/ui/textarea"
 import TurnstileWidget, { type TurnstileWidgetRef } from "@/components/turnstile-widget"
@@ -270,23 +272,63 @@ export function PersonalSettings({
         <div className="flex items-center justify-between gap-4">
           <div className="space-y-1">
             <Label htmlFor="ai-widget-visible">Show the “Use AI with ShrineKeep” widget</Label>
-            <p className="text-fluid-sm text-muted-foreground">Show the widget on your Dashboard and Wishlist. An active tutorial stays visible until you finish or skip it.</p>
+            <p className="text-fluid-sm text-muted-foreground">
+              Show the widget on your Dashboard and Wishlist. An active tutorial stays visible until you finish or skip
+              it.
+            </p>
           </div>
-          <Switch id="ai-widget-visible" checked={widgetVisible} disabled={savingAi} onCheckedChange={(value) => void saveAiPreferences(value)} />
+          <Switch
+            id="ai-widget-visible"
+            checked={widgetVisible}
+            disabled={savingAi}
+            onCheckedChange={(value) => void saveAiPreferences(value)}
+          />
         </div>
-        <p className="text-fluid-sm text-muted-foreground">Replay the guided tutorial anytime. Restarting also shows the widget again.</p>
-        <Button type="button" variant="outline" disabled={savingAi} onClick={() => { setAiError(null); setRestartOpen(true) }}>Restart tutorial</Button>
-        {aiError && !restartOpen && <p role="alert" className="text-fluid-sm text-destructive">{aiError}</p>}
-        <Dialog open={restartOpen} onOpenChange={(value) => { if (!savingAi) setRestartOpen(value) }}>
+        <p className="text-fluid-sm text-muted-foreground">
+          Replay the guided tutorial anytime. Restarting also shows the widget again.
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={savingAi}
+          onClick={() => {
+            setAiError(null)
+            setRestartOpen(true)
+          }}
+        >
+          Restart tutorial
+        </Button>
+        {aiError && !restartOpen && (
+          <p role="alert" className="text-fluid-sm text-destructive">
+            {aiError}
+          </p>
+        )}
+        <Dialog
+          open={restartOpen}
+          onOpenChange={(value) => {
+            if (!savingAi) setRestartOpen(value)
+          }}
+        >
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Restart the AI tutorial?</DialogTitle>
-              <DialogDescription>The tutorial will start from the beginning on your Dashboard, and the AI widget will be visible again. Your existing boxes and items will stay as they are.</DialogDescription>
+              <DialogDescription>
+                The tutorial will start from the beginning on your Dashboard, and the AI widget will be visible again.
+                Your existing boxes and items will stay as they are.
+              </DialogDescription>
             </DialogHeader>
-            {aiError && <p role="alert" className="text-fluid-sm text-destructive">{aiError}</p>}
+            {aiError && (
+              <p role="alert" className="text-fluid-sm text-destructive">
+                {aiError}
+              </p>
+            )}
             <DialogFooter>
-              <Button variant="outline" disabled={savingAi} onClick={() => setRestartOpen(false)}>Cancel</Button>
-              <Button disabled={savingAi} onClick={() => void saveAiPreferences(true, true)}>{savingAi ? "Saving…" : "Restart tutorial"}</Button>
+              <Button variant="outline" disabled={savingAi} onClick={() => setRestartOpen(false)}>
+                Cancel
+              </Button>
+              <Button disabled={savingAi} onClick={() => void saveAiPreferences(true, true)}>
+                {savingAi ? "Saving…" : "Restart tutorial"}
+              </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -296,7 +338,8 @@ export function PersonalSettings({
         {isEmailProvider ? (
           <>
             <p className="text-fluid-sm text-muted-foreground mb-4">
-              Upload an image to use as your avatar (JPEG, PNG, GIF, or WebP, max 2 MB). It will be automatically cropped.
+              Upload an image to use as your avatar (JPEG, PNG, GIF, or WebP, max 2 MB). It will be automatically
+              cropped.
             </p>
             <div className="flex items-center gap-4 flex-wrap">
               <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center overflow-hidden shrink-0 sk-outline">
@@ -341,15 +384,12 @@ export function PersonalSettings({
                 )}
               </div>
             </div>
-            {avatarError && (
-              <p className="text-fluid-sm text-destructive mt-2">{avatarError}</p>
-            )}
+            {avatarError && <p className="text-fluid-sm text-destructive mt-2">{avatarError}</p>}
           </>
         ) : (
           <>
             <p className="text-fluid-sm text-muted-foreground mb-4">
-              The avatar is provided by your sign-in account (e.g. Google) and cannot be changed
-              here.
+              The avatar is provided by your sign-in account (e.g. Google) and cannot be changed here.
             </p>
             <div className="flex items-center gap-4 flex-wrap">
               <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center overflow-hidden shrink-0 sk-outline">
@@ -371,8 +411,8 @@ export function PersonalSettings({
       <div>
         <h3 className="text-fluid-lg font-semibold mb-2">Public profile</h3>
         <p className="text-fluid-sm text-muted-foreground mb-4">
-          Your display name and bio are what other people see on your profile. Signing in with
-          Google uses that account name unless you change it here.
+          Your display name and bio are what other people see on your profile. Signing in with Google uses that account
+          name unless you change it here.
         </p>
         <div className="space-y-4">
           <div className="space-y-2">
@@ -386,9 +426,7 @@ export function PersonalSettings({
               className="max-w-sm"
               maxLength={NAME_MAX_LENGTH}
             />
-            <p className="text-fluid-xs text-muted-foreground">
-              Leave blank to show {publicFallbackLabel}.
-            </p>
+            <p className="text-fluid-xs text-muted-foreground">Leave blank to show {publicFallbackLabel}.</p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="public-bio">Bio</Label>
@@ -410,11 +448,7 @@ export function PersonalSettings({
                 Visitors see your colors and fonts on your profile when this is on.
               </p>
             </div>
-            <Switch
-              id="profile-share-style"
-              checked={profileShareStyle}
-              onCheckedChange={onProfileShareStyleChange}
-            />
+            <Switch id="profile-share-style" checked={profileShareStyle} onCheckedChange={onProfileShareStyleChange} />
           </div>
           <div className="flex flex-wrap gap-2">
             {savedPublicProfile && (
@@ -447,9 +481,7 @@ export function PersonalSettings({
             </p>
             <form onSubmit={handleChangePassword} className="space-y-3 max-w-sm">
               <div className="space-y-2">
-                <Label htmlFor="current-password">
-                  Current password
-                </Label>
+                <Label htmlFor="current-password">Current password</Label>
                 <Input
                   id="current-password"
                   type="password"
@@ -460,9 +492,7 @@ export function PersonalSettings({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="new-password">
-                  New password
-                </Label>
+                <Label htmlFor="new-password">New password</Label>
                 <Input
                   id="new-password"
                   type="password"
@@ -475,9 +505,7 @@ export function PersonalSettings({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="confirm-password">
-                  Confirm new password
-                </Label>
+                <Label htmlFor="confirm-password">Confirm new password</Label>
                 <Input
                   id="confirm-password"
                   type="password"
@@ -496,17 +524,11 @@ export function PersonalSettings({
                 <div className="space-y-1 form-error-message">
                   <p className="text-fluid-sm text-destructive">{passwordError}</p>
                   {passwordError !== "Please complete the captcha verification." && (
-                    <p className="text-fluid-xs text-muted-foreground">
-                      Complete the captcha again to try again.
-                    </p>
+                    <p className="text-fluid-xs text-muted-foreground">Complete the captcha again to try again.</p>
                   )}
                 </div>
               )}
-              {passwordSuccess && (
-                <p className="text-fluid-sm text-green-600 dark:text-green-400">
-                  Password updated.
-                </p>
-              )}
+              {passwordSuccess && <p className="text-fluid-sm text-green-600 dark:text-green-400">Password updated.</p>}
               <Button type="submit" disabled={passwordLoading || !captchaToken}>
                 {passwordLoading ? "Updating…" : "Update password"}
               </Button>
@@ -519,8 +541,8 @@ export function PersonalSettings({
         <div>
           <h3 className="text-fluid-lg font-semibold mb-2">Account</h3>
           <p className="text-fluid-sm text-muted-foreground">
-            You signed in with a provider (e.g. Google). Password and email are managed by that
-            account. Current email: {email}
+            You signed in with a provider (e.g. Google). Password and email are managed by that account. Current email:{" "}
+            {email}
           </p>
         </div>
       )}

@@ -25,11 +25,7 @@ export function parseMoveBoxesRequest(body: MoveBoxesRequestBody): {
   return { boxIds, targetParentBoxId }
 }
 
-export async function moveBoxesForUser(
-  supabase: Supabase,
-  userId: string,
-  body: MoveBoxesRequestBody
-) {
+export async function moveBoxesForUser(supabase: Supabase, userId: string, body: MoveBoxesRequestBody) {
   const { boxIds, targetParentBoxId } = parseMoveBoxesRequest(body)
   // Neo4j has no uuid column type to reject a malformed id, so check it up front.
   if (

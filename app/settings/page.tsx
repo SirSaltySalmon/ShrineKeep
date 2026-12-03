@@ -18,16 +18,8 @@ export default async function SettingsPage() {
   }
 
   const [settingsResult, profileResult] = await Promise.all([
-    supabase
-      .from("user_settings")
-      .select("*")
-      .eq("user_id", authUser.id)
-      .single(),
-    supabase
-      .from("users")
-      .select("name, username, avatar_url")
-      .eq("id", authUser.id)
-      .single(),
+    supabase.from("user_settings").select("*").eq("user_id", authUser.id).single(),
+    supabase.from("users").select("name, username, avatar_url").eq("id", authUser.id).single(),
   ])
 
   let settings = settingsResult.data
@@ -38,10 +30,7 @@ export default async function SettingsPage() {
     }
   }
   const profile = profileResult.data
-  const provider =
-    (authUser.app_metadata?.provider as string) ??
-    authUser.identities?.[0]?.provider ??
-    "email"
+  const provider = (authUser.app_metadata?.provider as string) ?? authUser.identities?.[0]?.provider ?? "email"
   const isEmailProvider = provider === "email"
   const providerAvatarUrl = (authUser.user_metadata?.avatar_url as string) || null
   const avatarUrl = profile?.avatar_url ?? providerAvatarUrl ?? null

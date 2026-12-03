@@ -73,10 +73,7 @@ const NO_STATS: BoxStatsSeries = {
  * in the browser with no request. Only a collection too large for a snapshot
  * asks `GET /api/boxes/[boxId]/stats` for each box, as before.
  */
-export function useBoxStats(
-  boxId: string,
-  options: UseBoxStatsOptions = {}
-): UseBoxStatsResult {
+export function useBoxStats(boxId: string, options: UseBoxStatsOptions = {}): UseBoxStatsResult {
   const { enabled = true, ownerId, fromDate, toDate } = options
   const queryEnabled = enabled && Boolean(boxId) && Boolean(ownerId)
   const snapshot = useStatsSnapshot({ enabled: queryEnabled, ownerId, revalidateKey: boxId })
@@ -129,10 +126,7 @@ export function useBoxStats(
     date: p.date,
     value: p.value,
   }))
-  const acquisitionChartData: AcquisitionChartPoint[] = extendAcquisitionToLatestDate(
-    valueHistory,
-    acquisitionHistory
-  )
+  const acquisitionChartData: AcquisitionChartPoint[] = extendAcquisitionToLatestDate(valueHistory, acquisitionHistory)
 
   return {
     valueHistory,
@@ -144,6 +138,7 @@ export function useBoxStats(
     profit,
     loading: queryEnabled && (perBox ? query.isLoading : snapshot.status === "loading"),
     isRefreshing:
-      queryEnabled && (perBox ? query.isFetching && !query.isLoading : snapshot.status === "ready" && snapshot.isFetching),
+      queryEnabled &&
+      (perBox ? query.isFetching && !query.isLoading : snapshot.status === "ready" && snapshot.isFetching),
   }
 }

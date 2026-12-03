@@ -92,9 +92,7 @@ export function ColorPicker({ value, onChange, label, className }: ColorPickerPr
 
   return (
     <div ref={containerRef} className={cn("relative", className)}>
-      {label && (
-        <Label className="mb-2 block">{label}</Label>
-      )}
+      {label && <Label className="mb-2 block">{label}</Label>}
       <div className="flex items-center gap-2">
         <Button
           type="button"

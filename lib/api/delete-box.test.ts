@@ -124,7 +124,9 @@ describe("deleteBoxes in neo4j mode", () => {
       error: null,
     })
 
-    await expect(deleteBoxes(userClient as never, "user-1", ["box-1"], "delete-all")).resolves.toEqual({ deletedCount: 1 })
+    await expect(deleteBoxes(userClient as never, "user-1", ["box-1"], "delete-all")).resolves.toEqual({
+      deletedCount: 1,
+    })
     expect(mockEnsureGraphUser).toHaveBeenCalledWith("user-1")
     expect(mockRelease).toHaveBeenCalledWith("user-1", photos)
     expect(userClient.storage.from).not.toHaveBeenCalled()

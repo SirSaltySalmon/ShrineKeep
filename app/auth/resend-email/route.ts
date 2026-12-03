@@ -39,8 +39,7 @@ export async function POST(request: Request): Promise<NextResponse<AuthEmailResp
           {
             ok: false,
             code: "rate_limited",
-            message:
-              "Please wait before requesting another email. You can request a new link once per minute.",
+            message: "Please wait before requesting another email. You can request a new link once per minute.",
           },
           { status: 429 }
         )
@@ -58,9 +57,6 @@ export async function POST(request: Request): Promise<NextResponse<AuthEmailResp
     return NextResponse.json({ ok: true })
   } catch (e) {
     const message = e instanceof Error ? e.message : "Failed to resend email."
-    return NextResponse.json(
-      { ok: false, code: "failed", message },
-      { status: 500 }
-    )
+    return NextResponse.json({ ok: false, code: "failed", message }, { status: 500 })
   }
 }

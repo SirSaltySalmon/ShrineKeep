@@ -28,7 +28,9 @@ export default function TagSettings() {
 
   useEffect(() => {
     const load = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
       if (!user) {
         setLoading(false)
         return
@@ -57,9 +59,7 @@ export default function TagSettings() {
       else alert(error.message)
       return
     }
-    setTags((prev) =>
-      prev.map((t) => (t.id === editingId ? { ...t, name, color: editColor } : t))
-    )
+    setTags((prev) => prev.map((t) => (t.id === editingId ? { ...t, name, color: editColor } : t)))
     setEditingId(null)
     void invalidateCollectionCaches()
   }
@@ -111,7 +111,8 @@ export default function TagSettings() {
       <div>
         <h2 className="text-fluid-xl font-semibold mb-2">Tags</h2>
         <p className="text-fluid-sm text-muted-foreground mb-4">
-          Manage your tags: rename, change color, or delete. Deleting a tag removes it from all items. You can have up to {MAX_TAGS_PER_USER} tags.
+          Manage your tags: rename, change color, or delete. Deleting a tag removes it from all items. You can have up
+          to {MAX_TAGS_PER_USER} tags.
         </p>
       </div>
 
@@ -119,10 +120,7 @@ export default function TagSettings() {
         <Label className="text-fluid-sm">Your tags ({tags.length})</Label>
         <ul className="space-y-2">
           {tags.map((tag) => (
-            <li
-              key={tag.id}
-              className="flex flex-wrap items-center gap-2 rounded-lg sk-outline p-3 min-w-0"
-            >
+            <li key={tag.id} className="flex flex-wrap items-center gap-2 rounded-lg sk-outline p-3 min-w-0">
               {editingId === tag.id ? (
                 <>
                   <Input
@@ -207,7 +205,15 @@ export default function TagSettings() {
             <Button size="sm" onClick={createTag} disabled={!newName.trim() || tags.length >= MAX_TAGS_PER_USER}>
               Create
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => { setShowCreate(false); setNewName(""); setNewColor("blue") }}>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setShowCreate(false)
+                setNewName("")
+                setNewColor("blue")
+              }}
+            >
               Cancel
             </Button>
           </div>

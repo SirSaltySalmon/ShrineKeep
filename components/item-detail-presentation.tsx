@@ -20,11 +20,7 @@ interface ItemDetailPresentationProps {
   capabilities: CollectionCapabilities
 }
 
-export default function ItemDetailPresentation({
-  detail,
-  variant,
-  capabilities,
-}: ItemDetailPresentationProps) {
+export default function ItemDetailPresentation({ detail, variant, capabilities }: ItemDetailPresentationProps) {
   if (!hasOwnerMutation(capabilities)) assertPublicCapabilities(capabilities)
   const { item, photos } = detail
   const [galleryOpen, setGalleryOpen] = useState(false)
@@ -48,9 +44,7 @@ export default function ItemDetailPresentation({
       </div>
       <CardHeader>
         <CardTitle className="text-fluid-lg">{item.name}</CardTitle>
-        {item.description ? (
-          <CardDescription>{item.description}</CardDescription>
-        ) : null}
+        {item.description ? <CardDescription>{item.description}</CardDescription> : null}
       </CardHeader>
       <CardContent className="space-y-2 text-fluid-sm">
         {item.currentValue !== null && (
@@ -70,15 +64,11 @@ export default function ItemDetailPresentation({
           <div className="text-muted-foreground text-fluid-xs">For {item.visibleTargetName}</div>
         ) : null}
         {showTags ? (
-          <p className="text-muted-foreground text-fluid-xs">{item.tags.map(tag => tag.name).join(", ")}</p>
+          <p className="text-muted-foreground text-fluid-xs">{item.tags.map((tag) => tag.name).join(", ")}</p>
         ) : null}
       </CardContent>
       {photos.length > 0 ? (
-        <ImageGalleryCarousel
-          open={galleryOpen}
-          onOpenChange={setGalleryOpen}
-          images={photos}
-        />
+        <ImageGalleryCarousel open={galleryOpen} onOpenChange={setGalleryOpen} images={photos} />
       ) : null}
     </Card>
   )
