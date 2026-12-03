@@ -38,10 +38,7 @@ function corsHeadersForRequest(request: NextRequest): Record<string, string> | n
   }
 }
 
-export function applyModerationCors(
-  request: NextRequest,
-  response: NextResponse
-): NextResponse {
+export function applyModerationCors(request: NextRequest, response: NextResponse): NextResponse {
   const cors = corsHeadersForRequest(request)
   if (cors) {
     for (const [k, v] of Object.entries(cors)) {
@@ -51,11 +48,7 @@ export function applyModerationCors(
   return response
 }
 
-export function moderationJsonResponse(
-  request: NextRequest,
-  body: unknown,
-  status: number
-): NextResponse {
+export function moderationJsonResponse(request: NextRequest, body: unknown, status: number): NextResponse {
   const res = NextResponse.json(body, { status })
   return applyModerationCors(request, res)
 }

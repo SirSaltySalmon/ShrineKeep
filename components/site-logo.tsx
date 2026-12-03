@@ -4,13 +4,7 @@ import { cn } from "@/lib/utils"
 /** Stroke in SVG user units that matches Lucide’s default (2 / 24) at any rendered size. */
 export const SITE_LOGO_STROKE_MATCH_LUCIDE = 109 / 12
 
-export function SiteLogoMark({
-  className,
-  strokeWidth = 3,
-}: {
-  className?: string
-  strokeWidth?: number
-}) {
+export function SiteLogoMark({ className, strokeWidth = 3 }: { className?: string; strokeWidth?: number }) {
   return (
     <svg
       viewBox="0 0 109 109"
@@ -18,13 +12,7 @@ export function SiteLogoMark({
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden
     >
-      <g
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={strokeWidth}
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      >
+      <g fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinejoin="round" strokeLinecap="round">
         <path d="m13.78,38.22c1.85,0.53 4.21,0.47 5.49,0.31c4.8,-0.61 13.63,-1.88 19.02,-2.91c0.92,-0.17 2.09,-0.24 2.98,0" />
         <path d="m28.36,17.25c1.19,1.19 1.29,2.75 1.29,4.67c0,0.77 0.02,47.08 0.02,62.57c0,4.33 -0.01,7.43 -0.04,8.51" />
         <path d="m29,38.75c0,1.69 -0.92,4.76 -1.48,6.25c-4.36,11.6 -7.8,17.83 -15.16,29.34" />
@@ -62,21 +50,25 @@ export function SiteLogo({
 }: SiteLogoProps) {
   const inner = (
     <>
-      <SiteLogoMark
-        strokeWidth={markStrokeWidth}
-        className={cn("h-7 w-7 text-foreground", iconClassName)}
-      />
+      <SiteLogoMark strokeWidth={markStrokeWidth} className={cn("h-7 w-7 text-foreground", iconClassName)} />
       {/*
         `truncate-line`, not `truncate`: the link is `leading-none`, and `truncate` clips both axes,
         which cuts descenders off heading fonts taller than Inter (Lora, Playfair, ...).
       */}
-      <span className={cn("truncate-line min-w-0 font-heading font-semibold text-fluid-sm hover:underline flex items-center space-x-1 whitespace-nowrap", textClassName)}>{label}</span>
+      <span
+        className={cn(
+          "truncate-line text-fluid-sm flex min-w-0 items-center space-x-1 whitespace-nowrap font-heading font-semibold hover:underline",
+          textClassName
+        )}
+      >
+        {label}
+      </span>
     </>
   )
 
   // Match nav links: flex + gap-1 + leading-none; typography on the link (not only the label) for correct line-box alignment.
   const combined = cn(
-    "flex items-center gap-1 min-w-0 whitespace-nowrap leading-none text-foreground",
+    "flex min-w-0 items-center gap-1 whitespace-nowrap leading-none text-foreground",
     textClassName,
     className
   )

@@ -86,9 +86,7 @@ describe("buildBoxStats", () => {
   })
 
   it("falls back to the current value from today on when every record is in the future", () => {
-    const records = groupValueRecordsByItem([
-      { item_id: "a", value: 70, recorded_at: "2026-08-01T00:00:00+00:00" },
-    ])
+    const records = groupValueRecordsByItem([{ item_id: "a", value: 70, recorded_at: "2026-08-01T00:00:00+00:00" }])
     const stats = buildBoxStats([item("a", { current_value: 50 })], records, TODAY)
     expect(stats.valueHistory).toEqual([
       { date: TODAY, value: 50 },
@@ -259,19 +257,13 @@ describe("mergeStatsSeries", () => {
 
   it("zero-fills a series before its first figure", () => {
     expect(
-      mergeStatsSeries(
-        [{ date: "2026-02-01", value: 10 }],
-        [{ date: "2026-01-01", cumulativeAcquisition: 6 }]
-      )
+      mergeStatsSeries([{ date: "2026-02-01", value: 10 }], [{ date: "2026-01-01", cumulativeAcquisition: 6 }])
     ).toEqual([
       { date: "2026-01-01", value: 0, cumulativeAcquisition: 6 },
       { date: "2026-02-01", value: 10, cumulativeAcquisition: 6 },
     ])
     expect(
-      mergeStatsSeries(
-        [{ date: "2026-01-01", value: 10 }],
-        [{ date: "2026-02-01", cumulativeAcquisition: 6 }]
-      )
+      mergeStatsSeries([{ date: "2026-01-01", value: 10 }], [{ date: "2026-02-01", cumulativeAcquisition: 6 }])
     ).toEqual([
       { date: "2026-01-01", value: 10, cumulativeAcquisition: 0 },
       { date: "2026-02-01", value: 10, cumulativeAcquisition: 6 },

@@ -1,7 +1,7 @@
-import { createSupabaseServerClient } from "@/lib/supabase/server"
-import { readSessionUser } from "@/lib/supabase/session"
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
+import { createSupabaseServerClient } from "@/lib/supabase/server"
+import { readSessionUser } from "@/lib/supabase/session"
 import { getSubtreeData } from "@/lib/data/subtree"
 
 /**
@@ -27,8 +27,7 @@ export async function POST(request: NextRequest) {
     const itemCount = await getSubtreeData(supabase).countCollectionItems(user.id, rootIds)
     return NextResponse.json({ itemCount })
   } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : "Failed to count subtree items"
+    const message = error instanceof Error ? error.message : "Failed to count subtree items"
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }

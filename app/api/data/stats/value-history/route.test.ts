@@ -71,13 +71,16 @@ describe("/api/data/stats/value-history", () => {
       expect(mockList).not.toHaveBeenCalled()
     })
 
-    it.each([[""], ["?itemId="], ["?itemId=item-1"]])("returns 400 for a missing or malformed item id (%s)", async (query) => {
-      signedIn({ id: "user-1" })
-      const response = await get(query)
-      expect(response.status).toBe(400)
-      await expect(response.json()).resolves.toEqual({ error: "Invalid item id" })
-      expect(mockList).not.toHaveBeenCalled()
-    })
+    it.each([[""], ["?itemId="], ["?itemId=item-1"]])(
+      "returns 400 for a missing or malformed item id (%s)",
+      async (query) => {
+        signedIn({ id: "user-1" })
+        const response = await get(query)
+        expect(response.status).toBe(400)
+        await expect(response.json()).resolves.toEqual({ error: "Invalid item id" })
+        expect(mockList).not.toHaveBeenCalled()
+      }
+    )
 
     it("lists the session user's history", async () => {
       signedIn({ id: "user-1" })

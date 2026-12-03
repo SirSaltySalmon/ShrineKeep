@@ -1,15 +1,12 @@
+import { NextResponse } from "next/server"
+import type { NextRequest } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 import { END_SUBSCRIPTION_NOW_CONFIRMATION_PHRASE } from "@/lib/subscription"
-import { NextResponse } from "next/server"
-import type { NextRequest } from "next/server"
 import { stripe } from "@/lib/stripe/server"
 import { stripeSubscriptionHasScheduledCancellation } from "@/lib/stripe/subscription-state"
 import { assertNotSandbox } from "@/lib/judge/sandbox"
-import {
-  captureRouteException,
-  startRouteSpan,
-} from "@/lib/monitoring/sentry"
+import { captureRouteException, startRouteSpan } from "@/lib/monitoring/sentry"
 
 export const runtime = "nodejs"
 
@@ -25,10 +22,7 @@ export async function POST(request: NextRequest) {
     const confirmation = typeof body.confirmation === "string" ? body.confirmation : ""
 
     if (confirmation !== END_SUBSCRIPTION_NOW_CONFIRMATION_PHRASE) {
-      return NextResponse.json(
-        { error: "Type the confirmation phrase exactly as shown." },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: "Type the confirmation phrase exactly as shown." }, { status: 400 })
     }
 
     const supabase = await createSupabaseServerClient()
@@ -69,9 +63,7 @@ export async function POST(request: NextRequest) {
 
     const canEndNow =
       stripeSubscriptionHasScheduledCancellation(stripeSub) &&
-      (stripeSub.status === "active" ||
-        stripeSub.status === "trialing" ||
-        stripeSub.status === "past_due")
+      (stripeSub.status === "active" || stripeSub.status === "trialing" || stripeSub.status === "past_due")
 
     if (!canEndNow) {
       return NextResponse.json(
@@ -110,7 +102,9 @@ export async function POST(request: NextRequest) {
         },
       })
       return NextResponse.json(
-        { error: "Subscription ended in Stripe but failed to update billing status. Please refresh or contact support." },
+        {
+          error: "Subscription ended in Stripe but failed to update billing status. Please refresh or contact support.",
+        },
         { status: 500 }
       )
     }

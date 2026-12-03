@@ -5,12 +5,8 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import type { ComponentProps } from "react"
 import { usePathname } from "next/navigation"
 import { applyColorScheme, getDefaultColorScheme } from "@/lib/settings"
-import { Theme } from "@/lib/types"
-import {
-  FONT_FAMILY_CSS,
-  DEFAULT_BODY_FONT_FAMILY,
-  DEFAULT_HEADER_FONT_FAMILY,
-} from "@/lib/fonts"
+import type { Theme } from "@/lib/types"
+import { FONT_FAMILY_CSS, DEFAULT_BODY_FONT_FAMILY, DEFAULT_HEADER_FONT_FAMILY } from "@/lib/fonts"
 import type { FontFamilyId } from "@/lib/fonts"
 
 /** Auth and marketing pages: no account theme; reset document to built-in defaults. */
@@ -58,9 +54,7 @@ export function useAccountThemeSaved() {
 export function ThemeProvider({ children, ...props }: ComponentProps<typeof NextThemesProvider>) {
   const pathname = usePathname()
   const [customColors, setCustomColors] = useState<Theme | null>(null)
-  const [headerFontFamily, setHeaderFontFamily] = useState<FontFamilyId>(
-    DEFAULT_HEADER_FONT_FAMILY
-  )
+  const [headerFontFamily, setHeaderFontFamily] = useState<FontFamilyId>(DEFAULT_HEADER_FONT_FAMILY)
   const [bodyFontFamily, setBodyFontFamily] = useState<FontFamilyId>(DEFAULT_BODY_FONT_FAMILY)
   const [isLoading, setIsLoading] = useState(true)
 
@@ -147,9 +141,7 @@ export function ThemeProvider({ children, ...props }: ComponentProps<typeof Next
 
   return (
     <NextThemesProvider {...props}>
-      <AccountThemeSavedContext.Provider value={handleAccountThemeSaved}>
-        {children}
-      </AccountThemeSavedContext.Provider>
+      <AccountThemeSavedContext.Provider value={handleAccountThemeSaved}>{children}</AccountThemeSavedContext.Provider>
     </NextThemesProvider>
   )
 }

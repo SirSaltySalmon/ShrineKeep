@@ -3,10 +3,7 @@ import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 
 describe("public item detail dialog photos", () => {
-  const src = readFileSync(
-    fileURLToPath(new URL("./item-detail-dialog.tsx", import.meta.url)),
-    "utf8",
-  )
+  const src = readFileSync(fileURLToPath(new URL("./item-detail-dialog.tsx", import.meta.url)), "utf8")
 
   it("shows the selected photo uncropped in the dialog and opens the gallery on click", () => {
     expect(src).toContain('aria-label="View full picture"')

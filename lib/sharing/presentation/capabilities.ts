@@ -59,9 +59,17 @@ export function publishedCapabilities(copyAvailable: boolean): Readonly<Collecti
 }
 
 export function hasOwnerMutation(capabilities: CollectionCapabilities): boolean {
-  return capabilities.canEdit || capabilities.canDelete || capabilities.canMove
-    || capabilities.canDrag || capabilities.canAcquire || capabilities.canCreate
-    || capabilities.canRename || capabilities.canSelect || capabilities.showItemCap
+  return (
+    capabilities.canEdit ||
+    capabilities.canDelete ||
+    capabilities.canMove ||
+    capabilities.canDrag ||
+    capabilities.canAcquire ||
+    capabilities.canCreate ||
+    capabilities.canRename ||
+    capabilities.canSelect ||
+    capabilities.showItemCap
+  )
 }
 
 export function assertPublicCapabilities(capabilities: CollectionCapabilities): void {

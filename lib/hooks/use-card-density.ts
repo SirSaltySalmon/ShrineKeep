@@ -1,11 +1,7 @@
 "use client"
 
 import { createContext, useContext, useSyncExternalStore } from "react"
-import {
-  CARD_DENSITY_STORAGE_KEY,
-  createCardDensityStore,
-  type CardDensity,
-} from "@/lib/card-density"
+import { CARD_DENSITY_STORAGE_KEY, createCardDensityStore, type CardDensity } from "@/lib/card-density"
 
 /** The one density store for this browser tab. Every grid and the toggle read it. */
 const cardDensityStore = createCardDensityStore({

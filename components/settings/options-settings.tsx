@@ -81,25 +81,19 @@ export function OptionsSettings({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-fluid-xl font-semibold mb-2">Options</h2>
-        <p className="text-fluid-sm text-muted-foreground mb-4">
-          App behavior, display preferences, and sharing.
-        </p>
+        <h2 className="text-fluid-xl mb-2 font-semibold">Options</h2>
+        <p className="text-fluid-sm mb-4 text-muted-foreground">App behavior, display preferences, and sharing.</p>
       </div>
 
       <div className="space-y-3">
         <div>
           <h3 className="text-fluid-lg font-semibold">Charts</h3>
-          <p className="text-fluid-sm text-muted-foreground mt-0.5">
+          <p className="text-fluid-sm mt-0.5 text-muted-foreground">
             Box stats: draw value and acquisition on one graph or two separate graphs.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Switch
-            id="options-graph-overlay"
-            checked={graphOverlay}
-            onCheckedChange={onGraphOverlayChange}
-          />
+          <Switch id="options-graph-overlay" checked={graphOverlay} onCheckedChange={onGraphOverlayChange} />
           <Label htmlFor="options-graph-overlay" className="text-fluid-sm">
             Draw value and acquisition on one graph (overlay)
           </Label>
@@ -108,23 +102,16 @@ export function OptionsSettings({
 
       <div className="space-y-4">
         <div>
-          <h3 className="text-fluid-lg font-semibold mb-2">Root box</h3>
-          <p className="text-fluid-sm text-muted-foreground mb-4">
-            All items and boxes belong to this container.
-          </p>
-          <ContainerAudienceFields
-            containerLabel="Root box"
-            value={root}
-            onChange={onRootChange}
-            idPrefix="root"
-          />
+          <h3 className="text-fluid-lg mb-2 font-semibold">Root box</h3>
+          <p className="text-fluid-sm mb-4 text-muted-foreground">All items and boxes belong to this container.</p>
+          <ContainerAudienceFields containerLabel="Root box" value={root} onChange={onRootChange} idPrefix="root" />
         </div>
         <WishlistVisibilitySummary visibleCount={visibleCount} totalCount={totalCount} />
       </div>
 
       <div>
-        <h3 className="text-fluid-lg font-semibold mb-2">Share link</h3>
-        <p className="text-fluid-sm text-muted-foreground mb-4">
+        <h3 className="text-fluid-lg mb-2 font-semibold">Share link</h3>
+        <p className="text-fluid-sm mb-4 text-muted-foreground">
           The link only controls whether the URL works. It does not change who can see items.
         </p>
         <WishlistSharingPanel
@@ -142,10 +129,8 @@ export function OptionsSettings({
         />
       </div>
 
-      <div className="flex justify-end gap-2 sk-rule-t pt-4">
-        {saved && (
-          <span className="text-fluid-sm text-muted-foreground self-center">Options saved!</span>
-        )}
+      <div className="sk-rule-t flex justify-end gap-2 pt-4">
+        {saved && <span className="text-fluid-sm self-center text-muted-foreground">Options saved!</span>}
         <Button type="button" variant="outline" onClick={onCancelSharing} disabled={saving || savingSharing}>
           Cancel
         </Button>

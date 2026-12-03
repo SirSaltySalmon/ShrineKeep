@@ -1,9 +1,9 @@
+import { NextResponse } from "next/server"
+import type { NextRequest } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { readSessionUser } from "@/lib/supabase/session"
-import { NextResponse } from "next/server"
 import { getDataBackend } from "@/lib/data/backend"
 import { ensureGraphUser } from "@/lib/graph/ensure-user"
-import type { NextRequest } from "next/server"
 import { loadBoxStatsSeries, ROOT_STATS_SCOPE } from "@/lib/services/boxes/load-box-stats"
 import { filterBoxStatsByDateRange } from "@/lib/stats/box-stats-series"
 
@@ -20,10 +20,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/
  * Optional `fromDate` / `toDate` (YYYY-MM-DD, inclusive) narrow the two series;
  * the totals are always all-time.
  */
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ boxId: string }> }
-) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ boxId: string }> }) {
   try {
     const supabase = await createSupabaseServerClient()
     const user = await readSessionUser(supabase.auth)
@@ -49,11 +46,7 @@ export async function GET(
     const isRoot = boxId === ROOT_STATS_SCOPE
     // Postgres hands uuids back in lower case; match that so the lookup lines up.
     const scopeId = isRoot ? ROOT_STATS_SCOPE : boxId.toLowerCase()
-    const series = await loadBoxStatsSeries(
-      supabase,
-      user.id,
-      isRoot ? ROOT_STATS_SCOPE : [scopeId]
-    )
+    const series = await loadBoxStatsSeries(supabase, user.id, isRoot ? ROOT_STATS_SCOPE : [scopeId])
     const stats = series.get(scopeId)
     if (!stats) {
       return NextResponse.json({ error: "Box not found" }, { status: 404 })

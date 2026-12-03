@@ -1,5 +1,8 @@
 /** Browser helper: server chooses the object path; the client only PUTs to the signed URL. */
-export async function uploadOwnedMedia(file: File, kind: "photo" | "avatar"): Promise<{
+export async function uploadOwnedMedia(
+  file: File,
+  kind: "photo" | "avatar"
+): Promise<{
   assetId: string
   objectPath: string
   publicUrl?: string | null
@@ -15,7 +18,7 @@ export async function uploadOwnedMedia(file: File, kind: "photo" | "avatar"): Pr
     }),
   })
   if (!prepared.ok) throw new Error("Failed to start upload")
-  const target = await prepared.json() as {
+  const target = (await prepared.json()) as {
     assetId: string
     objectPath: string
     signedUrl: string
@@ -43,7 +46,7 @@ export async function uploadOwnedMedia(file: File, kind: "photo" | "avatar"): Pr
     body: JSON.stringify({ phase: "complete", kind, assetId: target.assetId }),
   })
   if (!completed.ok) throw new Error("Failed to finalize upload")
-  const ready = await completed.json() as { assetId: string; objectPath: string; publicUrl?: string | null }
+  const ready = (await completed.json()) as { assetId: string; objectPath: string; publicUrl?: string | null }
   return {
     assetId: ready.assetId,
     objectPath: ready.objectPath,
@@ -52,9 +55,13 @@ export async function uploadOwnedMedia(file: File, kind: "photo" | "avatar"): Pr
 }
 
 export async function discardOwnedMedia(assetIds: string[]): Promise<void> {
-  await Promise.all(assetIds.map((assetId) => fetch("/api/media/upload", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ phase: "discard", kind: "photo", assetId }),
-  })))
+  await Promise.all(
+    assetIds.map((assetId) =>
+      fetch("/api/media/upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phase: "discard", kind: "photo", assetId }),
+      })
+    )
+  )
 }

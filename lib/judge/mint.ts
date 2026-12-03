@@ -1,11 +1,7 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
-import {
-  enqueueThenDeleteAuthUser,
-  newSandboxIdentity,
-  sandboxExpiresAt,
-} from "@/lib/judge/sandbox"
+import { enqueueThenDeleteAuthUser, newSandboxIdentity, sandboxExpiresAt } from "@/lib/judge/sandbox"
 import { supabaseOnResponse } from "@/lib/judge/session-response"
 import { getDataBackend } from "@/lib/data/backend"
 import { ensureGraphUser } from "@/lib/graph/ensure-user"

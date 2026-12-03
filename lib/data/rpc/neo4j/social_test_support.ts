@@ -22,7 +22,12 @@ export async function call(world: ParityWorld, store: Store, name: string, args:
 }
 
 /** The pending request between two users in one store, as the SQL and graph hold it. */
-export async function pendingRequest(world: ParityWorld, store: Store, a: string, b: string): Promise<{ requestId: string; version: string } | null> {
+export async function pendingRequest(
+  world: ParityWorld,
+  store: Store,
+  a: string,
+  b: string
+): Promise<{ requestId: string; version: string } | null> {
   if (store === "sql") {
     const result = await world.pg.query(
       `SELECT request_id::text AS request_id, version::text AS version FROM public.social_friendships
@@ -39,7 +44,12 @@ export async function pendingRequest(world: ParityWorld, store: Store, a: string
 }
 
 /** The accepted friendship's request id and version in one store. */
-export async function friendship(world: ParityWorld, store: Store, a: string, b: string): Promise<{ requestId: string; version: string } | null> {
+export async function friendship(
+  world: ParityWorld,
+  store: Store,
+  a: string,
+  b: string
+): Promise<{ requestId: string; version: string } | null> {
   if (store === "sql") {
     const result = await world.pg.query(
       `SELECT request_id::text AS request_id, version::text AS version FROM public.social_friendships
@@ -80,9 +90,26 @@ function sortBy<T>(values: T[]): T[] {
 }
 
 interface RawState {
-  friendships: { low: string; high: string; requested_by: string; status: string; request_id: string; version: string; created_at: string; accepted_at: string | null }[]
+  friendships: {
+    low: string
+    high: string
+    requested_by: string
+    status: string
+    request_id: string
+    version: string
+    created_at: string
+    accepted_at: string | null
+  }[]
   blocks: { blocker: string; blocked: string }[]
-  notifications: { recipient: string; actor: string; kind: string; event_id: string; created_at: string; read: boolean; resolved: boolean }[]
+  notifications: {
+    recipient: string
+    actor: string
+    kind: string
+    event_id: string
+    created_at: string
+    read: boolean
+    resolved: boolean
+  }[]
   limits: { actor: string; scope: string; count: number; window_start: string; expires_at: string }[]
   receipts: { actor: string; key: string; target: string }[]
   revisions: Record<string, string>
@@ -116,7 +143,10 @@ async function rawSql(world: ParityWorld, ids: string[]): Promise<RawState> {
     "SELECT actor_id::text AS actor, idempotency_key::text AS key, target_id::text AS target FROM sharing_private.social_request_receipts WHERE actor_id = ANY($1::uuid[])",
     [ids]
   )
-  const users = await db.query("SELECT id::text AS id, sharing_revision::text AS revision FROM public.users WHERE id = ANY($1::uuid[])", [ids])
+  const users = await db.query(
+    "SELECT id::text AS id, sharing_revision::text AS revision FROM public.users WHERE id = ANY($1::uuid[])",
+    [ids]
+  )
   const revisions: Record<string, string> = {}
   for (const row of users.rows) revisions[row.id] = row.revision
   return {
@@ -152,7 +182,8 @@ async function rawGraph(ids: string[]): Promise<RawState> {
        n.recipient_id = r.id AND n.actor_id = a.id AS consistent`,
     { ids }
   )
-  for (const row of notifications) if (row.consistent !== true) throw new Error("notification properties disagree with TO/FROM")
+  for (const row of notifications)
+    if (row.consistent !== true) throw new Error("notification properties disagree with TO/FROM")
   const limits = await readRows(
     `MATCH (u:User)-[:HAS_RATE_LIMIT]->(l:SocialRateLimit) WHERE u.id IN $ids
      RETURN l.actor_id AS actor, l.scope AS scope, l.count AS count, l.window_start AS window_start, l.expires_at AS expires_at, u.id = l.actor_id AS consistent`,
@@ -163,7 +194,10 @@ async function rawGraph(ids: string[]): Promise<RawState> {
     "MATCH (u:User)-[:HAS_SOCIAL_RECEIPT]->(r:SocialReceipt) WHERE u.id IN $ids RETURN u.id AS actor, r.idempotency_key AS key, r.target_id AS target",
     { ids }
   )
-  const users = await readRows("MATCH (u:User) WHERE u.id IN $ids RETURN u.id AS id, toString(u.sharing_revision) AS revision", { ids })
+  const users = await readRows(
+    "MATCH (u:User) WHERE u.id IN $ids RETURN u.id AS id, toString(u.sharing_revision) AS revision",
+    { ids }
+  )
   const revisions: Record<string, string> = {}
   for (const row of users) revisions[row.id as string] = row.revision as string
   const ts = (value: unknown) => pgTimestamp(value)
@@ -195,7 +229,11 @@ async function rawGraph(ids: string[]): Promise<RawState> {
       window_start: ts(row.window_start) as string,
       expires_at: ts(row.expires_at) as string,
     })),
-    receipts: receipts.map((row) => ({ actor: row.actor as string, key: row.key as string, target: row.target as string })),
+    receipts: receipts.map((row) => ({
+      actor: row.actor as string,
+      key: row.key as string,
+      target: row.target as string,
+    })),
     revisions,
   }
 }
@@ -213,8 +251,11 @@ export async function socialState(world: ParityWorld, store: Store) {
   // Events (request ids) in creation order per pair, from friendships and notifications together.
   const events: { id: string; pair: string; at: string }[] = []
   const pairOf = (a: string, b: string) => [label(labels, a), label(labels, b)].sort().join("-")
-  for (const row of raw.friendships) events.push({ id: row.request_id, pair: pairOf(row.low, row.high), at: row.created_at })
-  for (const row of raw.notifications) if (row.kind === "request") events.push({ id: row.event_id, pair: pairOf(row.recipient, row.actor), at: row.created_at })
+  for (const row of raw.friendships)
+    events.push({ id: row.request_id, pair: pairOf(row.low, row.high), at: row.created_at })
+  for (const row of raw.notifications)
+    if (row.kind === "request")
+      events.push({ id: row.event_id, pair: pairOf(row.recipient, row.actor), at: row.created_at })
   events.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))
   const eventLabels: Labels = {}
   const perPair: Record<string, number> = {}
@@ -239,7 +280,9 @@ export async function socialState(world: ParityWorld, store: Store) {
         accepted: row.accepted_at !== null,
       }))
     ),
-    blocks: sortBy(raw.blocks.map((row) => ({ blocker: label(labels, row.blocker), blocked: label(labels, row.blocked) }))),
+    blocks: sortBy(
+      raw.blocks.map((row) => ({ blocker: label(labels, row.blocker), blocked: label(labels, row.blocked) }))
+    ),
     notifications: sortBy(
       raw.notifications.map((row) => ({
         recipient: label(labels, row.recipient),
@@ -250,8 +293,12 @@ export async function socialState(world: ParityWorld, store: Store) {
         resolved: row.resolved,
       }))
     ),
-    limits: sortBy(raw.limits.map((row) => ({ actor: label(labels, row.actor), scope: label(labels, row.scope), count: row.count }))),
-    receipts: sortBy(raw.receipts.map((row) => ({ actor: label(labels, row.actor), key: row.key, target: label(labels, row.target) }))),
+    limits: sortBy(
+      raw.limits.map((row) => ({ actor: label(labels, row.actor), scope: label(labels, row.scope), count: row.count }))
+    ),
+    receipts: sortBy(
+      raw.receipts.map((row) => ({ actor: label(labels, row.actor), key: row.key, target: label(labels, row.target) }))
+    ),
     revisions,
   }
 }
@@ -267,7 +314,12 @@ export async function cleanupSocialNodes(world: ParityWorld): Promise<void> {
  * current instant; the next window is seeded too, so a call that crosses a
  * minute or day boundary still sees the limit.
  */
-export async function seedRateLimit(world: ParityWorld, actorId: string, scope: "minute" | "day", count: number): Promise<void> {
+export async function seedRateLimit(
+  world: ParityWorld,
+  actorId: string,
+  scope: "minute" | "day",
+  count: number
+): Promise<void> {
   const unit = scope === "minute" ? "minute" : "day"
   const step = scope === "minute" ? "1 minute" : "1 day"
   for (const offset of [0, 1]) {
@@ -298,7 +350,12 @@ export async function seedRateLimit(world: ParityWorld, actorId: string, scope: 
 }
 
 /** Seed a pair cooldown (`pair:<target>` for `actorId`) that expires in `seconds` on both stores. */
-export async function seedCooldown(world: ParityWorld, actorId: string, targetId: string, seconds: number): Promise<void> {
+export async function seedCooldown(
+  world: ParityWorld,
+  actorId: string,
+  targetId: string,
+  seconds: number
+): Promise<void> {
   await world.pg.query(
     `INSERT INTO sharing_private.social_rate_limits (actor_id, scope, window_start, count, expires_at)
      VALUES ($1::uuid, 'pair:' || $2, date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC', 1, now() + make_interval(secs => $3))

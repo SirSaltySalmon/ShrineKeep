@@ -7,7 +7,10 @@ const assetId = "82000000-0000-4000-8000-000000000003"
 describe("prepareOwnedUpload", () => {
   it("registers a pending asset and returns a server-chosen signed target", async () => {
     const rpc = vi.fn().mockResolvedValue({
-      data: { ok: true, data: { assetId, state: "pending", bucket: "item-photos", objectPath: `${owner}/items/x.jpg` } },
+      data: {
+        ok: true,
+        data: { assetId, state: "pending", bucket: "item-photos", objectPath: `${owner}/items/x.jpg` },
+      },
       error: null,
     })
     const storage = {
@@ -39,9 +42,13 @@ describe("prepareOwnedUpload", () => {
 
 describe("completeOwnedUpload", () => {
   it("finalizes only after the object exists", async () => {
-    const rpc = vi.fn()
+    const rpc = vi
+      .fn()
       .mockResolvedValueOnce({
-        data: { ok: true, data: { assetId, bucket: "item-photos", objectPath: `${owner}/items/a.jpg`, state: "pending" } },
+        data: {
+          ok: true,
+          data: { assetId, bucket: "item-photos", objectPath: `${owner}/items/a.jpg`, state: "pending" },
+        },
         error: null,
       })
       .mockResolvedValueOnce({ data: { ok: true, data: { assetId, state: "ready" } }, error: null })
@@ -56,9 +63,13 @@ describe("completeOwnedUpload", () => {
   })
 
   it("discards and fails when the blob is missing", async () => {
-    const rpc = vi.fn()
+    const rpc = vi
+      .fn()
       .mockResolvedValueOnce({
-        data: { ok: true, data: { assetId, bucket: "item-photos", objectPath: `${owner}/items/a.jpg`, state: "pending" } },
+        data: {
+          ok: true,
+          data: { assetId, bucket: "item-photos", objectPath: `${owner}/items/a.jpg`, state: "pending" },
+        },
         error: null,
       })
       .mockResolvedValue({ data: { ok: true, data: { assetId, discarded: true } }, error: null })

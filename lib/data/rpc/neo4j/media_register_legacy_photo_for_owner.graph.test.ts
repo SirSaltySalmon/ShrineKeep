@@ -15,10 +15,13 @@ let world: ParityWorld
 let owner: string, stranger: string
 let seeded: SeededCollection
 
-async function photosOf(itemName: string): Promise<{ id: string; storage_path: string | null; asset_id: string | null }[]> {
-  const result = await world.pg.query("SELECT id::text, storage_path, asset_id::text FROM public.photos WHERE item_id = $1 ORDER BY id", [
-    seeded.itemIds[itemName],
-  ])
+async function photosOf(
+  itemName: string
+): Promise<{ id: string; storage_path: string | null; asset_id: string | null }[]> {
+  const result = await world.pg.query(
+    "SELECT id::text, storage_path, asset_id::text FROM public.photos WHERE item_id = $1 ORDER BY id",
+    [seeded.itemIds[itemName]]
+  )
   return result.rows
 }
 
@@ -68,7 +71,10 @@ describe("media_register_legacy_photo_for_owner on neo4j", () => {
     expect(photo.asset_id).toBeNull()
     const before = await graphRevision()
 
-    const first = await callGraphRpc("media_register_legacy_photo_for_owner", { p_actor_id: owner, p_photo_id: photo.id })
+    const first = await callGraphRpc("media_register_legacy_photo_for_owner", {
+      p_actor_id: owner,
+      p_photo_id: photo.id,
+    })
     expect(first.error).toBeNull()
     const assetId = (first.data as { data: { assetId: string } }).data.assetId
     expect(first.data).toEqual({ ok: true, data: { assetId, state: "ready" } })
@@ -80,7 +86,10 @@ describe("media_register_legacy_photo_for_owner on neo4j", () => {
     const bumped = await graphRevision()
     expect(BigInt(bumped)).toBeGreaterThan(BigInt(before))
 
-    const again = await callGraphRpc("media_register_legacy_photo_for_owner", { p_actor_id: owner, p_photo_id: photo.id })
+    const again = await callGraphRpc("media_register_legacy_photo_for_owner", {
+      p_actor_id: owner,
+      p_photo_id: photo.id,
+    })
     expect(again.data).toEqual({ ok: true, data: { assetId, state: "ready" } })
     expect(await graphRevision()).toBe(bumped)
 
@@ -95,9 +104,14 @@ describe("media_register_legacy_photo_for_owner on neo4j", () => {
   it("does not register a photo that exists only in the graph", async () => {
     const [photo] = await photosOf("GraphOnly")
     await world.pg.query("DELETE FROM public.photos WHERE id = $1", [photo.id])
-    const result = await callGraphRpc("media_register_legacy_photo_for_owner", { p_actor_id: owner, p_photo_id: photo.id })
+    const result = await callGraphRpc("media_register_legacy_photo_for_owner", {
+      p_actor_id: owner,
+      p_photo_id: photo.id,
+    })
     expect(result.data).toEqual({ ok: false, error: { code: "not_found", status: 404 } })
-    const assets = await world.pg.query("SELECT 1 FROM public.media_assets WHERE object_path = $1", [photo.storage_path])
+    const assets = await world.pg.query("SELECT 1 FROM public.media_assets WHERE object_path = $1", [
+      photo.storage_path,
+    ])
     expect(assets.rowCount).toBe(0)
     expect((await graphPhoto(photo.id)).assetId).toBeNull()
   })

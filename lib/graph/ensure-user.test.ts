@@ -23,10 +23,7 @@ const USER = "6f1c1d1e-8a3b-4c2d-9e0f-1a2b3c4d5e6f"
 /** Postgres answers for `users`, `user_settings` and `public_profiles`. */
 function postgres(user: Record<string, unknown> | null) {
   mockFrom.mockImplementation((table: string) => {
-    const data =
-      table === "users"
-        ? user
-        : null
+    const data = table === "users" ? user : null
     const chain = { select: () => chain, eq: () => chain, maybeSingle: async () => ({ data, error: null }) }
     return chain
   })
@@ -105,7 +102,11 @@ describe("ensureGraphUser", () => {
   it("does not cache a failed Postgres read as a missing account", async () => {
     mockReadRows.mockResolvedValue([])
     mockFrom.mockImplementation(() => {
-      const chain = { select: () => chain, eq: () => chain, maybeSingle: async () => ({ data: null, error: new Error("pg down") }) }
+      const chain = {
+        select: () => chain,
+        eq: () => chain,
+        maybeSingle: async () => ({ data: null, error: new Error("pg down") }),
+      }
       return chain
     })
     await expect(ensureGraphUser(USER)).rejects.toThrow("pg down")

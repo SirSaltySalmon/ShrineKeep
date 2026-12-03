@@ -43,10 +43,7 @@ describe("collectItemTags", () => {
 
 describe("getEffectiveIncludeTagIds", () => {
   it("keeps only the include-tags present on the listed items", () => {
-    expect(getEffectiveIncludeTagIds(items, ["t-elsewhere", "t-sealed", "t-mecha"])).toEqual([
-      "t-sealed",
-      "t-mecha",
-    ])
+    expect(getEffectiveIncludeTagIds(items, ["t-elsewhere", "t-sealed", "t-mecha"])).toEqual(["t-sealed", "t-mecha"])
   })
 
   it("is empty when nothing is included or nothing matches", () => {

@@ -75,7 +75,9 @@ function safeErrorText(stderr: string): string {
   const lines = stderr
     .split(/\r?\n/)
     .filter((line) => /(ERROR|FATAL|error):/.test(line))
-    .map((line) => line.replace(/"[^"]*"/g, (quoted) => (/^"[a-z_][a-z0-9_.]*"$/.test(quoted) ? quoted : '"…"')).slice(0, 240))
+    .map((line) =>
+      line.replace(/"[^"]*"/g, (quoted) => (/^"[a-z_][a-z0-9_.]*"$/.test(quoted) ? quoted : '"…"')).slice(0, 240)
+    )
   return lines.length > 0 ? lines.slice(0, 5).join("\n") : "psql failed (no error line on stderr)"
 }
 
@@ -96,7 +98,8 @@ function buildSchema(): void {
     env: { ...process.env, GRAPH_LOCAL_PG_URL: TARGET_URL },
     encoding: "utf8",
   })
-  if (result.status !== 0) throw new Error(`bench/sql/apply.ts failed: ${(result.stderr || result.stdout).trim().slice(0, 500)}`)
+  if (result.status !== 0)
+    throw new Error(`bench/sql/apply.ts failed: ${(result.stderr || result.stdout).trim().slice(0, 500)}`)
   console.log(`Schema: ${result.stdout.trim()}`)
 }
 
@@ -112,7 +115,8 @@ async function emptyPublicTables(): Promise<void> {
   await client.connect()
   try {
     const tables = await publicTables(client)
-    if (tables.length > 0) await client.query(`TRUNCATE ${tables.map((table) => `public."${table}"`).join(", ")} CASCADE`)
+    if (tables.length > 0)
+      await client.query(`TRUNCATE ${tables.map((table) => `public."${table}"`).join(", ")} CASCADE`)
   } finally {
     await client.end()
   }
@@ -216,7 +220,20 @@ function writeStandInDump(dumpPath: string): void {
   try {
     result = spawnSync(
       "docker",
-      ["exec", container, "pg_dump", "-U", "postgres", "-d", SOURCE_DATABASE, "--data-only", "--schema", "public", "--no-owner", "--no-privileges"],
+      [
+        "exec",
+        container,
+        "pg_dump",
+        "-U",
+        "postgres",
+        "-d",
+        SOURCE_DATABASE,
+        "--data-only",
+        "--schema",
+        "public",
+        "--no-owner",
+        "--no-privileges",
+      ],
       { stdio: ["ignore", fd, "pipe"], encoding: "utf8" }
     )
   } finally {
@@ -228,10 +245,14 @@ function writeStandInDump(dumpPath: string): void {
 async function main() {
   const dataDir = join(repoRoot, "bench", ".data")
   mkdirSync(dataDir, { recursive: true })
-  const dumpPath = standIn ? join(dataDir, "stand-in-public.sql") : resolve(argument("dump") ?? join(dataDir, "real-public.sql"))
+  const dumpPath = standIn
+    ? join(dataDir, "stand-in-public.sql")
+    : resolve(argument("dump") ?? join(dataDir, "real-public.sql"))
   try {
     if (standIn) {
-      console.log(`Stand-in: dumping the local "${SOURCE_DATABASE}" public data with pg_dump --data-only --schema public …`)
+      console.log(
+        `Stand-in: dumping the local "${SOURCE_DATABASE}" public data with pg_dump --data-only --schema public …`
+      )
       writeStandInDump(dumpPath)
     }
     if (!existsSync(dumpPath)) {
@@ -254,26 +275,39 @@ async function main() {
     const loaded = await loadedCounts(TARGET_URL)
     const source = standIn ? await loadedCounts(`${LOCAL_SERVER}/${SOURCE_DATABASE}`) : null
     const mismatches: string[] = []
-    const header = source ? "table | rows in dump | rows loaded | rows in source now" : "table | rows in dump | rows loaded"
+    const header = source
+      ? "table | rows in dump | rows loaded | rows in source now"
+      : "table | rows in dump | rows loaded"
     console.log(`\n${header}`)
     const names = Array.from(new Set(Array.from(loaded.keys()).concat(Array.from(copied.keys())))).sort()
     names.forEach((table) => {
       const inDump = copied.get(table)
       const got = loaded.get(table)
-      const cells = [table, inDump === undefined ? (copied.size === 0 ? "(INSERT dump)" : "0") : String(inDump), got === undefined ? "MISSING" : String(got)]
+      const cells = [
+        table,
+        inDump === undefined ? (copied.size === 0 ? "(INSERT dump)" : "0") : String(inDump),
+        got === undefined ? "MISSING" : String(got),
+      ]
       if (source) cells.push(String(source.get(table) ?? "MISSING"))
       console.log(cells.join(" | "))
       if (got === undefined) mismatches.push(`${table}: in the dump but not in the local schema`)
-      else if (copied.size > 0 && (inDump ?? 0) !== got) mismatches.push(`${table}: dump has ${inDump ?? 0}, loaded ${got}`)
+      else if (copied.size > 0 && (inDump ?? 0) !== got)
+        mismatches.push(`${table}: dump has ${inDump ?? 0}, loaded ${got}`)
     })
     if (source) {
       // The shared source keeps changing under other workers; pg_dump's snapshot is the reference, so this is informational.
       const drift = names.filter((table) => source.get(table) !== copied.get(table) && copied.has(table))
-      if (drift.length > 0) console.log(`\n(Source tables that changed since the dump snapshot, expected while other benchmarks run: ${drift.join(", ")})`)
+      if (drift.length > 0)
+        console.log(
+          `\n(Source tables that changed since the dump snapshot, expected while other benchmarks run: ${drift.join(", ")})`
+        )
     }
     if (mismatches.length > 0) throw new Error(`Row counts do not match:\n  ${mismatches.join("\n  ")}`)
     if (copied.size > 0) console.log(`\nEvery table matches the dump (${names.length} tables).`)
-    else console.log("\nThe dump uses INSERT statements, so the counts above are not checked against it. Re-dump with --use-copy for a checked load.")
+    else
+      console.log(
+        "\nThe dump uses INSERT statements, so the counts above are not checked against it. Re-dump with --use-copy for a checked load."
+      )
 
     console.log(`
 Next: copy "${TARGET_DATABASE}" into Neo4j with the existing importer.

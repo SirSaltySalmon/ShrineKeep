@@ -138,15 +138,20 @@ export interface SeededCollection {
  * audiences are inherited and revisions bump as in production). Does not sync
  * the graph: call `world.syncGraph()` when the fixture is complete.
  */
-export async function seedCollection(world: ParityWorld, userId: string, spec: CollectionSpec): Promise<SeededCollection> {
+export async function seedCollection(
+  world: ParityWorld,
+  userId: string,
+  spec: CollectionSpec
+): Promise<SeededCollection> {
   const db = world.pg
   const seeded: SeededCollection = { boxIds: {}, itemIds: {}, tagIds: {} }
 
   for (const tag of spec.tags ?? []) {
-    const result = await db.query(
-      "INSERT INTO public.tags (user_id, name, color) VALUES ($1, $2, $3) RETURNING id",
-      [userId, tag.name, tag.color ?? "blue"]
-    )
+    const result = await db.query("INSERT INTO public.tags (user_id, name, color) VALUES ($1, $2, $3) RETURNING id", [
+      userId,
+      tag.name,
+      tag.color ?? "blue",
+    ])
     seeded.tagIds[tag.name] = result.rows[0].id
   }
 

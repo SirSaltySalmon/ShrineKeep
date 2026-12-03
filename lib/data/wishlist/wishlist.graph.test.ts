@@ -4,15 +4,14 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { createParityWorld, seedCollection, type ParityWorld, type SeededCollection } from "@/lib/graph/testing/world"
 import { applyGraphItemPatch } from "@/lib/data/item-edit/neo4j"
 import { listItemUpdatedAt } from "@/lib/data/item-edit"
+import { POST as postCollectionContext } from "@/app/api/agent/collection-context/route"
+import { POST as postWishlistContext } from "@/app/api/agent/wishlist-context/route"
 import { createGraphWishlistData } from "./neo4j"
 import { createSupabaseWishlistData, listSupabaseWishlistItems } from "./supabase"
 import type { CollectionContextPageScope, ServerSupabase, WishlistContextScope } from "./types"
 
 const { mockCreateSupabaseServerClient } = vi.hoisted(() => ({ mockCreateSupabaseServerClient: vi.fn() }))
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: mockCreateSupabaseServerClient }))
-
-import { POST as postCollectionContext } from "@/app/api/agent/collection-context/route"
-import { POST as postWishlistContext } from "@/app/api/agent/wishlist-context/route"
 
 type Row = Record<string, unknown>
 
@@ -57,16 +56,32 @@ describe("wishlist and agent-context reads: neo4j matches supabase", () => {
         {
           name: "Shelf",
           items: [
-            { name: "Vase", description: "blue glaze", current_value: 12.5, acquisition_price: 10, tags: ["Rare", "Graded"], photos: 2 },
+            {
+              name: "Vase",
+              description: "blue glaze",
+              current_value: 12.5,
+              acquisition_price: 10,
+              tags: ["Rare", "Graded"],
+              photos: 2,
+            },
             { name: "Clock", acquisition_date: "2024-02-03" },
-            { name: "Wish Shelf", is_wishlist: true, expected_price: 99.99, current_value: 80, tags: ["Graded"], photos: 1 },
+            {
+              name: "Wish Shelf",
+              is_wishlist: true,
+              expected_price: 99.99,
+              current_value: 80,
+              tags: ["Graded"],
+              photos: 1,
+            },
             { name: "Wish Shelf Two", is_wishlist: true },
           ],
           children: [
             {
               name: "Drawer",
               items: [{ name: "Pen", tags: ["Rare"] }],
-              children: [{ name: "Deep", children: [{ name: "Deeper", items: [{ name: "Deep Coin", current_value: 3 }] }] }],
+              children: [
+                { name: "Deep", children: [{ name: "Deeper", items: [{ name: "Deep Coin", current_value: 3 }] }] },
+              ],
             },
             {
               name: "Bulk",
@@ -89,7 +104,10 @@ describe("wishlist and agent-context reads: neo4j matches supabase", () => {
       boxes: [
         {
           name: "Stranger Box",
-          items: [{ name: "Stranger Item", tags: ["Theirs"] }, { name: "Stranger Wish", is_wishlist: true }],
+          items: [
+            { name: "Stranger Item", tags: ["Theirs"] },
+            { name: "Stranger Wish", is_wishlist: true },
+          ],
           children: [{ name: "Stranger Child", items: [{ name: "Stranger Deep" }] }],
         },
       ],
@@ -157,12 +175,30 @@ describe("wishlist and agent-context reads: neo4j matches supabase", () => {
       ["every owned item, first page", () => ({ boxId: null, includeDescendants: true, offset: 0, limit: 25 })],
       ["every owned item, second page", () => ({ boxId: null, includeDescendants: true, offset: 25, limit: 25 })],
       ["one box", (s) => ({ boxId: s.boxIds.Shelf, includeDescendants: false, offset: 0, limit: 25 })],
-      ["a box with a deep subtree, first page", (s) => ({ boxId: s.boxIds.Shelf, includeDescendants: true, offset: 0, limit: 25 })],
-      ["a box with a deep subtree, second page", (s) => ({ boxId: s.boxIds.Shelf, includeDescendants: true, offset: 25, limit: 10 })],
-      ["a subtree whose items are only deep down", (s) => ({ boxId: s.boxIds.Deep, includeDescendants: true, offset: 0, limit: 25 })],
-      ["a box with no items", (s) => ({ boxId: s.boxIds["Empty Box"], includeDescendants: true, offset: 0, limit: 25 })],
-      ["another user's box", (_s, other) => ({ boxId: other.boxIds["Stranger Box"], includeDescendants: true, offset: 0, limit: 25 })],
-      ["another user's box, no descendants", (_s, other) => ({ boxId: other.boxIds["Stranger Box"], includeDescendants: false, offset: 0, limit: 25 })],
+      [
+        "a box with a deep subtree, first page",
+        (s) => ({ boxId: s.boxIds.Shelf, includeDescendants: true, offset: 0, limit: 25 }),
+      ],
+      [
+        "a box with a deep subtree, second page",
+        (s) => ({ boxId: s.boxIds.Shelf, includeDescendants: true, offset: 25, limit: 10 }),
+      ],
+      [
+        "a subtree whose items are only deep down",
+        (s) => ({ boxId: s.boxIds.Deep, includeDescendants: true, offset: 0, limit: 25 }),
+      ],
+      [
+        "a box with no items",
+        (s) => ({ boxId: s.boxIds["Empty Box"], includeDescendants: true, offset: 0, limit: 25 }),
+      ],
+      [
+        "another user's box",
+        (_s, other) => ({ boxId: other.boxIds["Stranger Box"], includeDescendants: true, offset: 0, limit: 25 }),
+      ],
+      [
+        "another user's box, no descendants",
+        (_s, other) => ({ boxId: other.boxIds["Stranger Box"], includeDescendants: false, offset: 0, limit: 25 }),
+      ],
       ["an unknown box", () => ({ boxId: randomUUID(), includeDescendants: true, offset: 0, limit: 25 })],
     ]
 
@@ -182,14 +218,29 @@ describe("wishlist and agent-context reads: neo4j matches supabase", () => {
     })
 
     it("counts the whole subtree and never another user's items", async () => {
-      const page = await graph.pageCollectionItems(owner, { boxId: seeded.boxIds.Shelf, includeDescendants: true, offset: 0, limit: 25 })
+      const page = await graph.pageCollectionItems(owner, {
+        boxId: seeded.boxIds.Shelf,
+        includeDescendants: true,
+        offset: 0,
+        limit: 25,
+      })
       // Vase, Clock, Pen, Deep Coin and 27 bulk items; wishlist items never count.
       expect(page.total).toBe(31)
-      const all = await graph.pageCollectionItems(owner, { boxId: null, includeDescendants: true, offset: 0, limit: 25 })
+      const all = await graph.pageCollectionItems(owner, {
+        boxId: null,
+        includeDescendants: true,
+        offset: 0,
+        limit: 25,
+      })
       expect(all.total).toBe(34)
       const strangerIds = Object.values(stranger.itemIds)
       expect(all.rows.filter((row) => strangerIds.includes(row.id))).toEqual([])
-      const empty = await graph.pageCollectionItems(emptyId, { boxId: null, includeDescendants: true, offset: 0, limit: 25 })
+      const empty = await graph.pageCollectionItems(emptyId, {
+        boxId: null,
+        includeDescendants: true,
+        offset: 0,
+        limit: 25,
+      })
       expect(empty).toEqual({ rows: [], total: 0 })
     })
   })
@@ -200,14 +251,29 @@ describe("wishlist and agent-context reads: neo4j matches supabase", () => {
       ["every item, paginated", () => ({ itemIds: null, all: true, boxId: null, offset: 1, limit: 2 })],
       ["items with no target", () => ({ itemIds: null, all: false, boxId: null, offset: 0, limit: 25 })],
       ["items targeting one box", (s) => ({ itemIds: null, all: false, boxId: s.boxIds.Shelf, offset: 0, limit: 25 })],
-      ["items targeting another box", (s) => ({ itemIds: null, all: false, boxId: s.boxIds.Garage, offset: 0, limit: 25 })],
-      ["items targeting a box nobody targets", (s) => ({ itemIds: null, all: false, boxId: s.boxIds.Drawer, offset: 0, limit: 25 })],
-      ["another user's box", (_s, other) => ({ itemIds: null, all: false, boxId: other.boxIds["Stranger Box"], offset: 0, limit: 25 })],
+      [
+        "items targeting another box",
+        (s) => ({ itemIds: null, all: false, boxId: s.boxIds.Garage, offset: 0, limit: 25 }),
+      ],
+      [
+        "items targeting a box nobody targets",
+        (s) => ({ itemIds: null, all: false, boxId: s.boxIds.Drawer, offset: 0, limit: 25 }),
+      ],
+      [
+        "another user's box",
+        (_s, other) => ({ itemIds: null, all: false, boxId: other.boxIds["Stranger Box"], offset: 0, limit: 25 }),
+      ],
       ["an unknown box", () => ({ itemIds: null, all: false, boxId: randomUUID(), offset: 0, limit: 25 })],
       [
         "explicit ids, mixed",
         (s, other) => ({
-          itemIds: [s.itemIds["Wish Shelf"], s.itemIds["Dream Car"], s.itemIds.Vase, other.itemIds["Stranger Wish"], randomUUID()],
+          itemIds: [
+            s.itemIds["Wish Shelf"],
+            s.itemIds["Dream Car"],
+            s.itemIds.Vase,
+            other.itemIds["Stranger Wish"],
+            randomUUID(),
+          ],
           all: false,
           boxId: null,
           offset: 0,
@@ -254,17 +320,24 @@ describe("wishlist and agent-context reads: neo4j matches supabase", () => {
       vi.stubEnv("DATA_BACKEND", "supabase")
       const supabaseRes = await postCollectionContext(post("collection-context", body))
       vi.stubEnv("DATA_BACKEND", "neo4j")
-      const graphRes = await postCollectionContext(post("collection-context", { ...body, boxId: body.boxId.toUpperCase() }))
+      const graphRes = await postCollectionContext(
+        post("collection-context", { ...body, boxId: body.boxId.toUpperCase() })
+      )
       expect(graphRes.status).toBe(200)
       const fromSupabase = (await supabaseRes.json()) as { items: Row[] }
       const fromGraph = (await graphRes.json()) as { items: Row[] }
-      const sortTags = (items: Row[]) => items.map((item) => ({ ...item, tags: (item.tags as Row[]).slice().sort(byId) }))
+      const sortTags = (items: Row[]) =>
+        items.map((item) => ({ ...item, tags: (item.tags as Row[]).slice().sort(byId) }))
       expect(sortTags(fromGraph.items)).toEqual(sortTags(fromSupabase.items))
       expect(fromGraph).toMatchObject({ total: 31, nextOffset: 25 })
 
-      const foreign = await postCollectionContext(post("collection-context", { boxId: stranger.boxIds["Stranger Box"] }))
+      const foreign = await postCollectionContext(
+        post("collection-context", { boxId: stranger.boxIds["Stranger Box"] })
+      )
       expect(foreign.status).toBe(404)
-      const foreignWish = await postWishlistContext(post("wishlist-context", { boxId: stranger.boxIds["Stranger Box"] }))
+      const foreignWish = await postWishlistContext(
+        post("wishlist-context", { boxId: stranger.boxIds["Stranger Box"] })
+      )
       expect(foreignWish.status).toBe(404)
     })
 
@@ -274,31 +347,54 @@ describe("wishlist and agent-context reads: neo4j matches supabase", () => {
       const deps = { service: () => world.service }
       const clockId = seeded.itemIds.Clock
       const wishId = seeded.itemIds["Wish Shelf"]
-      const [pgClockBefore] = await listItemUpdatedAt(world.owner.supabase as unknown as ServerSupabase, owner, [clockId], false)
+      const [pgClockBefore] = await listItemUpdatedAt(
+        world.owner.supabase as unknown as ServerSupabase,
+        owner,
+        [clockId],
+        false
+      )
       // Edit both in the graph only: the graph's clock moves, Postgres's does not.
       await applyGraphItemPatch(owner, { id: clockId, name: "Clock (edited)" }, deps)
       await applyGraphItemPatch(owner, { id: wishId, name: "Wish Shelf (edited)" }, deps)
 
       const collectionRes = await postCollectionContext(post("collection-context", { itemIds: [clockId] }))
-      const [clock] = ((await collectionRes.json()) as { items: { id: string; name: string; updated_at: string }[] }).items
+      const [clock] = ((await collectionRes.json()) as { items: { id: string; name: string; updated_at: string }[] })
+        .items
       expect(clock.name).toBe("Clock (edited)")
-      const [clockNow] = await listItemUpdatedAt(world.owner.supabase as unknown as ServerSupabase, owner, [clockId], false)
+      const [clockNow] = await listItemUpdatedAt(
+        world.owner.supabase as unknown as ServerSupabase,
+        owner,
+        [clockId],
+        false
+      )
       expect(clock.updated_at).toBe(clockNow.updated_at)
 
       const wishlistRes = await postWishlistContext(post("wishlist-context", { itemIds: [wishId] }))
       const [wish] = ((await wishlistRes.json()) as { items: { id: string; name: string; updated_at: string }[] }).items
       expect(wish.name).toBe("Wish Shelf (edited)")
-      const [wishNow] = await listItemUpdatedAt(world.owner.supabase as unknown as ServerSupabase, owner, [wishId], true)
+      const [wishNow] = await listItemUpdatedAt(
+        world.owner.supabase as unknown as ServerSupabase,
+        owner,
+        [wishId],
+        true
+      )
       expect(wish.updated_at).toBe(wishNow.updated_at)
 
       // The paginated reads carry the same value.
       const pageRes = await postCollectionContext(post("collection-context", { boxId: seeded.boxIds.Shelf }))
-      const paged = ((await pageRes.json()) as { items: { id: string; updated_at: string }[] }).items.find((item) => item.id === clockId)!
+      const paged = ((await pageRes.json()) as { items: { id: string; updated_at: string }[] }).items.find(
+        (item) => item.id === clockId
+      )!
       expect(paged.updated_at).toBe(clockNow.updated_at)
 
       // And it is not Postgres's value, which would have produced a false 409.
       vi.stubEnv("DATA_BACKEND", "supabase")
-      const [pgClockAfter] = await listItemUpdatedAt(world.owner.supabase as unknown as ServerSupabase, owner, [clockId], false)
+      const [pgClockAfter] = await listItemUpdatedAt(
+        world.owner.supabase as unknown as ServerSupabase,
+        owner,
+        [clockId],
+        false
+      )
       expect(pgClockAfter.updated_at).toBe(pgClockBefore.updated_at)
       expect(clock.updated_at).not.toBe(pgClockAfter.updated_at)
     })

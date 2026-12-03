@@ -1,12 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query"
 import type { FriendEntry, RequestEntry, SocialMutationResult } from "./contracts"
 import type { BlockEntry } from "./client"
-import {
-  isSocialSurface,
-  publicOwnerKey,
-  sharingPublicOwnerKey,
-  socialActorKey,
-} from "./query-keys"
+import { isSocialSurface, publicOwnerKey, sharingPublicOwnerKey, socialActorKey } from "./query-keys"
 
 type FriendPage = { entries: FriendEntry[] }
 type RequestPage = { entries: RequestEntry[] }

@@ -55,9 +55,7 @@ export function statsToday(now: Date = new Date()): string {
 }
 
 /** Group value history by item, each item's records oldest first. */
-export function groupValueRecordsByItem(
-  records: readonly BoxStatsValueRecord[]
-): Map<string, ItemValueRecord[]> {
+export function groupValueRecordsByItem(records: readonly BoxStatsValueRecord[]): Map<string, ItemValueRecord[]> {
   const byItem = new Map<string, ItemValueRecord[]>()
   for (const record of records) {
     let list = byItem.get(record.item_id)
@@ -142,9 +140,7 @@ export function mergeStatsSeries(
   valueData: readonly ValuePoint[],
   acquisitionData: readonly AcquisitionPoint[]
 ): MergedStatsPoint[] {
-  const dates = Array.from(
-    new Set([...valueData.map((p) => p.date), ...acquisitionData.map((p) => p.date)])
-  )
+  const dates = Array.from(new Set([...valueData.map((p) => p.date), ...acquisitionData.map((p) => p.date)]))
     .filter(Boolean)
     .sort()
   if (dates.length === 0) return []
@@ -169,14 +165,8 @@ export function mergeStatsSeries(
  * and has no point on it, the range opens with the figure carried in from the last earlier
  * point: without it the line would read as starting from nothing.
  */
-function sliceSeriesToRange<T extends { date: string }>(
-  points: readonly T[],
-  fromDate?: string,
-  toDate?: string
-): T[] {
-  const kept = points.filter(
-    (p) => (!fromDate || p.date >= fromDate) && (!toDate || p.date <= toDate)
-  )
+function sliceSeriesToRange<T extends { date: string }>(points: readonly T[], fromDate?: string, toDate?: string): T[] {
+  const kept = points.filter((p) => (!fromDate || p.date >= fromDate) && (!toDate || p.date <= toDate))
   if (!fromDate || (toDate && toDate < fromDate) || kept[0]?.date === fromDate) return kept
   let carriedIn: T | undefined
   for (const point of points) {
@@ -187,11 +177,7 @@ function sliceSeriesToRange<T extends { date: string }>(
 }
 
 /** The route's `fromDate` / `toDate` filter (inclusive, YYYY-MM-DD). Totals are not filtered. */
-export function filterBoxStatsByDateRange(
-  stats: BoxStatsSeries,
-  fromDate?: string,
-  toDate?: string
-): BoxStatsSeries {
+export function filterBoxStatsByDateRange(stats: BoxStatsSeries, fromDate?: string, toDate?: string): BoxStatsSeries {
   return {
     ...stats,
     valueHistory: sliceSeriesToRange(stats.valueHistory, fromDate, toDate),

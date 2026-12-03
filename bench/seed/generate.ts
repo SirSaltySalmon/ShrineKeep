@@ -61,8 +61,50 @@ function mulberry32(seed: number): () => number {
 }
 
 const AUDIENCES = ["private", "friends", "public"] as const
-const ADJECTIVES = ["Vintage", "Rare", "Signed", "Mint", "Sealed", "Limited", "Graded", "Foil", "Holo", "Classic", "Promo", "First", "Lost", "Golden", "Silver", "Tiny", "Giant", "Shiny", "Faded", "Boxed"]
-const NOUNS = ["Card", "Figure", "Coin", "Stamp", "Comic", "Poster", "Vinyl", "Plush", "Pin", "Keychain", "Model", "Print", "Booster", "Statue", "Badge", "Ticket", "Cartridge", "Dice", "Token", "Medal"]
+const ADJECTIVES = [
+  "Vintage",
+  "Rare",
+  "Signed",
+  "Mint",
+  "Sealed",
+  "Limited",
+  "Graded",
+  "Foil",
+  "Holo",
+  "Classic",
+  "Promo",
+  "First",
+  "Lost",
+  "Golden",
+  "Silver",
+  "Tiny",
+  "Giant",
+  "Shiny",
+  "Faded",
+  "Boxed",
+]
+const NOUNS = [
+  "Card",
+  "Figure",
+  "Coin",
+  "Stamp",
+  "Comic",
+  "Poster",
+  "Vinyl",
+  "Plush",
+  "Pin",
+  "Keychain",
+  "Model",
+  "Print",
+  "Booster",
+  "Statue",
+  "Badge",
+  "Ticket",
+  "Cartridge",
+  "Dice",
+  "Token",
+  "Medal",
+]
 const COLORS = ["red", "orange", "yellow", "green", "blue", "indigo", "violet"]
 
 interface BoxRow {
@@ -161,9 +203,18 @@ export async function deleteScale(client: PoolClient, scale: ScaleName): Promise
     await client.query("DELETE FROM public.items WHERE user_id = ANY($1::uuid[])", param)
     await client.query("DELETE FROM public.tags WHERE user_id = ANY($1::uuid[])", param)
     await client.query("DELETE FROM public.boxes WHERE user_id = ANY($1::uuid[])", param)
-    await client.query("DELETE FROM public.social_notifications WHERE recipient_id = ANY($1::uuid[]) OR actor_id = ANY($1::uuid[])", param)
-    await client.query("DELETE FROM public.social_friendships WHERE user_low = ANY($1::uuid[]) OR user_high = ANY($1::uuid[])", param)
-    await client.query("DELETE FROM public.user_blocks WHERE blocker_id = ANY($1::uuid[]) OR blocked_id = ANY($1::uuid[])", param)
+    await client.query(
+      "DELETE FROM public.social_notifications WHERE recipient_id = ANY($1::uuid[]) OR actor_id = ANY($1::uuid[])",
+      param
+    )
+    await client.query(
+      "DELETE FROM public.social_friendships WHERE user_low = ANY($1::uuid[]) OR user_high = ANY($1::uuid[])",
+      param
+    )
+    await client.query(
+      "DELETE FROM public.user_blocks WHERE blocker_id = ANY($1::uuid[]) OR blocked_id = ANY($1::uuid[])",
+      param
+    )
     await client.query("DELETE FROM public.public_profiles WHERE user_id = ANY($1::uuid[])", param)
     await client.query("DELETE FROM public.user_settings WHERE user_id = ANY($1::uuid[])", param)
     await client.query("DELETE FROM public.users WHERE id = ANY($1::uuid[])", param)
@@ -173,7 +224,11 @@ export async function deleteScale(client: PoolClient, scale: ScaleName): Promise
   }
 }
 
-export async function generateScale(client: PoolClient, scale: ScaleName, log: (message: string) => void = () => {}): Promise<GeneratedCounts> {
+export async function generateScale(
+  client: PoolClient,
+  scale: ScaleName,
+  log: (message: string) => void = () => {}
+): Promise<GeneratedCounts> {
   const config = SCALES[scale]
   const random = mulberry32(scale.charCodeAt(0) * 7919)
   const focus = focusUserId(scale)
@@ -192,7 +247,10 @@ export async function generateScale(client: PoolClient, scale: ScaleName, log: (
     await client.query("INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES ($1, $2, $3)", [
       id,
       `${id}@bench.local`,
-      JSON.stringify({ username: `bench_${scale}_${kind}_${index}`, name: `Bench ${scale.toUpperCase()} ${kind} ${index}` }),
+      JSON.stringify({
+        username: `bench_${scale}_${kind}_${index}`,
+        name: `Bench ${scale.toUpperCase()} ${kind} ${index}`,
+      }),
     ])
   }
   await client.query(
@@ -204,12 +262,30 @@ export async function generateScale(client: PoolClient, scale: ScaleName, log: (
 
   // Bulk rows skip the per-row triggers; the generator keeps the invariants itself.
   await client.query("SET session_replication_role = replica")
-  const counts: GeneratedCounts = { users: everyone.length, boxes: 0, items: 0, tags: 0, itemTags: 0, photos: 0, valuePoints: 0, friendships: 0 }
+  const counts: GeneratedCounts = {
+    users: everyone.length,
+    boxes: 0,
+    items: 0,
+    tags: 0,
+    itemTags: 0,
+    photos: 0,
+    valuePoints: 0,
+    friendships: 0,
+  }
   try {
     const owners: { id: string; label: string; boxes: number; depth: number; items: number; tags: number }[] = [
-      { id: focus, label: `${scale}:focus`, boxes: config.boxes, depth: config.depth, items: config.items, tags: config.tags },
+      {
+        id: focus,
+        label: `${scale}:focus`,
+        boxes: config.boxes,
+        depth: config.depth,
+        items: config.items,
+        tags: config.tags,
+      },
     ]
-    friends.forEach((id, index) => owners.push({ id, label: `${scale}:friend:${index}`, boxes: 3, depth: 2, items: 20, tags: 3 }))
+    friends.forEach((id, index) =>
+      owners.push({ id, label: `${scale}:friend:${index}`, boxes: 3, depth: 2, items: 20, tags: 3 })
+    )
 
     for (const owner of owners) {
       const boxes = buildBoxTree(owner.id, owner.label, owner.boxes, owner.depth, random)
@@ -318,7 +394,8 @@ export async function generateScale(client: PoolClient, scale: ScaleName, log: (
           // Value history from the acquisition date to now, ending at the current value.
           const points = 1 + Math.floor(random() * 5)
           for (let v = 0; v < points; v++) {
-            const at = acquiredAt + Math.floor(((now - acquiredAt) * (v + 1)) / points) - Math.floor(random() * 3600) * 1000
+            const at =
+              acquiredAt + Math.floor(((now - acquiredAt) * (v + 1)) / points) - Math.floor(random() * 3600) * 1000
             const value = v === points - 1 ? currentValue : Math.round(currentValue * (0.5 + random()) * 100) / 100
             valueRows.push([benchId(`${owner.label}:value:${index}:${v}`), id, value, new Date(at).toISOString()])
           }
@@ -343,7 +420,15 @@ export async function generateScale(client: PoolClient, scale: ScaleName, log: (
         ],
         itemRows
       )
-      await bulkInsert(client, "public.item_tags", [{ name: "item_id", type: "uuid" }, { name: "tag_id", type: "uuid" }], itemTagRows)
+      await bulkInsert(
+        client,
+        "public.item_tags",
+        [
+          { name: "item_id", type: "uuid" },
+          { name: "tag_id", type: "uuid" },
+        ],
+        itemTagRows
+      )
       await bulkInsert(
         client,
         "public.photos",
@@ -371,13 +456,20 @@ export async function generateScale(client: PoolClient, scale: ScaleName, log: (
       counts.itemTags += itemTagRows.length
       counts.photos += photoRows.length
       counts.valuePoints += valueRows.length
-      if (owner.id === focus) log(`focus collection: ${boxes.length} boxes, ${itemRows.length} items, ${valueRows.length} value points`)
+      if (owner.id === focus)
+        log(`focus collection: ${boxes.length} boxes, ${itemRows.length} items, ${valueRows.length} value points`)
     }
 
     // Friendships: the focus user with every friend, plus a ring among friends for friends-of-friends.
     const pairs: Record<string, boolean> = {}
     const friendshipRows: unknown[][] = []
-    const addFriendship = (a: string, b: string, status: "accepted" | "pending", requestedBy: string, index: number) => {
+    const addFriendship = (
+      a: string,
+      b: string,
+      status: "accepted" | "pending",
+      requestedBy: string,
+      index: number
+    ) => {
       if (a === b) return
       const low = a < b ? a : b
       const high = a < b ? b : a
@@ -385,11 +477,21 @@ export async function generateScale(client: PoolClient, scale: ScaleName, log: (
       pairs[`${low}:${high}`] = true
       const createdMs = now - (400 - (index % 400)) * day
       // Accepted a day after the request: the table requires accepted_at >= created_at.
-      friendshipRows.push([low, high, requestedBy, status, status === "accepted" ? new Date(createdMs + day).toISOString() : null, new Date(createdMs).toISOString()])
+      friendshipRows.push([
+        low,
+        high,
+        requestedBy,
+        status,
+        status === "accepted" ? new Date(createdMs + day).toISOString() : null,
+        new Date(createdMs).toISOString(),
+      ])
     }
-    friends.forEach((friend, index) => addFriendship(focus, friend, "accepted", index % 2 === 0 ? focus : friend, index))
+    friends.forEach((friend, index) =>
+      addFriendship(focus, friend, "accepted", index % 2 === 0 ? focus : friend, index)
+    )
     friends.forEach((friend, index) => {
-      for (let step = 1; step <= 4; step++) addFriendship(friend, friends[(index + step * 3) % friends.length], "accepted", friend, index + step)
+      for (let step = 1; step <= 4; step++)
+        addFriendship(friend, friends[(index + step * 3) % friends.length], "accepted", friend, index + step)
     })
     // Strangers 0-2 have asked the focus user; 3 is blocked by the focus user; 4 blocks the focus user; 5 is unrelated.
     for (let index = 0; index < 3; index++) addFriendship(strangers[index], focus, "pending", strangers[index], index)
@@ -410,7 +512,10 @@ export async function generateScale(client: PoolClient, scale: ScaleName, log: (
     await bulkInsert(
       client,
       "public.user_blocks",
-      [{ name: "blocker_id", type: "uuid" }, { name: "blocked_id", type: "uuid" }],
+      [
+        { name: "blocker_id", type: "uuid" },
+        { name: "blocked_id", type: "uuid" },
+      ],
       [
         [focus, strangers[3]],
         [strangers[4], focus],
@@ -427,6 +532,7 @@ export async function generateScale(client: PoolClient, scale: ScaleName, log: (
        AND (child.collection_visibility > parent.collection_visibility OR child.wishlist_visibility > parent.wishlist_visibility)`,
     [everyone]
   )
-  if (violations.rows[0].n !== 0) throw new Error(`generated data breaks the audience ceiling in ${violations.rows[0].n} boxes`)
+  if (violations.rows[0].n !== 0)
+    throw new Error(`generated data breaks the audience ceiling in ${violations.rows[0].n} boxes`)
   return counts
 }

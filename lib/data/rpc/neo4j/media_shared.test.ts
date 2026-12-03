@@ -14,7 +14,12 @@ vi.mock("@/lib/supabase/service", () => ({
 const OWNER = "11111111-1111-4111-8111-111111111111"
 const OTHER = "22222222-2222-4222-8222-222222222222"
 const ASSET = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
-const PHOTO = { id: "photo-1", url: "https://example.invalid/x.jpg", storage_path: `${OWNER}/items/x.jpg`, asset_id: ASSET }
+const PHOTO = {
+  id: "photo-1",
+  url: "https://example.invalid/x.jpg",
+  storage_path: `${OWNER}/items/x.jpg`,
+  asset_id: ASSET,
+}
 
 const row = (overrides: Record<string, unknown> = {}) => ({
   id: ASSET,

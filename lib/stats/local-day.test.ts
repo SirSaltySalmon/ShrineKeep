@@ -30,9 +30,7 @@ describe("local day helpers", () => {
         expect(format(new Date(localDayStartMs("2026-12-31")), "yyyy-MM-dd HH:mm:ss.SSS")).toBe(
           "2026-12-31 00:00:00.000"
         )
-        expect(format(new Date(localDayEndMs("2026-12-31")), "yyyy-MM-dd HH:mm:ss.SSS")).toBe(
-          "2026-12-31 23:59:59.999"
-        )
+        expect(format(new Date(localDayEndMs("2026-12-31")), "yyyy-MM-dd HH:mm:ss.SSS")).toBe("2026-12-31 23:59:59.999")
       })
     })
   }

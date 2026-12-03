@@ -52,7 +52,15 @@ function byId(a: unknown[], b: unknown[]): number {
 
 function boxFingerprint(boxes: readonly Loose[]): unknown[] {
   return boxes
-    .map((box) => [box.id, box.parent_box_id ?? null, box.name, box.description ?? null, box.position ?? null, box.created_at, box.updated_at])
+    .map((box) => [
+      box.id,
+      box.parent_box_id ?? null,
+      box.name,
+      box.description ?? null,
+      box.position ?? null,
+      box.created_at,
+      box.updated_at,
+    ])
     .sort(byId)
 }
 
@@ -160,7 +168,10 @@ const wishlistPage = defineScenario<{ expected: number }, LoadedItem[]>({
   title: "Every wishlist item with photos and tags through the app's loader (listWishlistItems)",
   notes: NOTES,
   async setup(ctx) {
-    const rows = await ctx.sql<{ n: number }>("SELECT count(*)::int AS n FROM public.items WHERE user_id = $1 AND is_wishlist", [ctx.focusUserId])
+    const rows = await ctx.sql<{ n: number }>(
+      "SELECT count(*)::int AS n FROM public.items WHERE user_id = $1 AND is_wishlist",
+      [ctx.focusUserId]
+    )
     return { expected: rows[0].n }
   },
   contenders: bothStores(async (ctx, { expected }: { expected: number }) => {
@@ -186,7 +197,10 @@ const search = defineScenario<{ expected: number }, LoadedItem[]>({
     return { expected: rows[0].n }
   },
   contenders: bothStores(async (ctx, { expected }: { expected: number }) => {
-    const rows = await getSearchData(ctx.supabase as unknown as SupabaseClient).searchItems(ctx.focusUserId, SEARCH_TEXT)
+    const rows = await getSearchData(ctx.supabase as unknown as SupabaseClient).searchItems(
+      ctx.focusUserId,
+      SEARCH_TEXT
+    )
     assertNotTruncated("search results", rows.length, expected)
     return items(rows as Loose[])
   }),
@@ -246,7 +260,12 @@ const subtree = defineScenario<SubtreeParams, SubtreeResult>({
     items: itemFingerprint(items(result.items)),
     history: result.items
       // Points at the same instant have no defined order on the Supabase path: compare them as a set.
-      .map((item) => [item.id, ((item.value_history as { value: number; recorded_at: string }[]) ?? []).map((point) => `${point.recorded_at} ${cents(point.value)}`).sort()])
+      .map((item) => [
+        item.id,
+        ((item.value_history as { value: number; recorded_at: string }[]) ?? [])
+          .map((point) => `${point.recorded_at} ${cents(point.value)}`)
+          .sort(),
+      ])
       .sort(byId),
   }),
 })
@@ -258,12 +277,27 @@ const copyTrees = defineScenario<SubtreeParams, Trees>({
   title: "What copying a box tree reads (loadTrees)",
   notes: `${NOTES} Same box as graph-app-subtree. Boxes, items and wishlist items in tree order, and every value point oldest first.`,
   setup: largestUncappedSubtree,
-  contenders: bothStores(async (ctx, { boxId }: SubtreeParams) => getCopySource(ctx.supabase as never).loadTrees(ctx.focusUserId, [boxId])),
+  contenders: bothStores(async (ctx, { boxId }: SubtreeParams) =>
+    getCopySource(ctx.supabase as never).loadTrees(ctx.focusUserId, [boxId])
+  ),
   normalize: (result) => ({
     boxes: result.boxes.map((box) => [box.id, box.parent_box_id, box.name, box.description, box.position]).sort(byId),
-    items: result.items.map((item) => [item.id, item.box_id, item.position, cents(item.current_value), item.acquisition_date, (item.photos ?? []).length]).sort(byId),
-    wishlist: result.wishlistItems.map((item) => [item.id, item.wishlist_target_box_id, cents(item.expected_price)]).sort(byId),
-    history: result.history.map((point) => [point.item_id, cents(point.value), point.recorded_at]).sort((a, b) => byId(a, b) || String(a[2]).localeCompare(String(b[2])) || Number(a[1]) - Number(b[1])),
+    items: result.items
+      .map((item) => [
+        item.id,
+        item.box_id,
+        item.position,
+        cents(item.current_value),
+        item.acquisition_date,
+        (item.photos ?? []).length,
+      ])
+      .sort(byId),
+    wishlist: result.wishlistItems
+      .map((item) => [item.id, item.wishlist_target_box_id, cents(item.expected_price)])
+      .sort(byId),
+    history: result.history
+      .map((point) => [point.item_id, cents(point.value), point.recorded_at])
+      .sort((a, b) => byId(a, b) || String(a[2]).localeCompare(String(b[2])) || Number(a[1]) - Number(b[1])),
   }),
 })
 
@@ -290,7 +324,13 @@ const publicStats = defineScenario<null, Envelope>({
   notes: `${NOTES} The app calls the SQL function through PostgREST in supabase mode and the graph handler in neo4j mode (getBackendRpc).`,
   setup: async () => null,
   contenders: bothStores((ctx) =>
-    rpc(ctx, "sharing_read_stats", { p_owner_id: ctx.focusUserId, p_viewer_id: null, p_box_id: null, p_from: null, p_to: null })
+    rpc(ctx, "sharing_read_stats", {
+      p_owner_id: ctx.focusUserId,
+      p_viewer_id: null,
+      p_box_id: null,
+      p_from: null,
+      p_to: null,
+    })
   ),
   normalize: withoutRevision,
 })

@@ -69,7 +69,7 @@ const RECEIPT_LINES = [
   "Wishlist + share link",
   "Tags, filters, search",
   "Theme editor + export",
-  "Agentic management support"
+  "Agentic management support",
 ]
 
 /** `onTint` is for a section with a tag-colour wash, where muted text falls under 4.5:1. */
@@ -101,13 +101,22 @@ export default function LandingPage() {
             textClassName="text-fluid-xl sm:text-2xl font-semibold"
           />
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-5">
-            <a href="#demo" className="hidden text-fluid-base text-muted-foreground transition-colors hover:text-foreground md:block">
+            <a
+              href="#demo"
+              className="text-fluid-base hidden text-muted-foreground transition-colors hover:text-foreground md:block"
+            >
               Demo
             </a>
-            <a href="#blind-box" className="hidden text-fluid-base text-muted-foreground transition-colors hover:text-foreground md:block">
+            <a
+              href="#blind-box"
+              className="text-fluid-base hidden text-muted-foreground transition-colors hover:text-foreground md:block"
+            >
               Game
             </a>
-            <a href="#contact" className="text-fluid-base text-muted-foreground transition-colors hover:text-foreground">
+            <a
+              href="#contact"
+              className="text-fluid-base text-muted-foreground transition-colors hover:text-foreground"
+            >
               Contact
             </a>
             <Button asChild variant="ghost" size="sm" className="text-fluid-base">
@@ -139,7 +148,7 @@ export default function LandingPage() {
             the trimmed padding, the gap and the pitch row. Below lg the fold is lost anyway past a
             48rem floor; from lg the floor is 32rem, for very short windows.
           */}
-          <div className="container mx-auto px-4 pb-12 pt-24 sm:pb-16 sm:pt-28 lg:pb-8 lg:pt-[5.5rem] [--sk-hero-poster:max(48rem,calc((100svh_-_19.5rem)_*_1.89))] lg:[--sk-hero-poster:max(32rem,calc((100svh_-_20.5rem)_*_1.887))]">
+          <div className="container mx-auto px-4 pb-12 pt-24 [--sk-hero-poster:max(48rem,calc((100svh_-_19.5rem)_*_1.89))] sm:pb-16 sm:pt-28 lg:pb-8 lg:pt-[5.5rem] lg:[--sk-hero-poster:max(32rem,calc((100svh_-_20.5rem)_*_1.887))]">
             {/* The hero fades up on load as the sections below do on scroll; the pitch follows. */}
             <div className="sk-landing-rise mx-auto w-full max-w-[var(--sk-hero-poster)]">
               <HeroMotto freeItemCap={FREE_TIER_CAP} />
@@ -155,9 +164,10 @@ export default function LandingPage() {
               style={{ "--sk-rise-delay": "120ms" } as React.CSSProperties}
             >
               <div className="mt-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-6 sm:mt-10 lg:mt-8">
-                <p className="max-w-xl flex-1 basis-[24rem] text-fluid-lg text-foreground sm:text-fluid-xl">
-                  ShrineKeep is THE collection manager for people who drop big money into their hobby.
-                  Powerful file system-inspired organization, finances, shareables, and agentic assistance. All in your favorite color.
+                <p className="text-fluid-lg sm:text-fluid-xl max-w-xl flex-1 basis-[24rem] text-foreground">
+                  ShrineKeep is THE collection manager for people who drop big money into their hobby. Powerful file
+                  system-inspired organization, finances, shareables, and agentic assistance. All in your favorite
+                  color.
                 </p>
                 <div className="flex flex-wrap items-start gap-3 sm:gap-4">
                   <div className="flex flex-col items-center gap-1.5">
@@ -226,8 +236,8 @@ export default function LandingPage() {
                 <span style={{ fontFamily: FONT.roboto, fontWeight: 700 }}> a </span>
                 <span style={{ fontFamily: FONT.bebas, fontSize: "1.2em", letterSpacing: "0.01em" }}>SCREENSHOT.</span>
               </h2>
-              <p className="mt-4 max-w-2xl text-fluid-lg text-muted-foreground">
-               Interact freely and watch your money move. Available in Comic Sans!
+              <p className="text-fluid-lg mt-4 max-w-2xl text-muted-foreground">
+                Interact freely and watch your money move. Available in Comic Sans!
               </p>
             </ScrollReveal>
             <ScrollReveal delayMs={120} threshold={0.05} className="mt-8 sm:mt-10 lg:mt-6">
@@ -242,13 +252,19 @@ export default function LandingPage() {
             <ScrollReveal>
               <SectionLabel>What&apos;s in the box</SectionLabel>
               <h2 className="mt-3 max-w-4xl text-4xl leading-[1.02] text-foreground sm:text-6xl">
-                <span style={{ fontFamily: FONT.merriweather, fontWeight: 700, fontSize: "0.86em" }}>Your shrine deserves </span>
+                <span style={{ fontFamily: FONT.merriweather, fontWeight: 700, fontSize: "0.86em" }}>
+                  Your shrine deserves{" "}
+                </span>
                 <span style={{ fontFamily: FONT.bebas, fontSize: "1.2em", letterSpacing: "0.01em" }}> MORE </span>
-                <span style={{ fontFamily: FONT.sourceItalic, fontStyle: "italic", fontWeight: 900 }}>than a spreadsheet.</span>
+                <span style={{ fontFamily: FONT.sourceItalic, fontStyle: "italic", fontWeight: 900 }}>
+                  than a spreadsheet.
+                </span>
               </h2>
             </ScrollReveal>
             <ScrollReveal delayMs={120} threshold={0.05} className="mt-8 sm:mt-10">
-              <ol className={`grid grid-cols-1 gap-0.5 overflow-hidden rounded-lg border-2 border-foreground bg-foreground sm:grid-cols-2 xl:grid-cols-4 ${HARD_SHADOW}`}>
+              <ol
+                className={`grid grid-cols-1 gap-0.5 overflow-hidden rounded-lg border-2 border-foreground bg-foreground sm:grid-cols-2 xl:grid-cols-4 ${HARD_SHADOW}`}
+              >
                 {FEATURES.map((feature, i) => (
                   <li
                     key={feature.title}
@@ -263,7 +279,7 @@ export default function LandingPage() {
                     <h3 className="mt-4 text-2xl leading-tight text-foreground sm:text-3xl">
                       <span style={feature.font}>{feature.title}</span>
                     </h3>
-                    <p className="mt-2 text-fluid-base text-muted-foreground">{feature.body}</p>
+                    <p className="text-fluid-base mt-2 text-muted-foreground">{feature.body}</p>
                   </li>
                 ))}
               </ol>
@@ -282,10 +298,12 @@ export default function LandingPage() {
             <ScrollReveal>
               <SectionLabel onTint>Intermission</SectionLabel>
               <h2 className="mt-3 max-w-4xl text-4xl leading-[1.02] text-foreground sm:text-6xl">
-                <span style={{ fontFamily: FONT.bebas, fontSize: "1.2em", letterSpacing: "0.01em" }}>JUST ONE MORE </span>
+                <span style={{ fontFamily: FONT.bebas, fontSize: "1.2em", letterSpacing: "0.01em" }}>
+                  JUST ONE MORE{" "}
+                </span>
                 <span style={{ fontFamily: FONT.playfairItalic, fontStyle: "italic", fontWeight: 900 }}>pull...</span>
               </h2>
-              <p className="mt-4 max-w-2xl text-fluid-lg text-foreground/80">
+              <p className="text-fluid-lg mt-4 max-w-2xl text-foreground/80">
                 We love gambling. Complete the set before your wallet runs dry!
               </p>
             </ScrollReveal>
@@ -302,9 +320,11 @@ export default function LandingPage() {
             <ScrollReveal>
               <h2 className="text-5xl leading-[0.98] sm:text-7xl">
                 <span style={{ fontFamily: FONT.playfairItalic, fontStyle: "italic", fontWeight: 900 }}>Go on... </span>
-                <span style={{ fontFamily: FONT.bebas, fontSize: "1.2em", letterSpacing: "0.01em" }}>get ORGANIZED </span>
+                <span style={{ fontFamily: FONT.bebas, fontSize: "1.2em", letterSpacing: "0.01em" }}>
+                  get ORGANIZED{" "}
+                </span>
               </h2>
-              <p className="mt-5 max-w-xl text-fluid-lg text-background/75">
+              <p className="text-fluid-lg mt-5 max-w-xl text-background/75">
                 Rather not spend time making an account yet? Open the sandbox and poke around, no sign up required.
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
@@ -313,7 +333,9 @@ export default function LandingPage() {
                   size="lg"
                   className="rounded-lg border-2 border-background bg-background px-6 text-foreground hover:bg-background/90 sm:px-8"
                 >
-                  <Link href="/auth/signup" className={CTA_TEXT}>Start your shrine</Link>
+                  <Link href="/auth/signup" className={CTA_TEXT}>
+                    Start your shrine
+                  </Link>
                 </Button>
                 <Button
                   asChild
@@ -321,7 +343,9 @@ export default function LandingPage() {
                   variant="outline"
                   className="rounded-lg border-2 border-background bg-transparent px-6 text-background hover:bg-background hover:text-foreground sm:px-8"
                 >
-                  <Link href="/judge" className={CTA_TEXT}>Open the sandbox</Link>
+                  <Link href="/judge" className={CTA_TEXT}>
+                    Open the sandbox
+                  </Link>
                 </Button>
               </div>
             </ScrollReveal>
@@ -370,7 +394,9 @@ export default function LandingPage() {
                       "repeating-linear-gradient(90deg, hsl(var(--foreground)) 0 2px, transparent 2px 5px, hsl(var(--foreground)) 5px 6px, transparent 6px 9px, hsl(var(--foreground)) 9px 12px, transparent 12px 14px)",
                   }}
                 />
-                <p className="mt-2 text-center text-[11px] tracking-widest text-muted-foreground">THANK YOU FOR HAVING FUN !!!</p>
+                <p className="mt-2 text-center text-[11px] tracking-widest text-muted-foreground">
+                  THANK YOU FOR HAVING FUN !!!
+                </p>
               </div>
             </ScrollReveal>
           </div>
@@ -387,7 +413,7 @@ export default function LandingPage() {
                   <span style={{ fontFamily: FONT.bebas, fontSize: "1.2em", letterSpacing: "0.01em" }}>A DUDE</span>
                 </h2>
               </div>
-              <dl className="space-y-2 text-fluid-base text-foreground" style={{ fontFamily: FONT.mono }}>
+              <dl className="text-fluid-base space-y-2 text-foreground" style={{ fontFamily: FONT.mono }}>
                 <div className="flex flex-wrap gap-x-3 border-b border-border pb-2">
                   <dt className="w-20 text-muted-foreground">Who</dt>
                   <dd>Binh-Khang Nguyen</dd>
@@ -395,7 +421,10 @@ export default function LandingPage() {
                 <div className="flex flex-wrap gap-x-3 border-b border-border pb-2">
                   <dt className="w-20 text-muted-foreground">Email</dt>
                   <dd>
-                    <a href="mailto:binhkhang.work@gmail.com" className="underline underline-offset-4 hover:no-underline">
+                    <a
+                      href="mailto:binhkhang.work@gmail.com"
+                      className="underline underline-offset-4 hover:no-underline"
+                    >
                       binhkhang.work@gmail.com
                     </a>
                   </dd>
@@ -425,7 +454,7 @@ export default function LandingPage() {
       </main>
 
       <footer className="border-t-2 border-foreground bg-background">
-        <div className="container mx-auto flex flex-col gap-3 px-4 py-6 text-fluid-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        <div className="text-fluid-sm container mx-auto flex flex-col gap-3 px-4 py-6 text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} ShrineKeep</p>
           <a href="#top" className="hidden items-center gap-1 hover:text-foreground sm:flex">
             <ArrowUp className="h-3.5 w-3.5" aria-hidden />

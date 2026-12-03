@@ -48,11 +48,7 @@ interface UseAgentSuggestionsOptions {
   selectedItems?: readonly Item[]
   onApplied: () => void | Promise<void>
   onToolStart?: (name: string) => void
-  onApplySuccess?: (event: {
-    sourceTool: string
-    boxId: string | null
-    appliedCount: number
-  }) => void
+  onApplySuccess?: (event: { sourceTool: string; boxId: string | null; appliedCount: number }) => void
 }
 
 interface ContextItem {
@@ -176,17 +172,19 @@ function createCandidates(
       throw new Error(`Item ${index + 1} is owned and cannot include expected_price`)
     }
 
-    return [{
-      name,
-      description,
-      itemKind: status === "owned" ? "collection" as const : "wishlist" as const,
-      currentValue: currentValue ?? null,
-      retailEstimate: retailEstimate ?? expectedPrice ?? acquisitionPrice ?? null,
-      acquisitionPrice: status === "owned" ? acquisitionPrice ?? retailEstimate ?? null : null,
-      expectedPrice: status === "wishlist" ? expectedPrice ?? retailEstimate ?? null : null,
-      rationale: typeof raw.rationale === "string" ? raw.rationale.trim().slice(0, 300) : "",
-      sources: safeSources(raw.source_urls),
-    }]
+    return [
+      {
+        name,
+        description,
+        itemKind: status === "owned" ? ("collection" as const) : ("wishlist" as const),
+        currentValue: currentValue ?? null,
+        retailEstimate: retailEstimate ?? expectedPrice ?? acquisitionPrice ?? null,
+        acquisitionPrice: status === "owned" ? (acquisitionPrice ?? retailEstimate ?? null) : null,
+        expectedPrice: status === "wishlist" ? (expectedPrice ?? retailEstimate ?? null) : null,
+        rationale: typeof raw.rationale === "string" ? raw.rationale.trim().slice(0, 300) : "",
+        sources: safeSources(raw.source_urls),
+      },
+    ]
   })
 }
 
@@ -312,9 +310,7 @@ export function useAgentSuggestions({
       const preview = await parseJsonResponse<{
         items: Array<{ name: string; existingMatch: "collection" | "wishlist" | null }>
       }>(previewResponse)
-      const matchByName = new Map(
-        preview.items.map((item) => [item.name.toLocaleLowerCase(), item.existingMatch])
-      )
+      const matchByName = new Map(preview.items.map((item) => [item.name.toLocaleLowerCase(), item.existingMatch]))
       const nextBatch: AgentCreateItemsBatch = {
         id: crypto.randomUUID(),
         kind: "create_items",
@@ -357,13 +353,9 @@ export function useAgentSuggestions({
       annotations: { readOnlyHint: true, untrustedContentHint: true },
       execute: async (input, options) => {
         const offset =
-          typeof input.offset === "number" && Number.isInteger(input.offset) && input.offset >= 0
-            ? input.offset
-            : 0
+          typeof input.offset === "number" && Number.isInteger(input.offset) && input.offset >= 0 ? input.offset : 0
         const limit =
-          typeof input.limit === "number" && Number.isInteger(input.limit)
-            ? Math.max(1, Math.min(10, input.limit))
-            : 5
+          typeof input.limit === "number" && Number.isInteger(input.limit) ? Math.max(1, Math.min(10, input.limit)) : 5
         const response = await fetch("/api/agent/collection-context", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -454,11 +446,7 @@ export function useAgentSuggestions({
           if (hasPriceEdit && !rationale) {
             throw new Error(`Suggestion ${index + 1} price edits require a rationale`)
           }
-          if (
-            proposedName === undefined &&
-            proposedDescription === undefined &&
-            !hasPriceEdit
-          ) {
+          if (proposedName === undefined && proposedDescription === undefined && !hasPriceEdit) {
             throw new Error(`Suggestion ${index + 1} must include an editable field`)
           }
           return {
@@ -482,21 +470,23 @@ export function useAgentSuggestions({
         const entries = proposed.flatMap((entry, index) => {
           const item = byId.get(entry.itemId)
           return item
-            ? [{
-                key: `${item.id}-${index}`,
-                itemId: item.id,
-                itemName: item.name,
-                beforeUpdatedAt: item.updated_at,
-                beforeCurrentValue: item.current_value,
-                beforeAcquisitionPrice: item.acquisition_price,
-                beforeDescription: item.description,
-                proposedName: entry.proposedName,
-                proposedDescription: entry.proposedDescription,
-                proposedCurrentValue: entry.proposedCurrentValue,
-                proposedAcquisitionPrice: entry.proposedAcquisitionPrice,
-                rationale: entry.rationale,
-                sources: entry.sources,
-              }]
+            ? [
+                {
+                  key: `${item.id}-${index}`,
+                  itemId: item.id,
+                  itemName: item.name,
+                  beforeUpdatedAt: item.updated_at,
+                  beforeCurrentValue: item.current_value,
+                  beforeAcquisitionPrice: item.acquisition_price,
+                  beforeDescription: item.description,
+                  proposedName: entry.proposedName,
+                  proposedDescription: entry.proposedDescription,
+                  proposedCurrentValue: entry.proposedCurrentValue,
+                  proposedAcquisitionPrice: entry.proposedAcquisitionPrice,
+                  rationale: entry.rationale,
+                  sources: entry.sources,
+                },
+              ]
             : []
         })
         if (entries.length === 0) throw new Error("No proposed ids resolve to possessed items")
@@ -554,8 +544,17 @@ export function useAgentSuggestions({
                   default: "wishlist",
                   description: creationStatusFieldDescription,
                 },
-                retail_estimate: { type: "number", minimum: 0, description: "Researched retail estimate in USD, shipping excluded. Seeds expected price for Wishlist or editable acquisition estimate for Owned; retained when switching status during review." },
-                description: { type: "string", maxLength: 10_000, description: creationEvidenceDescriptionFieldDescription },
+                retail_estimate: {
+                  type: "number",
+                  minimum: 0,
+                  description:
+                    "Researched retail estimate in USD, shipping excluded. Seeds expected price for Wishlist or editable acquisition estimate for Owned; retained when switching status during review.",
+                },
+                description: {
+                  type: "string",
+                  maxLength: 10_000,
+                  description: creationEvidenceDescriptionFieldDescription,
+                },
                 current_value: {
                   type: "number",
                   minimum: 0,
@@ -649,8 +648,17 @@ export function useAgentSuggestions({
                   default: "wishlist",
                   description: creationStatusFieldDescription,
                 },
-                retail_estimate: { type: "number", minimum: 0, description: "Researched retail estimate in USD, shipping excluded. Seeds expected price for Wishlist or editable acquisition estimate for Owned; retained when switching status during review." },
-                description: { type: "string", maxLength: 10_000, description: creationEvidenceDescriptionFieldDescription },
+                retail_estimate: {
+                  type: "number",
+                  minimum: 0,
+                  description:
+                    "Researched retail estimate in USD, shipping excluded. Seeds expected price for Wishlist or editable acquisition estimate for Owned; retained when switching status during review.",
+                },
+                description: {
+                  type: "string",
+                  maxLength: 10_000,
+                  description: creationEvidenceDescriptionFieldDescription,
+                },
                 current_value: {
                   type: "number",
                   minimum: 0,
@@ -739,13 +747,9 @@ export function useAgentSuggestions({
       annotations: { readOnlyHint: true, untrustedContentHint: true },
       execute: async (input, options) => {
         const offset =
-          typeof input.offset === "number" && Number.isInteger(input.offset) && input.offset >= 0
-            ? input.offset
-            : 0
+          typeof input.offset === "number" && Number.isInteger(input.offset) && input.offset >= 0 ? input.offset : 0
         const limit =
-          typeof input.limit === "number" && Number.isInteger(input.limit)
-            ? Math.max(1, Math.min(10, input.limit))
-            : 5
+          typeof input.limit === "number" && Number.isInteger(input.limit) ? Math.max(1, Math.min(10, input.limit)) : 5
         const response = await fetch("/api/agent/wishlist-context", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -835,11 +839,7 @@ export function useAgentSuggestions({
           if (hasPriceEdit && !rationale) {
             throw new Error(`Suggestion ${index + 1} price edits require a rationale`)
           }
-          if (
-            proposedName === undefined &&
-            proposedDescription === undefined &&
-            !hasPriceEdit
-          ) {
+          if (proposedName === undefined && proposedDescription === undefined && !hasPriceEdit) {
             throw new Error(`Suggestion ${index + 1} must include an editable field`)
           }
           return {
@@ -859,29 +859,29 @@ export function useAgentSuggestions({
           body: JSON.stringify({ itemIds: proposed.map((entry) => entry.itemId), includeFullDescription: true }),
         })
         const context = await parseJsonResponse<{ items: WishlistContextItem[] }>(response)
-        const allowedItems = context.items.filter(
-          (item) => page === "wishlist" || item.target_box_id === currentBoxId
-        )
+        const allowedItems = context.items.filter((item) => page === "wishlist" || item.target_box_id === currentBoxId)
         const byId = new Map(allowedItems.map((item) => [item.id, item]))
         const entries = proposed.flatMap((entry, index) => {
           const item = byId.get(entry.itemId)
           return item
-            ? [{
-                key: `${item.id}-${index}`,
-                itemId: item.id,
-                itemName: item.name,
-                boxName: item.target_box_name,
-                beforeUpdatedAt: item.updated_at,
-                beforeExpectedPrice: item.expected_price,
-                beforeCurrentValue: item.current_value,
-                beforeDescription: item.description,
-                proposedName: entry.proposedName,
-                proposedDescription: entry.proposedDescription,
-                proposedExpectedPrice: entry.proposedExpectedPrice,
-                proposedCurrentValue: entry.proposedCurrentValue,
-                rationale: entry.rationale,
-                sources: entry.sources,
-              }]
+            ? [
+                {
+                  key: `${item.id}-${index}`,
+                  itemId: item.id,
+                  itemName: item.name,
+                  boxName: item.target_box_name,
+                  beforeUpdatedAt: item.updated_at,
+                  beforeExpectedPrice: item.expected_price,
+                  beforeCurrentValue: item.current_value,
+                  beforeDescription: item.description,
+                  proposedName: entry.proposedName,
+                  proposedDescription: entry.proposedDescription,
+                  proposedExpectedPrice: entry.proposedExpectedPrice,
+                  proposedCurrentValue: entry.proposedCurrentValue,
+                  rationale: entry.rationale,
+                  sources: entry.sources,
+                },
+              ]
             : []
         })
         if (entries.length === 0) throw new Error("No proposed ids are wishlist items in this scope")
@@ -958,9 +958,7 @@ export function useAgentSuggestions({
       setApplying(true)
       setError(null)
       try {
-        const itemsWithImages = useFirstImageAsThumbnail
-          ? await addFirstImageThumbnails(items)
-          : items
+        const itemsWithImages = useFirstImageAsThumbnail ? await addFirstImageThumbnails(items) : items
         const createNewBox = batch.destination.kind === "new_box"
         const response = await fetch("/api/items/suggestions/create", {
           method: "POST",
@@ -978,9 +976,7 @@ export function useAgentSuggestions({
         const created = await parseJsonResponse<{ success: boolean; boxId: string | null; itemIds: string[] }>(response)
         await onApplySuccess?.({
           sourceTool:
-            batch.destination.kind === "new_box"
-              ? "stage_collection_initialization"
-              : "stage_items_in_current_box",
+            batch.destination.kind === "new_box" ? "stage_collection_initialization" : "stage_items_in_current_box",
           boxId: created.boxId,
           appliedCount: created.itemIds.length,
         })
@@ -1055,20 +1051,20 @@ export function useAgentSuggestions({
         ]
       : [selectedItemsTool, wishlistContextTool, wishlistEditTool]
   const registeredToolCount = enabledToolStates.filter((tool) => tool.status === "ready").length
-  const webMcpStatus: "ready" | "checking" | "unsupported" | "error" | "disabled" =
-    enabledToolStates.every((tool) => tool.status === "ready")
-      ? "ready"
-      : enabledToolStates.some((tool) => tool.status === "error")
-        ? "error"
-        : enabledToolStates.every((tool) => tool.status === "disabled")
-          ? "disabled"
-          : enabledToolStates.some((tool) => tool.status === "unsupported")
-            ? "unsupported"
-            : "checking"
+  const webMcpStatus: "ready" | "checking" | "unsupported" | "error" | "disabled" = enabledToolStates.every(
+    (tool) => tool.status === "ready"
+  )
+    ? "ready"
+    : enabledToolStates.some((tool) => tool.status === "error")
+      ? "error"
+      : enabledToolStates.every((tool) => tool.status === "disabled")
+        ? "disabled"
+        : enabledToolStates.some((tool) => tool.status === "unsupported")
+          ? "unsupported"
+          : "checking"
   const invocationCount = enabledToolStates.reduce((total, tool) => total + tool.invocationCount, 0)
   const lastInvokedAt = enabledToolStates.reduce<string | null>(
-    (latest, tool) =>
-      tool.lastInvokedAt && (!latest || tool.lastInvokedAt > latest) ? tool.lastInvokedAt : latest,
+    (latest, tool) => (tool.lastInvokedAt && (!latest || tool.lastInvokedAt > latest) ? tool.lastInvokedAt : latest),
     null
   )
   const activity = enabledToolStates
@@ -1091,11 +1087,7 @@ export function useAgentSuggestions({
     applyItemEdits,
     applyCreatedItems,
     applyWishlistPriceEdits,
-    coachToolStatuses: [
-      collectionInitializationTool.status,
-      itemEditsTool.status,
-      wishlistEditTool.status,
-    ] as const,
+    coachToolStatuses: [collectionInitializationTool.status, itemEditsTool.status, wishlistEditTool.status] as const,
     webMcp: {
       status: webMcpStatus,
       registeredToolCount,

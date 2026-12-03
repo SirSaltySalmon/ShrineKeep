@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { loadBoxSparklines } from "./load-box-sparklines"
-import { collectSubtreeBoxIds } from "./load-box-stats"
 import {
   BOX,
   collectionFixture,
@@ -15,6 +13,8 @@ import {
   type FakeSupabaseOptions,
   type FakeTables,
 } from "@/lib/stats/testing/fake-supabase"
+import { loadBoxSparklines } from "./load-box-sparklines"
+import { collectSubtreeBoxIds } from "./load-box-stats"
 
 type Supabase = Parameters<typeof loadBoxSparklines>[0]
 
@@ -116,13 +116,7 @@ describe("loadBoxSparklines", () => {
   })
 
   it("uses three reads for a grid of boxes, not three per box", async () => {
-    const { result, calls } = load(collectionFixture(), OWNER, [
-      BOX.shelf,
-      BOX.drawer,
-      BOX.tin,
-      BOX.empty,
-      BOX.plain,
-    ])
+    const { result, calls } = load(collectionFixture(), OWNER, [BOX.shelf, BOX.drawer, BOX.tin, BOX.empty, BOX.plain])
     expect(Object.keys(await result)).toHaveLength(5)
     expect(calls.map((call) => call.table)).toEqual(["boxes", "items", "value_history"])
   })

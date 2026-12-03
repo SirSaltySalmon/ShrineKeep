@@ -298,13 +298,16 @@ export function createDashboardPersistWriter(options: DashboardPersistWriterOpti
 
     // The newest loaded query for each changed id (several snapshot keys share one id).
     const best: Record<string, Query> = {}
-    client.getQueryCache().getAll().forEach((query) => {
-      if (!isPersistable(query.queryKey, userId)) return
-      const id = storedIdOf(query.queryKey, userId)
-      if (!wanted[id] || query.state.status !== "success") return
-      const held = best[id]
-      if (!held || query.state.dataUpdatedAt > held.state.dataUpdatedAt) best[id] = query
-    })
+    client
+      .getQueryCache()
+      .getAll()
+      .forEach((query) => {
+        if (!isPersistable(query.queryKey, userId)) return
+        const id = storedIdOf(query.queryKey, userId)
+        if (!wanted[id] || query.state.status !== "success") return
+        const held = best[id]
+        if (!held || query.state.dataUpdatedAt > held.state.dataUpdatedAt) best[id] = query
+      })
 
     const time = now()
     const puts: PersistedRecord[] = []

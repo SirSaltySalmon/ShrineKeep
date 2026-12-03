@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { fetchStatsSnapshot } from "./use-stats-snapshot"
 import type { StatsSnapshot } from "@/lib/stats/stats-snapshot"
+import { fetchStatsSnapshot } from "./use-stats-snapshot"
 
 function stubFetch(status: number, body: unknown) {
   const fetchMock = vi.fn(async (_url: string) => new Response(JSON.stringify(body), { status }))

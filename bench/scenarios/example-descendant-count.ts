@@ -28,7 +28,11 @@ export default defineScenario<{ boxId: string }, number>({
       let level = [boxId]
       let total = 0
       while (level.length > 0) {
-        const { data, error } = await ctx.supabase.from("boxes").select("id").in("parent_box_id", level).eq("user_id", ctx.focusUserId)
+        const { data, error } = await ctx.supabase
+          .from("boxes")
+          .select("id")
+          .in("parent_box_id", level)
+          .eq("user_id", ctx.focusUserId)
         if (error) throw error
         level = (data ?? []).map((row) => row.id as string)
         total += level.length

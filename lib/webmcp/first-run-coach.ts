@@ -8,13 +8,7 @@ export const INIT_TOOL = "stage_collection_initialization"
 export const PRICE_TOOLS = ["stage_item_edits", "stage_wishlist_edits"] as const
 
 export type CoachStep =
-  | "ask_name"
-  | "copy_init"
-  | "wait_init_approve"
-  | "open_box"
-  | "copy_prices"
-  | "wait_price_approve"
-  | "done"
+  "ask_name" | "copy_init" | "wait_init_approve" | "open_box" | "copy_prices" | "wait_price_approve" | "done"
 
 export type CoachEvent =
   | { type: "set_name"; name: string }
@@ -73,21 +67,14 @@ export function reduceCoach(state: CoachState, event: CoachEvent): CoachState {
     if (state.step === "copy_init" && event.name === INIT_TOOL) {
       return { ...state, step: "wait_init_approve" }
     }
-    if (
-      state.step === "copy_prices" &&
-      PRICE_TOOLS.includes(event.name as (typeof PRICE_TOOLS)[number])
-    ) {
+    if (state.step === "copy_prices" && PRICE_TOOLS.includes(event.name as (typeof PRICE_TOOLS)[number])) {
       return { ...state, step: "wait_price_approve" }
     }
     return state
   }
 
   if (event.type === "apply_success") {
-    if (
-      state.step === "wait_init_approve" &&
-      event.sourceTool === INIT_TOOL &&
-      event.boxId
-    ) {
+    if (state.step === "wait_init_approve" && event.sourceTool === INIT_TOOL && event.boxId) {
       return {
         ...state,
         createdBoxId: event.boxId,
@@ -126,9 +113,7 @@ export function reduceCoach(state: CoachState, event: CoachEvent): CoachState {
   }
 
   if (event.type === "skip_step") {
-    const named =
-      state.collectionName ||
-      (typeof event.name === "string" ? event.name.trim().slice(0, 200) : "")
+    const named = state.collectionName || (typeof event.name === "string" ? event.name.trim().slice(0, 200) : "")
     if (state.step === "ask_name" || state.step === "copy_init" || state.step === "wait_init_approve") {
       if (state.createdBoxId) return { ...state, step: "open_box" }
       return {
@@ -165,7 +150,7 @@ export function valuationPrompt(): string {
     "Via ShrineKeep WebMCP in this browser,",
     "Update the valuation of my owned items in this box.",
     "Use stage_item_edits to update current_value: suggest approaches, wait until I approve one, then research. Leave acquisition_price unchanged unless asked.",
-    "(If user has no owned items, skip this step)"
+    "(If user has no owned items, skip this step)",
   ].join("\n")
 }
 

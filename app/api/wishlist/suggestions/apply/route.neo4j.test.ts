@@ -2,15 +2,14 @@ import { NextResponse } from "next/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { POST } from "./route"
 
-const { mockRequireMutableUser, mockListGraphItemUpdatedAt, mockEnsureGraphUser, mockApplyItemPatch, from } = vi.hoisted(
-  () => ({
+const { mockRequireMutableUser, mockListGraphItemUpdatedAt, mockEnsureGraphUser, mockApplyItemPatch, from } =
+  vi.hoisted(() => ({
     mockRequireMutableUser: vi.fn(),
     mockListGraphItemUpdatedAt: vi.fn(),
     mockEnsureGraphUser: vi.fn(),
     mockApplyItemPatch: vi.fn(),
     from: vi.fn(),
-  })
-)
+  }))
 
 vi.mock("@/lib/judge/require-mutable-user", () => ({ requireMutableUser: mockRequireMutableUser }))
 vi.mock("@/lib/data/item-edit/neo4j", () => ({ listGraphItemUpdatedAt: mockListGraphItemUpdatedAt }))
@@ -74,7 +73,10 @@ describe("POST /api/wishlist/suggestions/apply in neo4j mode", () => {
     mockListGraphItemUpdatedAt.mockResolvedValue([{ id: ITEM, updated_at: stamp }])
     mockApplyItemPatch.mockResolvedValue({ itemId: ITEM, operations: [] })
     const response = await POST(
-      makeRequest({ userId: "someone-else", changes: [{ id: ITEM.toUpperCase(), expected_updated_at: stamp, expected_price: 5 }] })
+      makeRequest({
+        userId: "someone-else",
+        changes: [{ id: ITEM.toUpperCase(), expected_updated_at: stamp, expected_price: 5 }],
+      })
     )
     expect(response.status).toBe(200)
     expect(mockEnsureGraphUser).toHaveBeenCalledWith(USER)

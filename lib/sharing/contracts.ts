@@ -20,9 +20,7 @@ export function audiencesDominatedBy(parent: Audience): Audience[] {
 /** Decimal bigint string: database revisions must not lose JS number precision. */
 export type SharingRevision = string
 /** Verified session identity for a published read: guest, or an authenticated user id. Never taken from request JSON. */
-export type PublishedViewer =
-  | { kind: "guest" }
-  | { kind: "authenticated"; userId: string }
+export type PublishedViewer = { kind: "guest" } | { kind: "authenticated"; userId: string }
 
 export interface CursorPage<T> {
   entries: T[]
@@ -158,7 +156,10 @@ export type OperationError =
   | { code: "authentication_required"; status: 401 }
   | { code: "mutation_forbidden"; status: 403 }
   | { code: "not_found"; status: 404 }
-  | { code: "stale_request" | "revision_conflict" | "cursor_reset" | "privacy_conflict" | "idempotency_conflict"; status: 409 }
+  | {
+      code: "stale_request" | "revision_conflict" | "cursor_reset" | "privacy_conflict" | "idempotency_conflict"
+      status: 409
+    }
   | { code: "quota_exceeded"; status: 422 }
   | { code: "rate_limited"; status: 429; retryAfterSeconds: number }
   | { code: "temporarily_unavailable"; status: 503 }
@@ -176,34 +177,84 @@ export interface PublicDetailRequest {
 /** Implement only in server modules. Viewer comes from verified session, never input JSON. */
 export interface PublicReadService {
   profile(ownerId: string, viewer: PublishedViewer): Promise<OperationResult<PublicProfile>>
-  boxes(ownerId: string, viewer: PublishedViewer, request: PublicPageRequest & { parentId?: string }): Promise<OperationResult<CursorPage<PublicBox>>>
-  collectionItems(ownerId: string, viewer: PublishedViewer, request: PublicPageRequest & { boxId?: string }): Promise<OperationResult<CursorPage<PublicCollectionItem>>>
-  collectionItem(ownerId: string, viewer: PublishedViewer, itemId: string, request: PublicDetailRequest): Promise<OperationResult<PublicItemDetail<PublicCollectionItem>>>
-  wishlist(ownerId: string, viewer: PublishedViewer, request: PublicPageRequest): Promise<OperationResult<CursorPage<PublicWishlistItem>>>
-  wishlistItem(ownerId: string, viewer: PublishedViewer, itemId: string, request: PublicDetailRequest): Promise<OperationResult<PublicItemDetail<PublicWishlistItem>>>
-  stats(ownerId: string, viewer: PublishedViewer, request: { boxId?: string; fromDate?: string; toDate?: string }): Promise<OperationResult<PublicBoxStats>>
+  boxes(
+    ownerId: string,
+    viewer: PublishedViewer,
+    request: PublicPageRequest & { parentId?: string }
+  ): Promise<OperationResult<CursorPage<PublicBox>>>
+  collectionItems(
+    ownerId: string,
+    viewer: PublishedViewer,
+    request: PublicPageRequest & { boxId?: string }
+  ): Promise<OperationResult<CursorPage<PublicCollectionItem>>>
+  collectionItem(
+    ownerId: string,
+    viewer: PublishedViewer,
+    itemId: string,
+    request: PublicDetailRequest
+  ): Promise<OperationResult<PublicItemDetail<PublicCollectionItem>>>
+  wishlist(
+    ownerId: string,
+    viewer: PublishedViewer,
+    request: PublicPageRequest
+  ): Promise<OperationResult<CursorPage<PublicWishlistItem>>>
+  wishlistItem(
+    ownerId: string,
+    viewer: PublishedViewer,
+    itemId: string,
+    request: PublicDetailRequest
+  ): Promise<OperationResult<PublicItemDetail<PublicWishlistItem>>>
+  stats(
+    ownerId: string,
+    viewer: PublishedViewer,
+    request: { boxId?: string; fromDate?: string; toDate?: string }
+  ): Promise<OperationResult<PublicBoxStats>>
   /** Session owner supplied by the route from the verified session, never from query/body. Implementation MUST call wishlist with GUEST_VIEWER. */
-  previewWishlist(sessionOwnerId: string, request: PublicPageRequest): Promise<OperationResult<CursorPage<PublicWishlistItem>>>
-  tokenWishlist(token: string, viewer: PublishedViewer, request: PublicPageRequest): Promise<OperationResult<CursorPage<PublicWishlistItem>>>
+  previewWishlist(
+    sessionOwnerId: string,
+    request: PublicPageRequest
+  ): Promise<OperationResult<CursorPage<PublicWishlistItem>>>
+  tokenWishlist(
+    token: string,
+    viewer: PublishedViewer,
+    request: PublicPageRequest
+  ): Promise<OperationResult<CursorPage<PublicWishlistItem>>>
 }
 
 export const GUEST_VIEWER: Readonly<{ kind: "guest" }> = Object.freeze({ kind: "guest" })
 
 export interface SharingMutationService {
-  preview(actorId: string, boxId: string): Promise<OperationResult<{ revision: SharingRevision; descendantCount: number; settings: SharingSettings }>>
+  preview(
+    actorId: string,
+    boxId: string
+  ): Promise<OperationResult<{ revision: SharingRevision; descendantCount: number; settings: SharingSettings }>>
   update(actorId: string, input: SharingUpdate): Promise<OperationResult<{ revision: SharingRevision }>>
   readOwnerSettings(actorId: string): Promise<OperationResult<OwnerSharingSnapshot>>
-  updateOwnerSettings(actorId: string, input: OwnerSharingUpdate): Promise<OperationResult<{
-    revision: SharingRevision
-    wishlistShareToken: string | null
-    wishlistGuestVisibleCount: number
-    wishlistGuestTotalCount: number
-  }>>
+  updateOwnerSettings(
+    actorId: string,
+    input: OwnerSharingUpdate
+  ): Promise<
+    OperationResult<{
+      revision: SharingRevision
+      wishlistShareToken: string | null
+      wishlistGuestVisibleCount: number
+      wishlistGuestTotalCount: number
+    }>
+  >
 }
 
-export const COPY_JOB_STATES = ["queued", "planning", "copying", "finalizing", "completed", "failed", "cancelled"] as const
+export const COPY_JOB_STATES = [
+  "queued",
+  "planning",
+  "copying",
+  "finalizing",
+  "completed",
+  "failed",
+  "cancelled",
+] as const
 export type CopyJobState = (typeof COPY_JOB_STATES)[number]
-export type CopyFailureCode = "source_unavailable" | "source_changed" | "media_unavailable" | "quota_exceeded" | "retry_exhausted"
+export type CopyFailureCode =
+  "source_unavailable" | "source_changed" | "media_unavailable" | "quota_exceeded" | "retry_exhausted"
 export type CopyJobStatus = {
   id: string
   completedEntries: number
@@ -216,7 +267,10 @@ export type CopyJobStatus = {
 )
 
 export interface CopyService {
-  enqueue(actorId: string, input: { sourceOwnerId: string; sourceBoxId: string; idempotencyKey: string }): Promise<OperationResult<CopyJobStatus>>
+  enqueue(
+    actorId: string,
+    input: { sourceOwnerId: string; sourceBoxId: string; idempotencyKey: string }
+  ): Promise<OperationResult<CopyJobStatus>>
   status(actorId: string, jobId: string): Promise<OperationResult<CopyJobStatus>>
   cancel(actorId: string, jobId: string): Promise<OperationResult<CopyJobStatus>>
 }

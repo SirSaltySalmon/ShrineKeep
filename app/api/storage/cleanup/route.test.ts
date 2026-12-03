@@ -48,7 +48,10 @@ describe("POST /api/storage/cleanup", () => {
   })
 
   it("returns 401 without a session", async () => {
-    mockRequireMutableUser.mockResolvedValue({ ok: false, response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) })
+    mockRequireMutableUser.mockResolvedValue({
+      ok: false,
+      response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+    })
     const response = await post({ asset_ids: [ASSET_A] })
     expect(response.status).toBe(401)
     expect(service.rpc).not.toHaveBeenCalled()
@@ -82,7 +85,10 @@ describe("POST /api/storage/cleanup", () => {
   it("in neo4j mode with GRAPH_OWNS_STORAGE discards through the routed graph handler and counts what it kept", async () => {
     vi.stubEnv("DATA_BACKEND", "neo4j")
     vi.stubEnv("GRAPH_OWNS_STORAGE", "true")
-    const response = await post({ asset_ids: [ASSET_A.toUpperCase(), "not-a-uuid"], storage_paths: [`${USER}/items/b.jpg`] })
+    const response = await post({
+      asset_ids: [ASSET_A.toUpperCase(), "not-a-uuid"],
+      storage_paths: [`${USER}/items/b.jpg`],
+    })
     expect(await response.json()).toEqual({ success: true, discarded: 1, referenced: 1 })
     expect(mockEnsureGraphUser).toHaveBeenCalledWith(USER)
     expect(mockBackendRpc).toHaveBeenCalledTimes(2)

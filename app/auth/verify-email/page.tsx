@@ -3,12 +3,12 @@ import VerifyEmailContent from "./verify-email-content"
 
 function VerifyEmailFallback() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 p-4">
-      <div className="w-full max-w-md rounded-lg border bg-card p-8 animate-pulse">
-        <div className="h-8 bg-muted rounded w-3/4 mx-auto mb-4" />
-        <div className="h-4 bg-muted rounded w-full mb-6" />
-        <div className="h-10 bg-muted rounded w-full mb-4" />
-        <div className="h-10 bg-muted rounded w-full" />
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4 dark:from-gray-900 dark:to-gray-800">
+      <div className="w-full max-w-md animate-pulse rounded-lg border bg-card p-8">
+        <div className="mx-auto mb-4 h-8 w-3/4 rounded bg-muted" />
+        <div className="mb-6 h-4 w-full rounded bg-muted" />
+        <div className="mb-4 h-10 w-full rounded bg-muted" />
+        <div className="h-10 w-full rounded bg-muted" />
       </div>
     </div>
   )

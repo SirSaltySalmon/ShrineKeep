@@ -1,7 +1,7 @@
-import { createSupabaseServerClient } from "@/lib/supabase/server"
-import { requireMutableUser } from "@/lib/judge/require-mutable-user"
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
+import { createSupabaseServerClient } from "@/lib/supabase/server"
+import { requireMutableUser } from "@/lib/judge/require-mutable-user"
 import { createItems } from "@/lib/api/create-item"
 import { applyItemPatch, ItemNotFoundError } from "@/lib/api/patch-item"
 import { itemCapResponse } from "@/lib/api/item-cap-error"
@@ -54,10 +54,7 @@ export async function POST(request: NextRequest) {
     if (!raw) return NextResponse.json({ error: INVALID_BODY }, { status: 400 })
 
     if (raw.id) {
-      return NextResponse.json(
-        { error: "Use PATCH to update an existing item" },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: "Use PATCH to update an existing item" }, { status: 400 })
     }
 
     const typeError = itemCreateTypeError(raw)
@@ -69,8 +66,8 @@ export async function POST(request: NextRequest) {
     }
 
     const thumbnailUrl = body.photos?.find((p) => p.is_thumbnail)?.url ?? body.thumbnail_url ?? null
-    const collectionBoxId = body.is_wishlist ? null : (body.box_id || null)
-    const wishlistTargetBoxId = body.is_wishlist ? (body.wishlist_target_box_id || null) : null
+    const collectionBoxId = body.is_wishlist ? null : body.box_id || null
+    const wishlistTargetBoxId = body.is_wishlist ? body.wishlist_target_box_id || null : null
 
     const boxIdsToValidate = [
       ...(collectionBoxId ? [collectionBoxId] : []),
@@ -81,10 +78,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "box_id must reference one of your boxes" }, { status: 400 })
     }
     if (wishlistTargetBoxId && !ownedBoxIds.has(wishlistTargetBoxId)) {
-      return NextResponse.json(
-        { error: "wishlist_target_box_id must reference one of your boxes" },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: "wishlist_target_box_id must reference one of your boxes" }, { status: 400 })
     }
 
     let acquisitionDate: string | null = null
@@ -177,10 +171,7 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "box_id must reference one of your boxes" }, { status: 400 })
     }
     if (body.wishlist_target_box_id && !ownedBoxIds.has(body.wishlist_target_box_id)) {
-      return NextResponse.json(
-        { error: "wishlist_target_box_id must reference one of your boxes" },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: "wishlist_target_box_id must reference one of your boxes" }, { status: 400 })
     }
 
     if (body.photos) {

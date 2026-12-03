@@ -76,7 +76,10 @@ describe("dashboard browse slice: neo4j matches supabase", () => {
       boxes: [
         {
           name: "Stranger Box",
-          items: [{ name: "Stranger Item", tags: ["Theirs"] }, { name: "Stranger wish", is_wishlist: true }],
+          items: [
+            { name: "Stranger Item", tags: ["Theirs"] },
+            { name: "Stranger wish", is_wishlist: true },
+          ],
           children: [{ name: "Stranger Child" }],
         },
       ],
@@ -190,7 +193,9 @@ describe("dashboard browse slice: neo4j matches supabase", () => {
   it("tags", async () => {
     const fromSupabase = await supabaseFor(world).listTags(world.owner.id)
     const fromGraph = await graph.listTags(world.owner.id)
-    expect((fromGraph as unknown as Row[]).slice().sort(byId)).toEqual((fromSupabase as unknown as Row[]).slice().sort(byId))
+    expect((fromGraph as unknown as Row[]).slice().sort(byId)).toEqual(
+      (fromSupabase as unknown as Row[]).slice().sort(byId)
+    )
     expect(fromGraph.map((tag) => tag.name).sort()).toEqual(["Graded", "Rare", "Unused"])
   })
 
@@ -309,10 +314,14 @@ describe("dashboard browse slice: neo4j matches supabase", () => {
     if (first.status !== "ok" || !first.revision) throw new Error("expected a tree with a revision")
     const older = String(Number(first.revision) - 1)
     for (const options of [{}, { rpc: false }]) {
-      expect(await loadSupabaseBoxTree(supabase, world.owner.id, first.revision, undefined, options)).toEqual({ status: "unchanged" })
+      expect(await loadSupabaseBoxTree(supabase, world.owner.id, first.revision, undefined, options)).toEqual({
+        status: "unchanged",
+      })
       expect((await loadSupabaseBoxTree(supabase, world.owner.id, older, undefined, options)).status).toBe("ok")
       const count = Object.keys(seeded.boxIds).length
-      expect(await loadSupabaseBoxTree(supabase, world.owner.id, null, count - 1, options)).toEqual({ status: "too-large" })
+      expect(await loadSupabaseBoxTree(supabase, world.owner.id, null, count - 1, options)).toEqual({
+        status: "too-large",
+      })
       expect((await loadSupabaseBoxTree(supabase, world.owner.id, null, count, options)).status).toBe("ok")
     }
   })
@@ -337,7 +346,10 @@ describe("dashboard browse slice: neo4j matches supabase", () => {
 
   it("box tree: another owner gets only their boxes, one with none an empty tree, a missing user an error", async () => {
     const theirs = await graph.loadBoxTree(world.users[1].id, null)
-    expect(theirs.status === "ok" && theirs.boxes.map((box) => box.name).sort()).toEqual(["Stranger Box", "Stranger Child"])
+    expect(theirs.status === "ok" && theirs.boxes.map((box) => box.name).sort()).toEqual([
+      "Stranger Box",
+      "Stranger Child",
+    ])
     const empty = await graph.loadBoxTree(world.users[2].id, null)
     expect(empty).toMatchObject({ status: "ok", boxes: [] })
     expect(await createSupabaseDashboard(world.users[2].supabase).loadBoxTree(world.users[2].id, null)).toMatchObject({

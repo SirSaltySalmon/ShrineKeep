@@ -56,9 +56,7 @@ describe("BoxSparkline", () => {
     expect(render({})).toBe("")
     expect(render({ series: null })).toBe("")
     expect(render({ series: { ...series, dates: [], value: [], acquisition: [] } })).toBe("")
-    expect(
-      render({ series: { ...series, dates: ["2026-07-01"], value: [20], acquisition: [] } })
-    ).toBe("")
+    expect(render({ series: { ...series, dates: ["2026-07-01"], value: [20], acquisition: [] } })).toBe("")
   })
 
   it("can hold its height while there is nothing to draw", () => {

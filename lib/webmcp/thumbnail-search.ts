@@ -44,9 +44,7 @@ export async function addFirstImageThumbnails(
       const item = enriched[index]!
 
       try {
-        const response = await fetchImageSearch(
-          `/api/images/search?q=${encodeURIComponent(item.name)}`
-        )
+        const response = await fetchImageSearch(`/api/images/search?q=${encodeURIComponent(item.name)}`)
         if (!response.ok) continue
         const imageUrl = firstWebImage(await response.json())
         if (!imageUrl) continue

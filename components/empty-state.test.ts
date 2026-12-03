@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
+import { FIGURES, oddsSentence } from "@/lib/landing/blind-box"
 import { KEEPERS } from "./keeper"
 import { drawEmptyStateKeeper } from "./empty-state"
-import { FIGURES, oddsSentence } from "@/lib/landing/blind-box"
 
 describe("drawEmptyStateKeeper", () => {
   const total = KEEPERS.reduce((sum, keeper) => sum + keeper.weight, 0)

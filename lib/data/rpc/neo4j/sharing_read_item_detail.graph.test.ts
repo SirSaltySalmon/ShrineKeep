@@ -15,7 +15,13 @@ afterAll(async () => {
   await fx?.cleanup()
 })
 
-const detail = (ownerId: unknown, viewerId: unknown, itemId: unknown, surface: unknown, extra: Record<string, unknown> = {}) => ({
+const detail = (
+  ownerId: unknown,
+  viewerId: unknown,
+  itemId: unknown,
+  surface: unknown,
+  extra: Record<string, unknown> = {}
+) => ({
   p_owner_id: ownerId,
   p_viewer_id: viewerId,
   p_item_id: itemId,
@@ -32,7 +38,12 @@ describe("sharing_read_item_detail on Neo4j matches the SQL function", () => {
     for (const label of Object.keys(fx.viewers)) {
       for (const itemId of items) {
         for (const surface of ["items", "wishlist"]) {
-          const data = await expectSameRpc(fx.world, "sharing_read_item_detail", detail(fx.ownerId, fx.viewers[label], itemId, surface), label)
+          const data = await expectSameRpc(
+            fx.world,
+            "sharing_read_item_detail",
+            detail(fx.ownerId, fx.viewers[label], itemId, surface),
+            label
+          )
           if (data?.ok) found++
         }
       }
@@ -53,7 +64,11 @@ describe("sharing_read_item_detail on Neo4j matches the SQL function", () => {
       expect(result.pages).toBe(2)
       expect(result.rows).toBe(23)
     }
-    const first = await expectSameRpc(fx.world, "sharing_read_item_detail", detail(fx.ownerId, null, fx.photoItemId, "items"))
+    const first = await expectSameRpc(
+      fx.world,
+      "sharing_read_item_detail",
+      detail(fx.ownerId, null, fx.photoItemId, "items")
+    )
     const key = first.data.photos[19].key
     for (const expected of ["0", first.data.revision]) {
       await expectSameRpc(
@@ -77,7 +92,11 @@ describe("sharing_read_item_detail on Neo4j matches the SQL function", () => {
       [],
     ]
     for (const key of keys) {
-      await expectSameRpc(fx.world, "sharing_read_item_detail", detail(fx.ownerId, null, owned, "items", { p_photos_after_key: key }))
+      await expectSameRpc(
+        fx.world,
+        "sharing_read_item_detail",
+        detail(fx.ownerId, null, owned, "items", { p_photos_after_key: key })
+      )
       // A hidden item answers not_found before the key is looked at.
       await expectSameRpc(
         fx.world,
@@ -87,14 +106,22 @@ describe("sharing_read_item_detail on Neo4j matches the SQL function", () => {
     }
     for (const surface of ["boxes", "", null, "ITEMS"]) {
       await expectSameRpc(fx.world, "sharing_read_item_detail", detail(fx.ownerId, null, owned, surface))
-      await expectSameRpc(fx.world, "sharing_read_item_detail", detail(fx.ownerId, fx.viewers.blockedByOwner, owned, surface))
+      await expectSameRpc(
+        fx.world,
+        "sharing_read_item_detail",
+        detail(fx.ownerId, fx.viewers.blockedByOwner, owned, surface)
+      )
     }
     await expectSameRpc(fx.world, "sharing_read_item_detail", detail(fx.ownerId, null, null, "items"))
     // Another owner's item, and items of unpublishable owners.
     const foreign = fx.disabledSeed.itemIds["Open item 0"]
     await expectSameRpc(fx.world, "sharing_read_item_detail", detail(fx.ownerId, null, foreign, "items"))
     await expectSameRpc(fx.extra, "sharing_read_item_detail", detail(fx.disabledOwnerId, null, foreign, "items"))
-    await expectSameRpc(fx.extra, "sharing_read_item_detail", detail(fx.disabledOwnerId, fx.disabledOwnerId, foreign, "items"))
+    await expectSameRpc(
+      fx.extra,
+      "sharing_read_item_detail",
+      detail(fx.disabledOwnerId, fx.disabledOwnerId, foreign, "items")
+    )
     for (const name of ["Loose 0", "Open item 0", "Open wish 0", "Loose wish 0"]) {
       for (const viewer of [null, fx.friendsRootOwnerId]) {
         for (const surface of ["items", "wishlist"]) {
@@ -116,6 +143,10 @@ describe("sharing_read_item_detail on Neo4j matches the SQL function", () => {
     ]) {
       await expectSameRpc(fx.world, "sharing_read_item_detail", args)
     }
-    await expectSameRpc(fx.world, "sharing_read_item_detail", { p_owner_id: fx.ownerId, p_viewer_id: null, p_item_id: fx.photoItemId })
+    await expectSameRpc(fx.world, "sharing_read_item_detail", {
+      p_owner_id: fx.ownerId,
+      p_viewer_id: null,
+      p_item_id: fx.photoItemId,
+    })
   })
 })

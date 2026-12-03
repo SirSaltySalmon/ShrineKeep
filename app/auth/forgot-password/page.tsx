@@ -41,25 +41,23 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 p-4">
-      <Card className="w-full max-w-md min-w-0 overflow-hidden">
-        <CardHeader className="space-y-3 min-w-0">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4 dark:from-gray-900 dark:to-gray-800">
+      <Card className="w-full min-w-0 max-w-md overflow-hidden">
+        <CardHeader className="min-w-0 space-y-3">
           <SiteLogo
             href="/landing"
-            className="justify-center w-full hover:opacity-90"
+            className="w-full justify-center hover:opacity-90"
             iconClassName="h-9 w-9"
             textClassName="text-fluid-xl font-semibold"
           />
-          <CardTitle className="text-fluid-2xl font-bold text-center min-w-0">
-            Forgot password
-          </CardTitle>
-          <CardDescription className="text-center min-w-0">
+          <CardTitle className="text-fluid-2xl min-w-0 text-center font-bold">Forgot password</CardTitle>
+          <CardDescription className="min-w-0 text-center">
             Enter your email and we&apos;ll send you a link to reset your password.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4 layout-shrink-visible">
-          <form onSubmit={handleSubmit} className="space-y-4 min-w-0">
-            <div className="space-y-2 min-w-0">
+        <CardContent className="layout-shrink-visible space-y-4">
+          <form onSubmit={handleSubmit} className="min-w-0 space-y-4">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
@@ -71,22 +69,20 @@ export default function ForgotPasswordPage() {
                 disabled={loading}
               />
             </div>
-            <div className="space-y-2 min-w-0">
+            <div className="min-w-0 space-y-2">
               <TurnstileWidget onSuccess={setCaptchaToken} />
             </div>
             {result && !result.ok && (
               <p
                 className={`text-fluid-sm min-w-0 break-words ${
-                  result.code === "rate_limited"
-                    ? "text-amber-600 dark:text-amber-400"
-                    : "text-destructive"
+                  result.code === "rate_limited" ? "text-amber-600 dark:text-amber-400" : "text-destructive"
                 }`}
               >
                 {result.message}
               </p>
             )}
             {result?.ok && (
-              <p className="text-fluid-sm text-green-600 dark:text-green-400 min-w-0">
+              <p className="text-fluid-sm min-w-0 text-green-600 dark:text-green-400">
                 Check your email for a reset link. You can close this page.
               </p>
             )}
@@ -95,10 +91,7 @@ export default function ForgotPasswordPage() {
             </Button>
           </form>
           <div className="text-center">
-            <Link
-              href="/auth/login"
-              className="text-fluid-sm text-primary hover:underline"
-            >
+            <Link href="/auth/login" className="text-fluid-sm text-primary hover:underline">
               Back to sign in
             </Link>
           </div>

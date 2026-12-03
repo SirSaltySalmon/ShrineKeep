@@ -2,22 +2,24 @@
 
 import { useState, useRef } from "react"
 import { useRouter } from "next/navigation"
+import { User } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import {
-  NAME_MAX_LENGTH,
-  PASSWORD_MIN_LENGTH,
-  PASSWORD_MAX_LENGTH,
-  PASSWORD_LENGTH_MESSAGE,
-} from "@/lib/validation"
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { NAME_MAX_LENGTH, PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_LENGTH_MESSAGE } from "@/lib/validation"
 import { SHARING_LIMITS } from "@/lib/sharing/contracts"
 import { Textarea } from "@/components/ui/textarea"
 import TurnstileWidget, { type TurnstileWidgetRef } from "@/components/turnstile-widget"
 import { uploadOwnedMedia } from "@/lib/media/upload-client"
-import { User } from "lucide-react"
 
 const AVATAR_MAX_BYTES = 2 * 1024 * 1024 // 2MB
 const AVATAR_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"]
@@ -270,44 +272,85 @@ export function PersonalSettings({
         <div className="flex items-center justify-between gap-4">
           <div className="space-y-1">
             <Label htmlFor="ai-widget-visible">Show the “Use AI with ShrineKeep” widget</Label>
-            <p className="text-fluid-sm text-muted-foreground">Show the widget on your Dashboard and Wishlist. An active tutorial stays visible until you finish or skip it.</p>
+            <p className="text-fluid-sm text-muted-foreground">
+              Show the widget on your Dashboard and Wishlist. An active tutorial stays visible until you finish or skip
+              it.
+            </p>
           </div>
-          <Switch id="ai-widget-visible" checked={widgetVisible} disabled={savingAi} onCheckedChange={(value) => void saveAiPreferences(value)} />
+          <Switch
+            id="ai-widget-visible"
+            checked={widgetVisible}
+            disabled={savingAi}
+            onCheckedChange={(value) => void saveAiPreferences(value)}
+          />
         </div>
-        <p className="text-fluid-sm text-muted-foreground">Replay the guided tutorial anytime. Restarting also shows the widget again.</p>
-        <Button type="button" variant="outline" disabled={savingAi} onClick={() => { setAiError(null); setRestartOpen(true) }}>Restart tutorial</Button>
-        {aiError && !restartOpen && <p role="alert" className="text-fluid-sm text-destructive">{aiError}</p>}
-        <Dialog open={restartOpen} onOpenChange={(value) => { if (!savingAi) setRestartOpen(value) }}>
+        <p className="text-fluid-sm text-muted-foreground">
+          Replay the guided tutorial anytime. Restarting also shows the widget again.
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={savingAi}
+          onClick={() => {
+            setAiError(null)
+            setRestartOpen(true)
+          }}
+        >
+          Restart tutorial
+        </Button>
+        {aiError && !restartOpen && (
+          <p role="alert" className="text-fluid-sm text-destructive">
+            {aiError}
+          </p>
+        )}
+        <Dialog
+          open={restartOpen}
+          onOpenChange={(value) => {
+            if (!savingAi) setRestartOpen(value)
+          }}
+        >
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Restart the AI tutorial?</DialogTitle>
-              <DialogDescription>The tutorial will start from the beginning on your Dashboard, and the AI widget will be visible again. Your existing boxes and items will stay as they are.</DialogDescription>
+              <DialogDescription>
+                The tutorial will start from the beginning on your Dashboard, and the AI widget will be visible again.
+                Your existing boxes and items will stay as they are.
+              </DialogDescription>
             </DialogHeader>
-            {aiError && <p role="alert" className="text-fluid-sm text-destructive">{aiError}</p>}
+            {aiError && (
+              <p role="alert" className="text-fluid-sm text-destructive">
+                {aiError}
+              </p>
+            )}
             <DialogFooter>
-              <Button variant="outline" disabled={savingAi} onClick={() => setRestartOpen(false)}>Cancel</Button>
-              <Button disabled={savingAi} onClick={() => void saveAiPreferences(true, true)}>{savingAi ? "Saving…" : "Restart tutorial"}</Button>
+              <Button variant="outline" disabled={savingAi} onClick={() => setRestartOpen(false)}>
+                Cancel
+              </Button>
+              <Button disabled={savingAi} onClick={() => void saveAiPreferences(true, true)}>
+                {savingAi ? "Saving…" : "Restart tutorial"}
+              </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
       </div>
       <div>
-        <h3 className="text-fluid-lg font-semibold mb-2">Profile photo</h3>
+        <h3 className="text-fluid-lg mb-2 font-semibold">Profile photo</h3>
         {isEmailProvider ? (
           <>
-            <p className="text-fluid-sm text-muted-foreground mb-4">
-              Upload an image to use as your avatar (JPEG, PNG, GIF, or WebP, max 2 MB). It will be automatically cropped.
+            <p className="text-fluid-sm mb-4 text-muted-foreground">
+              Upload an image to use as your avatar (JPEG, PNG, GIF, or WebP, max 2 MB). It will be automatically
+              cropped.
             </p>
-            <div className="flex items-center gap-4 flex-wrap">
-              <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center overflow-hidden shrink-0 sk-outline">
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="sk-outline flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
                 {avatarUrl ? (
                   <img
                     src={avatarVersion != null ? `${avatarUrl}?v=${avatarVersion}` : avatarUrl}
                     alt="Avatar"
-                    className="w-full h-full object-cover"
+                    className="h-full w-full object-cover"
                   />
                 ) : (
-                  <User className="w-10 h-10 text-muted-foreground" />
+                  <User className="h-10 w-10 text-muted-foreground" />
                 )}
               </div>
               <div className="flex flex-col gap-2">
@@ -341,26 +384,23 @@ export function PersonalSettings({
                 )}
               </div>
             </div>
-            {avatarError && (
-              <p className="text-fluid-sm text-destructive mt-2">{avatarError}</p>
-            )}
+            {avatarError && <p className="text-fluid-sm mt-2 text-destructive">{avatarError}</p>}
           </>
         ) : (
           <>
-            <p className="text-fluid-sm text-muted-foreground mb-4">
-              The avatar is provided by your sign-in account (e.g. Google) and cannot be changed
-              here.
+            <p className="text-fluid-sm mb-4 text-muted-foreground">
+              The avatar is provided by your sign-in account (e.g. Google) and cannot be changed here.
             </p>
-            <div className="flex items-center gap-4 flex-wrap">
-              <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center overflow-hidden shrink-0 sk-outline">
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="sk-outline flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
                 {avatarUrl ? (
                   <img
                     src={avatarVersion != null ? `${avatarUrl}?v=${avatarVersion}` : avatarUrl}
                     alt="Avatar"
-                    className="w-full h-full object-cover"
+                    className="h-full w-full object-cover"
                   />
                 ) : (
-                  <User className="w-10 h-10 text-muted-foreground" />
+                  <User className="h-10 w-10 text-muted-foreground" />
                 )}
               </div>
             </div>
@@ -369,10 +409,10 @@ export function PersonalSettings({
       </div>
 
       <div>
-        <h3 className="text-fluid-lg font-semibold mb-2">Public profile</h3>
-        <p className="text-fluid-sm text-muted-foreground mb-4">
-          Your display name and bio are what other people see on your profile. Signing in with
-          Google uses that account name unless you change it here.
+        <h3 className="text-fluid-lg mb-2 font-semibold">Public profile</h3>
+        <p className="text-fluid-sm mb-4 text-muted-foreground">
+          Your display name and bio are what other people see on your profile. Signing in with Google uses that account
+          name unless you change it here.
         </p>
         <div className="space-y-4">
           <div className="space-y-2">
@@ -386,9 +426,7 @@ export function PersonalSettings({
               className="max-w-sm"
               maxLength={NAME_MAX_LENGTH}
             />
-            <p className="text-fluid-xs text-muted-foreground">
-              Leave blank to show {publicFallbackLabel}.
-            </p>
+            <p className="text-fluid-xs text-muted-foreground">Leave blank to show {publicFallbackLabel}.</p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="public-bio">Bio</Label>
@@ -403,22 +441,18 @@ export function PersonalSettings({
               Plain text, {SHARING_LIMITS.bioCharacters} characters or fewer. Shown as written, not as HTML or Markdown.
             </p>
           </div>
-          <div className="flex items-center justify-between gap-4 max-w-xl">
-            <div className="space-y-0.5 min-w-0">
+          <div className="flex max-w-xl items-center justify-between gap-4">
+            <div className="min-w-0 space-y-0.5">
               <Label htmlFor="profile-share-style">Share my theme on my public profile</Label>
               <p className="text-fluid-xs text-muted-foreground">
                 Visitors see your colors and fonts on your profile when this is on.
               </p>
             </div>
-            <Switch
-              id="profile-share-style"
-              checked={profileShareStyle}
-              onCheckedChange={onProfileShareStyleChange}
-            />
+            <Switch id="profile-share-style" checked={profileShareStyle} onCheckedChange={onProfileShareStyleChange} />
           </div>
           <div className="flex flex-wrap gap-2">
             {savedPublicProfile && (
-              <span className="text-fluid-sm text-muted-foreground self-center">Public profile saved.</span>
+              <span className="text-fluid-sm self-center text-muted-foreground">Public profile saved.</span>
             )}
             <Button type="button" variant="outline" onClick={onCancelPublicProfile} disabled={savingPublicProfile}>
               Cancel
@@ -441,15 +475,13 @@ export function PersonalSettings({
       {isEmailProvider && (
         <>
           <div>
-            <h3 className="text-fluid-lg font-semibold mb-2">Change password</h3>
-            <p className="text-fluid-sm text-muted-foreground mb-4">
+            <h3 className="text-fluid-lg mb-2 font-semibold">Change password</h3>
+            <p className="text-fluid-sm mb-4 text-muted-foreground">
               Enter your current password and choose a new one. Complete the captcha to continue.
             </p>
-            <form onSubmit={handleChangePassword} className="space-y-3 max-w-sm">
+            <form onSubmit={handleChangePassword} className="max-w-sm space-y-3">
               <div className="space-y-2">
-                <Label htmlFor="current-password">
-                  Current password
-                </Label>
+                <Label htmlFor="current-password">Current password</Label>
                 <Input
                   id="current-password"
                   type="password"
@@ -460,9 +492,7 @@ export function PersonalSettings({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="new-password">
-                  New password
-                </Label>
+                <Label htmlFor="new-password">New password</Label>
                 <Input
                   id="new-password"
                   type="password"
@@ -475,9 +505,7 @@ export function PersonalSettings({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="confirm-password">
-                  Confirm new password
-                </Label>
+                <Label htmlFor="confirm-password">Confirm new password</Label>
                 <Input
                   id="confirm-password"
                   type="password"
@@ -489,24 +517,18 @@ export function PersonalSettings({
                   autoComplete="new-password"
                 />
               </div>
-              <div className="space-y-2 flex justify-start">
+              <div className="flex justify-start space-y-2">
                 <TurnstileWidget ref={turnstileRef} onSuccess={setCaptchaToken} />
               </div>
               {passwordError && (
-                <div className="space-y-1 form-error-message">
+                <div className="form-error-message space-y-1">
                   <p className="text-fluid-sm text-destructive">{passwordError}</p>
                   {passwordError !== "Please complete the captcha verification." && (
-                    <p className="text-fluid-xs text-muted-foreground">
-                      Complete the captcha again to try again.
-                    </p>
+                    <p className="text-fluid-xs text-muted-foreground">Complete the captcha again to try again.</p>
                   )}
                 </div>
               )}
-              {passwordSuccess && (
-                <p className="text-fluid-sm text-green-600 dark:text-green-400">
-                  Password updated.
-                </p>
-              )}
+              {passwordSuccess && <p className="text-fluid-sm text-green-600 dark:text-green-400">Password updated.</p>}
               <Button type="submit" disabled={passwordLoading || !captchaToken}>
                 {passwordLoading ? "Updating…" : "Update password"}
               </Button>
@@ -517,10 +539,10 @@ export function PersonalSettings({
 
       {!isEmailProvider && (
         <div>
-          <h3 className="text-fluid-lg font-semibold mb-2">Account</h3>
+          <h3 className="text-fluid-lg mb-2 font-semibold">Account</h3>
           <p className="text-fluid-sm text-muted-foreground">
-            You signed in with a provider (e.g. Google). Password and email are managed by that
-            account. Current email: {email}
+            You signed in with a provider (e.g. Google). Password and email are managed by that account. Current email:{" "}
+            {email}
           </p>
         </div>
       )}

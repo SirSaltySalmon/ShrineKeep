@@ -7,7 +7,10 @@ import { getDataBackend } from "@/lib/data/backend"
  * Supabase path gets them from the database, with the same message and code.
  */
 export class PgLikeError extends Error {
-  constructor(message: string, readonly code: string) {
+  constructor(
+    message: string,
+    readonly code: string
+  ) {
     super(message)
     this.name = "PgLikeError"
   }
@@ -31,7 +34,10 @@ export function castUuidList(ids: string[]): string[] {
 }
 
 export function notNullViolation(column: string, relation: string): PgLikeError {
-  return new PgLikeError(`null value in column "${column}" of relation "${relation}" violates not-null constraint`, "23502")
+  return new PgLikeError(
+    `null value in column "${column}" of relation "${relation}" violates not-null constraint`,
+    "23502"
+  )
 }
 
 /**

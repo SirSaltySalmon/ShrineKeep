@@ -42,7 +42,10 @@ describe("item dialog reads in neo4j mode", () => {
       ok: true,
       tag: { id: "t2", name: "Blue", color: "blue" },
     })
-    expect(fetchMock).toHaveBeenCalledWith("/api/tags", expect.objectContaining({ method: "POST", body: JSON.stringify({ name: "Blue", color: "blue" }) }))
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/tags",
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ name: "Blue", color: "blue" }) })
+    )
 
     fetchMock.mockResolvedValue(json({ error: "A tag with this name already exists." }, 400))
     await expect(createTagInline(supabase, "Blue", "blue")).resolves.toEqual({

@@ -1,5 +1,5 @@
-import { GUEST_VIEWER, type OperationResult, type PublishedViewer } from "../contracts"
 import { readSessionUser, readTokenUser, type SessionAuth } from "@/lib/supabase/session"
+import { GUEST_VIEWER, type OperationResult, type PublishedViewer } from "../contracts"
 
 export interface ViewerAuth {
   getUser(token?: string): Promise<{ data: { user: { id: string } | null }; error: unknown }>
@@ -18,7 +18,10 @@ export type ViewerVerification = "auth-server" | "local"
 const denied = { ok: false, error: { code: "authentication_required", status: 401 } } as const
 const guest = { ok: true, data: GUEST_VIEWER } as const
 
-function verifiedUser(result: { data: { user: { id: string } | null }; error: unknown }): OperationResult<PublishedViewer> {
+function verifiedUser(result: {
+  data: { user: { id: string } | null }
+  error: unknown
+}): OperationResult<PublishedViewer> {
   return !result.error && result.data.user
     ? { ok: true, data: { kind: "authenticated", userId: result.data.user.id } }
     : denied
@@ -33,7 +36,7 @@ export async function resolvePublishedViewer(
   auth: ViewerAuth,
   authorization: string | null,
   hasAuthCookie: boolean,
-  opts: { verify?: ViewerVerification } = {},
+  opts: { verify?: ViewerVerification } = {}
 ): Promise<OperationResult<PublishedViewer>> {
   const local = opts.verify === "local"
   if (authorization !== null) {

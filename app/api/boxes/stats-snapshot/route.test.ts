@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { GET } from "./route"
 import { BOX, collectionFixture, FIXTURE_NOW, FIXTURE_TODAY, OWNER } from "@/lib/stats/testing/collection-fixture"
 import { createFakeSupabase, type FakeSupabaseOptions, type FakeTables } from "@/lib/stats/testing/fake-supabase"
 import { STATS_SNAPSHOT_MAX_ROWS } from "@/lib/stats/stats-snapshot"
+import { GET } from "./route"
 
 const { mockCreateSupabaseServerClient, mockEnsureGraphUser, mockLoadGraphStatsSnapshotRows } = vi.hoisted(() => ({
   mockCreateSupabaseServerClient: vi.fn(),
@@ -91,8 +91,13 @@ describe("GET /api/boxes/stats-snapshot", () => {
         status: "ok",
         rows: {
           revision: "12",
-          boxes: [{ id: BOX.drawer, parent_box_id: BOX.shelf }, { id: BOX.shelf, parent_box_id: null }],
-          items: [{ id: "item-1", box_id: BOX.drawer, current_value: 5, acquisition_date: null, acquisition_price: null }],
+          boxes: [
+            { id: BOX.drawer, parent_box_id: BOX.shelf },
+            { id: BOX.shelf, parent_box_id: null },
+          ],
+          items: [
+            { id: "item-1", box_id: BOX.drawer, current_value: 5, acquisition_date: null, acquisition_price: null },
+          ],
           records: [{ item_id: "item-1", value: 4, recorded_at: "2026-01-01T00:00:00+00:00" }],
         },
       })
@@ -106,7 +111,10 @@ describe("GET /api/boxes/stats-snapshot", () => {
           today: FIXTURE_TODAY,
           revision: "12",
           // Boxes come back in id order whatever order the graph returned them in.
-          boxes: [{ id: BOX.shelf, parent_box_id: null }, { id: BOX.drawer, parent_box_id: BOX.shelf }],
+          boxes: [
+            { id: BOX.shelf, parent_box_id: null },
+            { id: BOX.drawer, parent_box_id: BOX.shelf },
+          ],
           aggregates: {
             [BOX.drawer]: {
               items: 1,

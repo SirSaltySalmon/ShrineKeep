@@ -1,11 +1,10 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
 import { Star, Trash2 } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
-const BADGE_BASE =
-  "bg-[hsl(var(--thumbnail-color))] text-[hsl(var(--thumbnail-foreground))] text-fluid-xs font-medium"
+const BADGE_BASE = "bg-[hsl(var(--thumbnail-color))] text-[hsl(var(--thumbnail-foreground))] text-fluid-xs font-medium"
 const STAR_BUTTON =
   "h-8 w-8 text-[hsl(var(--thumbnail-foreground))] hover:bg-[hsl(var(--thumbnail-highlight))] hover:text-[hsl(var(--thumbnail-hover))]"
 const TRASH_BUTTON =
@@ -14,10 +13,7 @@ const TRASH_BUTTON =
 /** Thumbnail label badge using theme CSS variables. Use className for layout (e.g. absolute positioning). */
 export function ThumbnailBadge({ className }: { className?: string }) {
   return (
-    <span
-      className={cn(BADGE_BASE, "px-2 py-0.5 rounded", className)}
-      aria-hidden
-    >
+    <span className={cn(BADGE_BASE, "rounded px-2 py-0.5", className)} aria-hidden>
       Thumbnail
     </span>
   )
@@ -64,9 +60,7 @@ export function ThumbnailActionButtons({
         title="Set as thumbnail"
         aria-label="Set as thumbnail"
       >
-        <Star
-          className={cn("h-4 w-4", isThumbnail && "fill-[hsl(var(--thumbnail-color))]")}
-        />
+        <Star className={cn("h-4 w-4", isThumbnail && "fill-[hsl(var(--thumbnail-color))]")} />
       </Button>
       <Button
         type="button"
@@ -86,8 +80,8 @@ export function ThumbnailActionButtons({
 /** Inline preview of thumbnail badge + actions (for theme editor). */
 export function ThumbnailPreview() {
   return (
-    <div className="flex items-center gap-2 flex-wrap">
-      <div className="flex items-center gap-1.5 group/thumb">
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="group/thumb flex items-center gap-1.5">
         <ThumbnailBadge />
       </div>
       <ThumbnailActionButtons isThumbnail preview />

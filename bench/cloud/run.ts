@@ -43,7 +43,12 @@ import { getDashboardData } from "../../lib/data/dashboard"
 import { loadBoxStatsSeries, loadStatsSnapshot, ROOT_STATS_SCOPE } from "../../lib/services/boxes/load-box-stats"
 import { loadDashboardRootData } from "../../lib/services/dashboard/load-dashboard-root"
 import { countChildBoxesByParent, countDescendantsById, normalizeBox } from "../../lib/sharing/box-editor"
-import { buildBoxStats, groupValueRecordsByItem, statsToday, type BoxStatsSeries } from "../../lib/stats/box-stats-series"
+import {
+  buildBoxStats,
+  groupValueRecordsByItem,
+  statsToday,
+  type BoxStatsSeries,
+} from "../../lib/stats/box-stats-series"
 import type { Box, Item, Tag } from "../../lib/types"
 import { normalizeItem, sortTagsByColorThenName } from "../../lib/utils"
 import { focusUserId } from "../seed/generate"
@@ -202,7 +207,11 @@ function localTarget(): Target {
   const rewrite = (url: string) => url.replace("/rest/v1", "")
   return {
     supabase: createLocalSupabase("service_role"),
-    freshSupabase: () => createClient(LOCAL_STACK.postgrestUrl, serviceToken, { auth: NO_SESSION, global: { fetch: freshConnectionFetch(rewrite) } }),
+    freshSupabase: () =>
+      createClient(LOCAL_STACK.postgrestUrl, serviceToken, {
+        auth: NO_SESSION,
+        global: { fetch: freshConnectionFetch(rewrite) },
+      }),
     neo4j: { ...LOCAL_STACK.neo4j },
   }
 }
@@ -210,11 +219,17 @@ function localTarget(): Target {
 function cloudTarget(): Target {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
-  const missing = ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "NEO4J_URI", "NEO4J_USERNAME", "NEO4J_PASSWORD"].filter(
-    (name) => !process.env[name]
-  )
+  const missing = [
+    "NEXT_PUBLIC_SUPABASE_URL",
+    "SUPABASE_SERVICE_ROLE_KEY",
+    "NEO4J_URI",
+    "NEO4J_USERNAME",
+    "NEO4J_PASSWORD",
+  ].filter((name) => !process.env[name])
   if (!url || !key || missing.length > 0) {
-    throw new Error(`Missing ${missing.join(", ")}. Run with: node --env-file=.env.local --import tsx bench/cloud/run.ts (or --local).`)
+    throw new Error(
+      `Missing ${missing.join(", ")}. Run with: node --env-file=.env.local --import tsx bench/cloud/run.ts (or --local).`
+    )
   }
   return {
     supabase: createClient(url, key, { auth: NO_SESSION }),
@@ -232,7 +247,9 @@ function cloudTarget(): Target {
 // Discovery (not timed)
 
 /** Every row of a select, page by page (PostgREST caps a response at 1000 rows). */
-async function selectAll<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
+async function selectAll<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>
+): Promise<T[]> {
   const rows: T[] = []
   for (;;) {
     const { data, error } = await page(rows.length, rows.length + 999)
@@ -252,11 +269,20 @@ async function headCount(query: PromiseLike<{ count: number | null; error: unkno
 async function discoverUsers(target: Target): Promise<{ ids: string[]; skippedNotInGraph: number }> {
   const candidates = local
     ? [focusUserId("s")]
-    : (await selectAll<{ id: string }>((from, to) => target.supabase.from("users").select("id").order("id").range(from, to))).map((row) => row.id)
+    : (
+        await selectAll<{ id: string }>((from, to) =>
+          target.supabase.from("users").select("id").order("id").range(from, to)
+        )
+      ).map((row) => row.id)
   const owners: string[] = []
   for (const id of candidates) {
-    const boxes = await headCount(target.supabase.from("boxes").select("id", { count: "exact", head: true }).eq("user_id", id))
-    const items = boxes > 0 ? 1 : await headCount(target.supabase.from("items").select("id", { count: "exact", head: true }).eq("user_id", id))
+    const boxes = await headCount(
+      target.supabase.from("boxes").select("id", { count: "exact", head: true }).eq("user_id", id)
+    )
+    const items =
+      boxes > 0
+        ? 1
+        : await headCount(target.supabase.from("items").select("id", { count: "exact", head: true }).eq("user_id", id))
     if (boxes > 0 || items > 0) owners.push(id)
   }
   const present = await readRows("UNWIND $ids AS id MATCH (u:User {id: id}) RETURN u.id AS id", { ids: owners })
@@ -318,10 +344,13 @@ async function userInputs(target: Target, userId: string): Promise<UserInputs> {
 type Answer = unknown
 type Call = () => Promise<Answer>
 
-const round2 = (value: unknown) => (value === null || value === undefined ? null : Math.round(Number(value) * 100) / 100)
+const round2 = (value: unknown) =>
+  value === null || value === undefined ? null : Math.round(Number(value) * 100) / 100
 
 async function connectSupabase(target: Target, userId: string): Promise<number> {
-  return headCount(target.freshSupabase().from("boxes").select("id", { count: "exact", head: true }).eq("user_id", userId))
+  return headCount(
+    target.freshSupabase().from("boxes").select("id", { count: "exact", head: true }).eq("user_id", userId)
+  )
 }
 
 async function connectNeo4j(target: Target, userId: string): Promise<number> {
@@ -343,7 +372,10 @@ async function connectNeo4j(target: Target, userId: string): Promise<number> {
 }
 
 /** The props the run compares: the box tree and seed fields are left out. */
-type DashboardData = Omit<Awaited<ReturnType<typeof loadDashboardRootData>>, "boxTree" | "serverRenderedAt" | "loadFailed">
+type DashboardData = Omit<
+  Awaited<ReturnType<typeof loadDashboardRootData>>,
+  "boxTree" | "serverRenderedAt" | "loadFailed"
+>
 
 const DASHBOARD_CYPHER = `
 MATCH (u:User {id: $userId})
@@ -371,9 +403,12 @@ async function dashboardNeo4j(userId: string): Promise<DashboardData> {
   const tree = row.tree as { id: string; parent_box_id: string | null }[]
   const descendantCounts = countDescendantsById(tree)
   return {
-    initialBoxes: (row.boxes as unknown[]).map((node) => normalizeBox(mapBox(node, null) as unknown as Box, descendantCounts)),
+    initialBoxes: (row.boxes as unknown[]).map((node) =>
+      normalizeBox(mapBox(node, null) as unknown as Box, descendantCounts)
+    ),
     initialItems: (row.items as Record<string, unknown>[]).map(
-      (entry) => normalizeItem(mapItemWithEmbeds({ ...entry, box_id: null, wishlist_target_box_id: null })) as unknown as Item
+      (entry) =>
+        normalizeItem(mapItemWithEmbeds({ ...entry, box_id: null, wishlist_target_box_id: null })) as unknown as Item
     ),
     initialTags: sortTagsByColorThenName((row.tags as unknown[]).map((node) => mapTag(node) as unknown as Tag)),
     descendantCounts,
@@ -395,7 +430,12 @@ function normalizeDashboard(data: DashboardData) {
     boxes: data.initialBoxes
       .slice()
       .sort(byPositionThenId)
-      .map((box) => ({ id: box.id, position: box.position ?? null, descendants: (box as Box & { descendant_count: number }).descendant_count, updated: box.updated_at })),
+      .map((box) => ({
+        id: box.id,
+        position: box.position ?? null,
+        descendants: (box as Box & { descendant_count: number }).descendant_count,
+        updated: box.updated_at,
+      })),
     items: (data.initialItems as unknown as (Item & { photos?: { id: string }[]; tags?: { id: string }[] })[])
       .slice()
       .sort(byPositionThenId)
@@ -417,7 +457,12 @@ async function breadcrumbsSupabase(target: Target, userId: string, boxId: string
   const chain: string[] = []
   let currentId: string | null = boxId
   while (currentId) {
-    const { data, error } = (await target.supabase.from("boxes").select("*").eq("id", currentId).eq("user_id", userId).single()) as {
+    const { data, error } = (await target.supabase
+      .from("boxes")
+      .select("*")
+      .eq("id", currentId)
+      .eq("user_id", userId)
+      .single()) as {
       data: Box | null
       error: unknown
     }
@@ -439,7 +484,9 @@ async function breadcrumbsNeo4j(userId: string, boxId: string): Promise<string[]
   if (rows.length === 0) return []
   const chain = rows[0].chain as unknown[]
   // Mapped as the app would map them, so the timing includes building the Box rows.
-  return chain.map((node, index) => mapBox(node, index === 0 ? null : (plainId(chain[index - 1]) as string)).id as string)
+  return chain.map(
+    (node, index) => mapBox(node, index === 0 ? null : (plainId(chain[index - 1]) as string)).id as string
+  )
 }
 
 function plainId(node: unknown): unknown {
@@ -494,7 +541,13 @@ async function appFolder(target: Target, side: Side, userId: string, boxId: stri
   return sortedIds(await onBackend(side, () => getDashboardData(target.supabase).listFolderItems(userId, boxId, "")))
 }
 
-async function appSnapshot(target: Target, side: Side, userId: string, today: string, haveRevision: string | null = null) {
+async function appSnapshot(
+  target: Target,
+  side: Side,
+  userId: string,
+  today: string,
+  haveRevision: string | null = null
+) {
   return onBackend(side, () => loadStatsSnapshot(target.supabase as never, userId, { today, rpc: false, haveRevision }))
 }
 
@@ -526,7 +579,11 @@ async function statsNeo4j(userId: string, today: string): Promise<BoxStatsSeries
   const records: { item_id: string; value: number; recorded_at: string }[] = []
   rows.forEach((row) => {
     ;(row.history as { value: number; recorded_at: unknown }[]).forEach((point) =>
-      records.push({ item_id: row.id as string, value: point.value, recorded_at: pgTimestamp(point.recorded_at) as string })
+      records.push({
+        item_id: row.id as string,
+        value: point.value,
+        recorded_at: pgTimestamp(point.recorded_at) as string,
+      })
     )
   })
   return buildBoxStats(items, groupValueRecordsByItem(records), today)
@@ -586,7 +643,11 @@ async function measure(calls: Record<Side, Call>, normalize: (answer: Answer) =>
   try {
     deepStrictEqual(answers.neo4j, answers.supabase)
   } catch {
-    return { status: "mismatch", detail: `neo4j disagrees with supabase: ${firstDifference(answers.supabase, answers.neo4j)}`, timings: {} }
+    return {
+      status: "mismatch",
+      detail: `neo4j disagrees with supabase: ${firstDifference(answers.supabase, answers.neo4j)}`,
+      timings: {},
+    }
   }
   const samples: Record<Side, number[]> = { supabase: [], neo4j: [] }
   let current: Side = "supabase"
@@ -623,7 +684,9 @@ async function main() {
   const today = statsToday()
   const started = Date.now()
   const { ids, skippedNotInGraph } = await discoverUsers(target)
-  console.log(`Users with boxes or items, present in both stores: ${ids.length}${skippedNotInGraph ? ` (${skippedNotInGraph} not in the graph, skipped)` : ""}`)
+  console.log(
+    `Users with boxes or items, present in both stores: ${ids.length}${skippedNotInGraph ? ` (${skippedNotInGraph} not in the graph, skipped)` : ""}`
+  )
   console.log(`Iterations per path per user: ${ITERATIONS} after ${WARMUP} warm-up round(s).`)
 
   const users: UserResult[] = []
@@ -633,7 +696,12 @@ async function main() {
 
   for (const userId of ids) {
     const inputs = await userInputs(target, userId)
-    const result: UserResult = { user: short(userId), boxes: inputs.boxCount, deepestDepth: inputs.deepestDepth, paths: {} }
+    const result: UserResult = {
+      user: short(userId),
+      boxes: inputs.boxCount,
+      deepestDepth: inputs.deepestDepth,
+      paths: {},
+    }
     // Each store's current revision for this user, for the "nothing changed" path.
     const revisions: Record<Side, string | null> = { supabase: null, neo4j: null }
     for (const side of SIDES) {
@@ -650,7 +718,10 @@ async function main() {
         normalize: (answer) => answer,
       },
       dashboard: {
-        calls: { supabase: () => loadDashboardRootData(target.supabase as never, userId), neo4j: () => dashboardNeo4j(userId) },
+        calls: {
+          supabase: () => loadDashboardRootData(target.supabase as never, userId),
+          neo4j: () => dashboardNeo4j(userId),
+        },
         normalize: (answer) => normalizeDashboard(answer as DashboardData),
       },
       breadcrumbs: inputs.deepestBoxId
@@ -665,7 +736,8 @@ async function main() {
       subtree: inputs.largestRootBoxId
         ? {
             calls: {
-              supabase: () => countCollectionItemsInBoxSubtrees(target.supabase as never, userId, [inputs.largestRootBoxId!]),
+              supabase: () =>
+                countCollectionItemsInBoxSubtrees(target.supabase as never, userId, [inputs.largestRootBoxId!]),
               neo4j: () => subtreeNeo4j(userId, inputs.largestRootBoxId!),
             },
             normalize: (answer) => answer,
@@ -731,12 +803,16 @@ async function main() {
       }
     }
     users.push(result)
-    console.log(`[${short(userId)}] boxes ${inputs.boxCount}, depth ${inputs.deepestDepth}: ${line.join(", ")} (supabase/neo4j p50)`)
+    console.log(
+      `[${short(userId)}] boxes ${inputs.boxCount}, depth ${inputs.deepestDepth}: ${line.join(", ")} (supabase/neo4j p50)`
+    )
   }
 
   // Across users: the distribution of each user's p50, so one big collection does not dominate.
   type Basis = "single-user" | "per-user-medians"
-  const summary: Partial<Record<PathName, { users: number; basis: Basis; supabase: Timing; neo4j: Timing; neo4jSpeedup: number }>> = {}
+  const summary: Partial<
+    Record<PathName, { users: number; basis: Basis; supabase: Timing; neo4j: Timing; neo4jSpeedup: number }>
+  > = {}
   PATHS.forEach((path) => {
     const okUsers = users.filter((user) => user.paths[path]?.status === "ok")
     if (okUsers.length === 0) return
@@ -744,7 +820,13 @@ async function main() {
     // With one user, its own distribution says more than a "distribution" of one median.
     const supabase = okUsers.length === 1 ? okUsers[0].paths[path]!.timings.supabase! : summarize(pooled[path].supabase)
     const graph = okUsers.length === 1 ? okUsers[0].paths[path]!.timings.neo4j! : summarize(pooled[path].neo4j)
-    summary[path] = { users: okUsers.length, basis: okUsers.length === 1 ? "single-user" : "per-user-medians", supabase, neo4j: graph, neo4jSpeedup: Math.round((supabase.p50 / graph.p50) * 100) / 100 }
+    summary[path] = {
+      users: okUsers.length,
+      basis: okUsers.length === 1 ? "single-user" : "per-user-medians",
+      supabase,
+      neo4j: graph,
+      neo4jSpeedup: Math.round((supabase.p50 / graph.p50) * 100) / 100,
+    }
   })
 
   console.log(`\n${banner}`)
@@ -753,14 +835,19 @@ async function main() {
   PATHS.forEach((path) => {
     const row = summary[path]
     if (!row) console.log(`| ${path} | 0 | n/a | n/a | |`)
-    else console.log(`| ${path} | ${row.users} | ${row.supabase.p50} / ${row.supabase.p95} | ${row.neo4j.p50} / ${row.neo4j.p95} | ${row.neo4jSpeedup}x |`)
+    else
+      console.log(
+        `| ${path} | ${row.users} | ${row.supabase.p50} / ${row.supabase.p95} | ${row.neo4j.p50} / ${row.neo4j.p95} | ${row.neo4jSpeedup}x |`
+      )
   })
   if (mismatches.length > 0) console.log(`\nNot timed:\n  ${mismatches.join("\n  ")}`)
 
   const payload = {
     generatedAt: new Date().toISOString(),
     mode,
-    note: local ? "Local Docker stack on both sides with the synthetic scale-s focus user. Not cloud numbers." : "Supabase project vs Aura, real data, read-only.",
+    note: local
+      ? "Local Docker stack on both sides with the synthetic scale-s focus user. Not cloud numbers."
+      : "Supabase project vs Aura, real data, read-only.",
     node: process.version,
     iterations: ITERATIONS,
     warmup: WARMUP,

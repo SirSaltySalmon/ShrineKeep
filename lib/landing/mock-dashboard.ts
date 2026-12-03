@@ -68,8 +68,7 @@ export function resolveDrop(
   state: { boxes: BoxNode[]; items: PlacedItem[]; openBoxId: string | null }
 ): { boxId: string | null } | null {
   const { boxes, items, openBoxId } = state
-  const boxId =
-    target.to === "parent" ? (boxes.find((box) => box.id === openBoxId)?.parentId ?? null) : target.boxId
+  const boxId = target.to === "parent" ? (boxes.find((box) => box.id === openBoxId)?.parentId ?? null) : target.boxId
 
   if (drag.kind === "item") {
     const item = items.find((candidate) => candidate.id === drag.id)

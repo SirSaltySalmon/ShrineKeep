@@ -1,11 +1,10 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
 import { ImageIcon, Star, Trash2 } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
-const BADGE_BASE =
-  "bg-[hsl(var(--thumbnail-color))] text-[hsl(var(--thumbnail-foreground))] text-fluid-xs font-medium"
+const BADGE_BASE = "bg-[hsl(var(--thumbnail-color))] text-[hsl(var(--thumbnail-foreground))] text-fluid-xs font-medium"
 const STAR_BUTTON =
   "h-8 w-8 text-[hsl(var(--thumbnail-foreground))] hover:bg-[hsl(var(--thumbnail-highlight))] hover:text-[hsl(var(--thumbnail-hover))]"
 const TRASH_BUTTON =
@@ -15,7 +14,7 @@ const TRASH_BUTTON =
 export function ThumbnailBadge({ className }: { className?: string }) {
   return (
     <span
-      className={cn(BADGE_BASE, "px-2 py-0.5 rounded text-xs text-[hsl(var(--thumbnail-foreground))]", className)}
+      className={cn(BADGE_BASE, "rounded px-2 py-0.5 text-xs text-[hsl(var(--thumbnail-foreground))]", className)}
       aria-hidden
     >
       Thumbnail
@@ -64,9 +63,7 @@ export function ThumbnailActionButtons({
         title="Set as thumbnail"
         aria-label="Set as thumbnail"
       >
-        <Star
-          className={cn("h-4 w-4", isThumbnail && "fill-[hsl(var(--thumbnail-color))]")}
-        />
+        <Star className={cn("h-4 w-4", isThumbnail && "fill-[hsl(var(--thumbnail-color))]")} />
       </Button>
       <Button
         type="button"
@@ -86,10 +83,7 @@ export function ThumbnailActionButtons({
 /** Placeholder "image" for preview when no src (theme editor). Same aspect and bg as real tile. */
 function ThumbnailPlaceholder() {
   return (
-    <div
-      className="absolute inset-0 flex items-center justify-center bg-muted text-muted-foreground"
-      aria-hidden
-    >
+    <div className="absolute inset-0 flex items-center justify-center bg-muted text-muted-foreground" aria-hidden>
       <ImageIcon className="h-10 w-10 opacity-50" />
     </div>
   )
@@ -98,16 +92,16 @@ function ThumbnailPlaceholder() {
 /** Thumbnail tile preview for theme editor: placeholder image, hover overlay (bg + icons), badge. */
 export function ThumbnailPreview() {
   return (
-    <div className="relative w-24 h-24 rounded-lg sk-outline overflow-hidden bg-muted group shrink-0">
+    <div className="sk-outline group relative h-24 w-24 shrink-0 overflow-hidden rounded-lg bg-muted">
       <ThumbnailPlaceholder />
       <div
-        className="absolute inset-0 flex items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-black/50"
+        className="absolute inset-0 flex items-center justify-center gap-1 bg-black/50 opacity-0 transition-opacity group-hover:opacity-100"
         onClick={(e) => e.preventDefault()}
         aria-hidden
       >
         <ThumbnailActionButtons isThumbnail preview />
       </div>
-      <ThumbnailBadge className="absolute bottom-0 left-0 right-0 opacity-90 text-center py-0.5" />
+      <ThumbnailBadge className="absolute bottom-0 left-0 right-0 py-0.5 text-center opacity-90" />
     </div>
   )
 }

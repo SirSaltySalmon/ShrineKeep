@@ -8,21 +8,14 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-export default async function JudgePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ expired?: string }>
-}) {
+export default async function JudgePage({ searchParams }: { searchParams: Promise<{ expired?: string }> }) {
   const params = await searchParams
   const supabase = await createSupabaseServerClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()
   const classified = await classifyAuthUser(supabase, user)
-  const kind =
-    classified === "missing" ? "anon" : classified
+  const kind = classified === "missing" ? "anon" : classified
 
-  return (
-    <JudgeEntryClient kind={kind} expiredNotice={params.expired === "1"} />
-  )
+  return <JudgeEntryClient kind={kind} expiredNotice={params.expired === "1"} />
 }

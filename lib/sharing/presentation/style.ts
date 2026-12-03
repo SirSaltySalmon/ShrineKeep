@@ -1,10 +1,5 @@
 import type { CSSProperties } from "react"
-import {
-  FONT_FAMILY_CSS,
-  DEFAULT_BODY_FONT_FAMILY,
-  DEFAULT_HEADER_FONT_FAMILY,
-  type FontFamilyId,
-} from "@/lib/fonts"
+import { FONT_FAMILY_CSS, DEFAULT_BODY_FONT_FAMILY, DEFAULT_HEADER_FONT_FAMILY, type FontFamilyId } from "@/lib/fonts"
 import { applyColorScheme, getDefaultColorScheme } from "@/lib/settings"
 import type { PublicStyle } from "../contracts"
 
@@ -19,9 +14,7 @@ export function publicStyleProperties(style: PublicStyle | null): CSSProperties 
   const header = style.headerFontFamily
     ? fontStack(style.headerFontFamily)
     : FONT_FAMILY_CSS[DEFAULT_HEADER_FONT_FAMILY]
-  const body = style.bodyFontFamily
-    ? fontStack(style.bodyFontFamily)
-    : FONT_FAMILY_CSS[DEFAULT_BODY_FONT_FAMILY]
+  const body = style.bodyFontFamily ? fontStack(style.bodyFontFamily) : FONT_FAMILY_CSS[DEFAULT_BODY_FONT_FAMILY]
   const cssVars = applyColorScheme(style.colorScheme, {
     headerFontFamily: header,
     bodyFontFamily: body,

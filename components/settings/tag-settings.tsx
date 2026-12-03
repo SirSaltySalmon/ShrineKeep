@@ -1,13 +1,14 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { Pencil, Trash2, Plus } from "lucide-react"
 import { createSupabaseClient } from "@/lib/supabase/client"
-import { Tag, TAG_COLORS, type TagColor } from "@/lib/types"
+import type { Tag } from "@/lib/types"
+import { TAG_COLORS, type TagColor } from "@/lib/types"
 import { sortTagsByColorThenName, getTagChipStyle } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Pencil, Trash2, Plus } from "lucide-react"
 import { createTag as createTagCall, deleteTag as deleteTagCall, loadTags, updateTag } from "@/lib/data/tags/client"
 import { MAX_TAGS_PER_USER } from "@/lib/data/tags/types"
 import { useCollectionInvalidation } from "@/lib/dashboard/invalidate"
@@ -28,7 +29,9 @@ export default function TagSettings() {
 
   useEffect(() => {
     const load = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
       if (!user) {
         setLoading(false)
         return
@@ -57,9 +60,7 @@ export default function TagSettings() {
       else alert(error.message)
       return
     }
-    setTags((prev) =>
-      prev.map((t) => (t.id === editingId ? { ...t, name, color: editColor } : t))
-    )
+    setTags((prev) => prev.map((t) => (t.id === editingId ? { ...t, name, color: editColor } : t)))
     setEditingId(null)
     void invalidateCollectionCaches()
   }
@@ -107,11 +108,12 @@ export default function TagSettings() {
   }
 
   return (
-    <div className="space-y-6 min-w-0">
+    <div className="min-w-0 space-y-6">
       <div>
-        <h2 className="text-fluid-xl font-semibold mb-2">Tags</h2>
-        <p className="text-fluid-sm text-muted-foreground mb-4">
-          Manage your tags: rename, change color, or delete. Deleting a tag removes it from all items. You can have up to {MAX_TAGS_PER_USER} tags.
+        <h2 className="text-fluid-xl mb-2 font-semibold">Tags</h2>
+        <p className="text-fluid-sm mb-4 text-muted-foreground">
+          Manage your tags: rename, change color, or delete. Deleting a tag removes it from all items. You can have up
+          to {MAX_TAGS_PER_USER} tags.
         </p>
       </div>
 
@@ -119,22 +121,19 @@ export default function TagSettings() {
         <Label className="text-fluid-sm">Your tags ({tags.length})</Label>
         <ul className="space-y-2">
           {tags.map((tag) => (
-            <li
-              key={tag.id}
-              className="flex flex-wrap items-center gap-2 rounded-lg sk-outline p-3 min-w-0"
-            >
+            <li key={tag.id} className="sk-outline flex min-w-0 flex-wrap items-center gap-2 rounded-lg p-3">
               {editingId === tag.id ? (
                 <>
                   <Input
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
                     placeholder="Tag name"
-                    className="flex-1 min-w-[120px]"
+                    className="min-w-[120px] flex-1"
                   />
                   <select
                     value={editColor}
                     onChange={(e) => setEditColor(e.target.value as TagColor)}
-                    className="h-9 rounded-md sk-outline-control bg-background px-3 py-1 text-fluid-sm min-w-[100px]"
+                    className="sk-outline-control text-fluid-sm h-9 min-w-[100px] rounded-md bg-background px-3 py-1"
                   >
                     {TAG_COLORS.map((c) => (
                       <option key={c} value={c}>
@@ -152,7 +151,7 @@ export default function TagSettings() {
               ) : (
                 <>
                   <span
-                    className="rounded-md px-2 py-0.5 text-fluid-sm font-medium shrink-0"
+                    className="text-fluid-sm shrink-0 rounded-md px-2 py-0.5 font-medium"
                     style={getTagChipStyle((tag as Tag).color ?? "blue")}
                   >
                     {tag.name}
@@ -184,9 +183,9 @@ export default function TagSettings() {
       </div>
 
       {showCreate ? (
-        <div className="rounded-lg sk-outline p-4 space-y-2 bg-light-muted">
+        <div className="sk-outline space-y-2 rounded-lg bg-light-muted p-4">
           <Label className="text-fluid-sm">New tag</Label>
-          <div className="flex flex-wrap gap-2 items-end">
+          <div className="flex flex-wrap items-end gap-2">
             <Input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
@@ -196,7 +195,7 @@ export default function TagSettings() {
             <select
               value={newColor}
               onChange={(e) => setNewColor(e.target.value as TagColor)}
-              className="h-9 rounded-md sk-outline-control bg-background px-3 py-1 text-fluid-sm min-w-[100px]"
+              className="sk-outline-control text-fluid-sm h-9 min-w-[100px] rounded-md bg-background px-3 py-1"
             >
               {TAG_COLORS.map((c) => (
                 <option key={c} value={c}>
@@ -207,7 +206,15 @@ export default function TagSettings() {
             <Button size="sm" onClick={createTag} disabled={!newName.trim() || tags.length >= MAX_TAGS_PER_USER}>
               Create
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => { setShowCreate(false); setNewName(""); setNewColor("blue") }}>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setShowCreate(false)
+                setNewName("")
+                setNewColor("blue")
+              }}
+            >
               Cancel
             </Button>
           </div>
@@ -222,7 +229,7 @@ export default function TagSettings() {
           onClick={() => setShowCreate(true)}
           disabled={tags.length >= MAX_TAGS_PER_USER}
         >
-          <Plus className="h-4 w-4 mr-2" />
+          <Plus className="mr-2 h-4 w-4" />
           Create new tag
         </Button>
       )}

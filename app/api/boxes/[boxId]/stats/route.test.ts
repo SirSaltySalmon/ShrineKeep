@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { GET } from "./route"
 import {
   BOX,
   collectionFixture,
@@ -15,6 +14,7 @@ import {
   type FakeSupabaseOptions,
   type FakeTables,
 } from "@/lib/stats/testing/fake-supabase"
+import { GET } from "./route"
 
 const { mockCreateSupabaseServerClient } = vi.hoisted(() => ({
   mockCreateSupabaseServerClient: vi.fn(),
@@ -46,10 +46,9 @@ async function getStats(
 ) {
   const fake = createFakeSupabase(tables, { userId, ...options })
   mockCreateSupabaseServerClient.mockResolvedValue(fake.client)
-  const response = await GET(
-    new Request(`http://localhost/api/boxes/${boxId}/stats${query}`) as never,
-    { params: Promise.resolve({ boxId }) }
-  )
+  const response = await GET(new Request(`http://localhost/api/boxes/${boxId}/stats${query}`) as never, {
+    params: Promise.resolve({ boxId }),
+  })
   return { response, calls: fake.calls }
 }
 

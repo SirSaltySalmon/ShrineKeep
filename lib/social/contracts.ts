@@ -49,11 +49,26 @@ export type SocialMutation =
 
 /** Actor IDs are trusted server arguments, never accepted from request bodies. */
 export interface SocialService {
-  friends(actorId: string, request: { query?: string; cursor?: string }): Promise<OperationResult<CursorPage<FriendEntry>>>
-  requests(actorId: string, request: { direction: "incoming" | "outgoing"; cursor?: string }): Promise<OperationResult<CursorPage<RequestEntry>>>
+  friends(
+    actorId: string,
+    request: { query?: string; cursor?: string }
+  ): Promise<OperationResult<CursorPage<FriendEntry>>>
+  requests(
+    actorId: string,
+    request: { direction: "incoming" | "outgoing"; cursor?: string }
+  ): Promise<OperationResult<CursorPage<RequestEntry>>>
   mutate(actorId: string, input: SocialMutation): Promise<OperationResult<SocialMutationResult>>
-  notifications(actorId: string, request: { cursor?: string }): Promise<OperationResult<CursorPage<SocialNotification> & { unreadCount: number; unreadCountCapped: boolean }>>
-  markRead(actorId: string, request: { notificationIds: string[] } | { allVisible: true }): Promise<OperationResult<SocialMutationResult>>
+  notifications(
+    actorId: string,
+    request: { cursor?: string }
+  ): Promise<OperationResult<CursorPage<SocialNotification> & { unreadCount: number; unreadCountCapped: boolean }>>
+  markRead(
+    actorId: string,
+    request: { notificationIds: string[] } | { allVisible: true }
+  ): Promise<OperationResult<SocialMutationResult>>
   /** Block management deliberately returns no denied profile identity. */
-  blocks(actorId: string, request: { cursor?: string }): Promise<OperationResult<CursorPage<{ userId: string; createdAt: string }>>>
+  blocks(
+    actorId: string,
+    request: { cursor?: string }
+  ): Promise<OperationResult<CursorPage<{ userId: string; createdAt: string }>>>
 }

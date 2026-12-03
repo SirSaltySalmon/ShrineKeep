@@ -3,35 +3,33 @@
 import { useState, useEffect, useMemo, useCallback } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
+import { Search, Sword, Filter, Sparkle } from "lucide-react"
+import { DndContext } from "@dnd-kit/core"
 import { createSupabaseClient } from "@/lib/supabase/client"
 import { getClientDataBackend } from "@/lib/data/backend"
 import { getDashboardBrowserReads } from "@/lib/data/dashboard/client"
-import { Box, Item, Tag } from "@/lib/types"
-import {
-  DEFAULT_SEARCH_FILTERS,
-  hasAnySearchFilter,
-  type SearchFiltersState,
-} from "@/lib/types"
+import type { Box, Item, Tag } from "@/lib/types"
+import { DEFAULT_SEARCH_FILTERS, hasAnySearchFilter, type SearchFiltersState } from "@/lib/types"
 import {
   buildSearchUrl,
   getLocalItemSearchEmptyCopy,
   itemMatchesLocalSearch,
   sortTagsByColorThenName,
 } from "@/lib/utils"
-import {
-  collectItemTags,
-  filterItemsByIncludeTags,
-  getHiddenItemIds,
-  toggleIncludeTag,
-} from "@/lib/tag-quick-filter"
+import { collectItemTags, filterItemsByIncludeTags, getHiddenItemIds, toggleIncludeTag } from "@/lib/tag-quick-filter"
 import AdvancedSearchFilters from "@/components/advanced-search-filters"
 import TagQuickFilter from "@/components/tag-quick-filter"
 import CardDensityToggle from "@/components/card-density-toggle"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Search, Sword, Filter, Sparkle } from "lucide-react"
-import { DndContext } from "@dnd-kit/core"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { dashboardDndCollisionDetection } from "@/lib/dashboard-dnd-collision"
 import { ITEM_DRAG_ID_PREFIX } from "@/lib/dashboard-drop-targets"
 import BoxGrid from "@/components/box-grid"
@@ -74,11 +72,7 @@ import {
   type CoachEvent,
   type CoachState,
 } from "@/lib/webmcp/first-run-coach"
-import {
-  chooseFirstRun,
-  coachToolsSettled,
-  FIRST_RUN_CHECK_TIMEOUT_MS,
-} from "@/lib/webmcp/first-run-chooser"
+import { chooseFirstRun, coachToolsSettled, FIRST_RUN_CHECK_TIMEOUT_MS } from "@/lib/webmcp/first-run-chooser"
 
 const DASHBOARD_DND_CONTEXT_ID = "dashboard-dnd-context"
 
@@ -140,9 +134,7 @@ export default function DashboardClient({
   const supabase = createSupabaseClient()
 
   // Post-payment confirmation banner
-  const [showUpgradedBanner, setShowUpgradedBanner] = useState(
-    () => searchParams.get("upgraded") === "true"
-  )
+  const [showUpgradedBanner, setShowUpgradedBanner] = useState(() => searchParams.get("upgraded") === "true")
   const [currentBoxId, setCurrentBoxId] = useState<string | null>(null)
   const [currentBox, setCurrentBox] = useState<Box | null>(null)
   // Ancestor chain as last loaded by <Breadcrumbs>; reused to name the move-to-parent target.
@@ -201,10 +193,8 @@ export default function DashboardClient({
   // to <Breadcrumbs> to load.
   const treePath = useMemo(
     () =>
-      boxTree && (!currentBoxId || boxTree.byId.has(currentBoxId))
-        ? boxTreePath(boxTree, currentBoxId)
-        : undefined,
-    [boxTree, currentBoxId],
+      boxTree && (!currentBoxId || boxTree.byId.has(currentBoxId)) ? boxTreePath(boxTree, currentBoxId) : undefined,
+    [boxTree, currentBoxId]
   )
   // The open box's row: the tree's when it has it. Otherwise `currentBox` is set by a click on
   // a card or crumb; when the view moved without one (the open box was deleted, so its parent
@@ -273,13 +263,7 @@ export default function DashboardClient({
     toggleBoxSelection,
     isBoxSelected,
   } = useDashboardSelection(currentBoxId)
-  const {
-    dndMoveLoading,
-    dndActiveId,
-    setDndActiveId,
-    sensors,
-    handleDragEnd,
-  } = useDashboardDnd({
+  const { dndMoveLoading, dndActiveId, setDndActiveId, sensors, handleDragEnd } = useDashboardDnd({
     currentBoxId,
     currentBox: openBox,
     items,
@@ -308,10 +292,7 @@ export default function DashboardClient({
   // Tag chips and the Filters panel share `searchFilters.includeTags`. Locally it narrows each
   // grid to the included tags that grid actually has; tags from other boxes are left to search.
   const includeTags = searchFilters.includeTags
-  const visibleItems = useMemo(
-    () => filterItemsByIncludeTags(items, includeTags),
-    [items, includeTags]
-  )
+  const visibleItems = useMemo(() => filterItemsByIncludeTags(items, includeTags), [items, includeTags])
   const visibleUnacquiredItems = useMemo(
     () => filterItemsByIncludeTags(searchedUnacquiredItems, includeTags),
     [searchedUnacquiredItems, includeTags]
@@ -321,19 +302,12 @@ export default function DashboardClient({
   const showingUnacquiredTab = hasUnacquiredTab && activeItemsTab === "unacquired"
   const itemsInActiveItemsGrid = showingUnacquiredTab ? visibleUnacquiredItems : visibleItems
   const quickFilterSourceItems = showingUnacquiredTab ? searchedUnacquiredItems : items
-  const quickFilterTags = useMemo(
-    () => collectItemTags(quickFilterSourceItems),
-    [quickFilterSourceItems]
-  )
+  const quickFilterTags = useMemo(() => collectItemTags(quickFilterSourceItems), [quickFilterSourceItems])
 
   // Bulk actions and multi-item drags act on the whole selection, so an item hidden by a tag
   // chip or by the local search (wishlist items) must not stay selected behind the filter.
   const hiddenItemIds = useMemo(
-    () =>
-      getHiddenItemIds(
-        [...items, ...unacquiredItems],
-        [...visibleItems, ...visibleUnacquiredItems]
-      ),
+    () => getHiddenItemIds([...items, ...unacquiredItems], [...visibleItems, ...visibleUnacquiredItems]),
     [items, unacquiredItems, visibleItems, visibleUnacquiredItems]
   )
   useEffect(() => {
@@ -347,10 +321,7 @@ export default function DashboardClient({
     })
   }, [hiddenItemIds, setSelectedItemIds])
   const selectedBoxes = boxes.filter((b) => selectedBoxIds.has(b.id))
-  const showSelectionBar =
-    hasSelection ||
-    !!copiedItemRefs?.itemIds?.length ||
-    !!copiedBoxRefs?.rootBoxIds?.length
+  const showSelectionBar = hasSelection || !!copiedItemRefs?.itemIds?.length || !!copiedBoxRefs?.rootBoxIds?.length
 
   useEffect(() => {
     if (unacquiredItems.length === 0) {
@@ -375,17 +346,20 @@ export default function DashboardClient({
     setNameDraft(stored.collectionName)
   }, [user.id, tutorialResetAt])
 
-  const dispatchCoach = useCallback((event: CoachEvent) => {
-    setCoach((prev) => {
-      const next = reduceCoach(prev, event)
-      try {
-        sessionStorage.setItem(coachStorageKey(tutorialResetAt), JSON.stringify(next))
-      } catch {
-        /* ignore */
-      }
-      return next
-    })
-  }, [tutorialResetAt])
+  const dispatchCoach = useCallback(
+    (event: CoachEvent) => {
+      setCoach((prev) => {
+        const next = reduceCoach(prev, event)
+        try {
+          sessionStorage.setItem(coachStorageKey(tutorialResetAt), JSON.stringify(next))
+        } catch {
+          /* ignore */
+        }
+        return next
+      })
+    },
+    [tutorialResetAt]
+  )
 
   // chooseFirstRun() only asks whether the tool check has outlasted its timeout, so one timer
   // at that threshold is enough; a ticking clock would re-render the dashboard all session.
@@ -530,7 +504,10 @@ export default function DashboardClient({
           ? getDashboardBrowserReads(supabase)
               .listTags(user.id)
               // A failed reload keeps the tags already on screen.
-              .then((tags) => setUserTags(sortTagsByColorThenName(tags)), () => undefined)
+              .then(
+                (tags) => setUserTags(sortTagsByColorThenName(tags)),
+                () => undefined
+              )
           : supabase
               .from("tags")
               .select("*")
@@ -557,10 +534,7 @@ export default function DashboardClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coach.step, demoPromptDismissed, firstRunConsumed, coachError])
 
-  const handleMarkAsAcquiredConfirm = async (payload: {
-    acquisitionDate: string
-    acquisitionPrice: number | null
-  }) => {
+  const handleMarkAsAcquiredConfirm = async (payload: { acquisitionDate: string; acquisitionPrice: number | null }) => {
     if (!itemToMark) return
     const targetBoxId = itemToMark.wishlist_target_box_id ?? currentBoxId
     if (!targetBoxId) return
@@ -617,13 +591,11 @@ export default function DashboardClient({
       No items in this box match your search.{" "}
       <Link
         href={localSearchEmptyCopy.href}
-        className="text-primary font-medium underline underline-offset-2 hover:no-underline"
+        className="font-medium text-primary underline underline-offset-2 hover:no-underline"
       >
         Search all items
       </Link>
-      <span className="block mt-3">
-        Or press Enter in the search box to see all matching items.
-      </span>
+      <span className="mt-3 block">Or press Enter in the search box to see all matching items.</span>
     </>
   ) : undefined
   // Known for a view already on screen (a refetch, or a search in the same box); a box being
@@ -643,8 +615,8 @@ export default function DashboardClient({
       />
     ) : undefined
   const tabbedItemsHeader = (
-    <div className="flex items-center gap-2 min-w-0">
-      <ActiveItemsIcon className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+    <div className="flex min-w-0 items-center gap-2">
+      <ActiveItemsIcon className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
       <TabsList>
         <TabsTrigger value="items">Items</TabsTrigger>
         <TabsTrigger value="unacquired">Wishlist</TabsTrigger>
@@ -661,30 +633,25 @@ export default function DashboardClient({
         }}
       >
         <DialogContent
-          className="sm:max-w-md min-w-0 [&>button]:hidden"
+          className="min-w-0 sm:max-w-md [&>button]:hidden"
           onPointerDownOutside={(e) => e.preventDefault()}
           onEscapeKeyDown={(e) => e.preventDefault()}
         >
           <DialogHeader className="min-w-0">
             <DialogTitle>Try a sample collection?</DialogTitle>
             <DialogDescription>
-              We can add demo boxes, items, tags, photos, and value history so you can explore how
-              ShrineKeep works. This adds demo data to your existing library, and you can edit or
-              delete everything later. You can restart this tutorial in Settings → Personal.
+              We can add demo boxes, items, tags, photos, and value history so you can explore how ShrineKeep works.
+              This adds demo data to your existing library, and you can edit or delete everything later. You can restart
+              this tutorial in Settings → Personal.
             </DialogDescription>
           </DialogHeader>
           {demoSeedError ? (
-            <p className="text-fluid-sm text-destructive layout-shrink-visible" role="alert">
+            <p className="text-fluid-sm layout-shrink-visible text-destructive" role="alert">
               {demoSeedError}
             </p>
           ) : null}
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleDismissDemoOffer}
-              disabled={demoSeedLoading}
-            >
+            <Button type="button" variant="outline" onClick={handleDismissDemoOffer} disabled={demoSeedLoading}>
               No, don&apos;t show again
             </Button>
             <Button type="button" onClick={handleSeedDemo} disabled={demoSeedLoading}>
@@ -696,7 +663,7 @@ export default function DashboardClient({
 
       {/* Post-payment confirmation banner */}
       {showUpgradedBanner && (
-        <div className="bg-[hsl(var(--value-color)/0.1)] border-b border-[hsl(var(--value-color)/0.2)] px-4 py-3 flex items-center justify-between text-fluid-sm text-[hsl(var(--value-color))]">
+        <div className="text-fluid-sm flex items-center justify-between border-b border-[hsl(var(--value-color)/0.2)] bg-[hsl(var(--value-color)/0.1)] px-4 py-3 text-[hsl(var(--value-color))]">
           <span>You&apos;re now Pro. Add unlimited items.</span>
           <button
             onClick={() => {
@@ -713,7 +680,7 @@ export default function DashboardClient({
 
       {/* past_due warning banner */}
       {liveSubscriptionStatus === "past_due" && (
-        <div className="bg-destructive/10 sk-rule-b border-destructive/20 px-4 py-3 text-fluid-sm text-destructive">
+        <div className="sk-rule-b text-fluid-sm border-destructive/20 bg-destructive/10 px-4 py-3 text-destructive">
           {livePastDueGraceEndsAt ? (
             liveIsPro ? (
               <>
@@ -731,7 +698,7 @@ export default function DashboardClient({
                   })}
                 </strong>
                 . Please update your payment method in{" "}
-                <Link href="/settings?tab=billing" className="underline font-medium">
+                <Link href="/settings?tab=billing" className="font-medium underline">
                   Settings → Billing
                 </Link>
                 .
@@ -748,7 +715,7 @@ export default function DashboardClient({
                   })}
                 </strong>
                 . Update your payment method in{" "}
-                <Link href="/settings?tab=billing" className="underline font-medium">
+                <Link href="/settings?tab=billing" className="font-medium underline">
                   Settings → Billing
                 </Link>{" "}
                 to restore Pro.
@@ -761,7 +728,7 @@ export default function DashboardClient({
                 {pastDueGraceDays} {pastDueGraceDays === 1 ? "day" : "days"}
               </strong>{" "}
               after your billing period ends — please update your payment method in{" "}
-              <Link href="/settings?tab=billing" className="underline font-medium">
+              <Link href="/settings?tab=billing" className="font-medium underline">
                 Settings → Billing
               </Link>
               .
@@ -771,7 +738,7 @@ export default function DashboardClient({
       )}
 
       <main
-        className="container mx-auto px-4 py-8 layout-shrink-visible overscroll-y-contain"
+        className="layout-shrink-visible container mx-auto overscroll-y-contain px-4 py-8"
         onMouseDown={handleMouseDown}
       >
         <DndContext
@@ -785,169 +752,220 @@ export default function DashboardClient({
           }}
           onDragCancel={() => setDndActiveId(null)}
         >
-        <FolderPrefetchProvider prefetch={prefetchFolder} enabled={!selectionMode && !contentSkeletonLoading}>
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 min-w-0">
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <Breadcrumbs
-              currentBoxId={currentBoxId}
-              onBoxClick={handleBoxClick}
-              enableDropTargets={!contentSkeletonLoading}
-              activeDragId={dndActiveId}
-              selectedBoxIds={selectedBoxIds}
-              onPathChange={setBreadcrumbPath}
-              path={treePath}
-            />
-          </div>
-          <div
-            className={`flex flex-col gap-2 min-w-0 w-full ${
-              itemDragActive ? "pointer-events-none touch-none" : ""
-            }`}
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="relative min-w-0 flex-1">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground shrink-0" />
-                <Input
-                  placeholder="Search items..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault()
-                      router.push(buildSearchUrl(searchQuery.trim(), searchFilters))
-                    }
-                  }}
-                  className="pl-10 w-full min-w-0"
+          <FolderPrefetchProvider prefetch={prefetchFolder} enabled={!selectionMode && !contentSkeletonLoading}>
+            <div className="mb-6 flex min-w-0 flex-wrap items-center justify-between gap-4">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <Breadcrumbs
+                  currentBoxId={currentBoxId}
+                  onBoxClick={handleBoxClick}
+                  enableDropTargets={!contentSkeletonLoading}
+                  activeDragId={dndActiveId}
+                  selectedBoxIds={selectedBoxIds}
+                  onPathChange={setBreadcrumbPath}
+                  path={treePath}
                 />
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => router.push(buildSearchUrl(searchQuery.trim(), searchFilters))}
-                className="shrink-0"
-                title="Search (optional: leave empty for all items)"
+              <div
+                className={`flex w-full min-w-0 flex-col gap-2 ${
+                  itemDragActive ? "pointer-events-none touch-none" : ""
+                }`}
               >
-                <Search className="h-4 w-4" />
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setShowAdvancedFilters((v) => !v)}
-                className="shrink-0"
-              >
-                <Filter className="h-4 w-4 sm:mr-1" />
-                <span className="hidden sm:inline">Filters</span>
-                {hasAnySearchFilter(searchFilters) ? ` (${[
-                  searchFilters.includeTags.length,
-                  searchFilters.excludeTags.length,
-                  searchFilters.tagColors.length,
-                  searchFilters.valueMin ? 1 : 0,
-                  searchFilters.valueMax ? 1 : 0,
-                  searchFilters.acquisitionMin ? 1 : 0,
-                  searchFilters.acquisitionMax ? 1 : 0,
-                  searchFilters.dateFrom ? 1 : 0,
-                  searchFilters.dateTo ? 1 : 0,
-                ].reduce((a, b) => a + b, 0)})` : ""}
-              </Button>
-              <CardDensityToggle />
+                <div className="flex min-w-0 items-center gap-2">
+                  <div className="relative min-w-0 flex-1">
+                    <Search className="absolute left-3 top-1/2 h-4 w-4 shrink-0 -translate-y-1/2 transform text-muted-foreground" />
+                    <Input
+                      placeholder="Search items..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault()
+                          router.push(buildSearchUrl(searchQuery.trim(), searchFilters))
+                        }
+                      }}
+                      className="w-full min-w-0 pl-10"
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => router.push(buildSearchUrl(searchQuery.trim(), searchFilters))}
+                    className="shrink-0"
+                    title="Search (optional: leave empty for all items)"
+                  >
+                    <Search className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowAdvancedFilters((v) => !v)}
+                    className="shrink-0"
+                  >
+                    <Filter className="h-4 w-4 sm:mr-1" />
+                    <span className="hidden sm:inline">Filters</span>
+                    {hasAnySearchFilter(searchFilters)
+                      ? ` (${[
+                          searchFilters.includeTags.length,
+                          searchFilters.excludeTags.length,
+                          searchFilters.tagColors.length,
+                          searchFilters.valueMin ? 1 : 0,
+                          searchFilters.valueMax ? 1 : 0,
+                          searchFilters.acquisitionMin ? 1 : 0,
+                          searchFilters.acquisitionMax ? 1 : 0,
+                          searchFilters.dateFrom ? 1 : 0,
+                          searchFilters.dateTo ? 1 : 0,
+                        ].reduce((a, b) => a + b, 0)})`
+                      : ""}
+                  </Button>
+                  <CardDensityToggle />
+                </div>
+                {showAdvancedFilters && (
+                  <AdvancedSearchFilters
+                    filters={searchFilters}
+                    userTags={userTags}
+                    onFiltersChange={setSearchFilters}
+                    showClear={hasAnySearchFilter(searchFilters)}
+                    onClear={() => setSearchFilters(DEFAULT_SEARCH_FILTERS)}
+                    className="w-full min-w-0"
+                  />
+                )}
+              </div>
             </div>
-            {showAdvancedFilters && (
-              <AdvancedSearchFilters
-                filters={searchFilters}
-                userTags={userTags}
-                onFiltersChange={setSearchFilters}
-                showClear={hasAnySearchFilter(searchFilters)}
-                onClear={() => setSearchFilters(DEFAULT_SEARCH_FILTERS)}
-                className="w-full min-w-0"
-              />
-            )}
-          </div>
-        </div>
 
-        <WebMcpStatusPanel
-          visible={aiWidgetVisible}
-          page="dashboard"
-          {...agentSuggestions.webMcp}
-          coach={
-            firstRun === "coach" && !showTutorialComplete
-              ? {
-                  state: coach,
-                  nameDraft,
-                  onNameDraft: setNameDraft,
-                  onContinueName: () => dispatchCoach({ type: "set_name", name: nameDraft }),
-                  onSkipStep: () =>
-                    dispatchCoach({ type: "skip_step", boxId: currentBoxId, name: nameDraft }),
-                  onSkip: () => void handleDismissDemoOffer(),
-                  onSample: () => {
-                    setDemoSeedError(null)
-                    setShowDemoOfferDialog(true)
-                  },
-                  busy: coachBusy || demoSeedLoading,
-                  error: coachError,
-                  webMcpAvailable,
-                }
-              : undefined
-          }
-          completionNotice={showTutorialComplete}
-          onDismissCompletion={() => setShowTutorialComplete(false)}
-        />
+            <WebMcpStatusPanel
+              visible={aiWidgetVisible}
+              page="dashboard"
+              {...agentSuggestions.webMcp}
+              coach={
+                firstRun === "coach" && !showTutorialComplete
+                  ? {
+                      state: coach,
+                      nameDraft,
+                      onNameDraft: setNameDraft,
+                      onContinueName: () => dispatchCoach({ type: "set_name", name: nameDraft }),
+                      onSkipStep: () => dispatchCoach({ type: "skip_step", boxId: currentBoxId, name: nameDraft }),
+                      onSkip: () => void handleDismissDemoOffer(),
+                      onSample: () => {
+                        setDemoSeedError(null)
+                        setShowDemoOfferDialog(true)
+                      },
+                      busy: coachBusy || demoSeedLoading,
+                      error: coachError,
+                      webMcpAvailable,
+                    }
+                  : undefined
+              }
+              completionNotice={showTutorialComplete}
+              onDismissCompletion={() => setShowTutorialComplete(false)}
+            />
 
-        <BoxStatsPanel
-          boxId={currentBoxId ?? "root"}
-          boxName={openBox?.name ?? "Root"}
-          ownerId={user.id}
-          graphOverlay={initialGraphOverlay}
-        />
+            <BoxStatsPanel
+              boxId={currentBoxId ?? "root"}
+              boxName={openBox?.name ?? "Root"}
+              ownerId={user.id}
+              graphOverlay={initialGraphOverlay}
+            />
 
-        {/*
+            {/*
           One render path for loading and loaded: every block below keeps its place and its
           height while a view loads, so nothing under it jumps (docs/DESIGN.md, Layout stability).
         */}
-        <BoxGrid
-          boxes={boxes}
-          loading={contentSkeletonLoading}
-          expectedCount={expectedBoxCount}
-          ownerId={user.id}
-          currentBoxId={currentBoxId}
-          onBoxClick={handleBoxClick}
-          onRename={handleOpenEditBox}
-          onShowStats={(box) => {
-            setStatsBoxId(box.id)
-            setStatsBoxName(box.name)
-            setShowStatsDialog(true)
-          }}
-          onCreateBox={createBox}
-          isBoxSelected={isBoxSelected}
-          toggleBoxSelection={toggleBoxSelection}
-          selectionMode={selectionMode}
-          registerBoxCardRef={registerBoxCardRef}
-        />
-        {/* In every box, from the first frame: it does not wait for the box to load. */}
-        {currentBoxId != null && (
-          <div className="mb-6 sk-fade-in">
-            <MoveToParentZone
-              isRoot={openBox != null && !openBox.parent_box_id}
-              parentBoxName={parentBoxName}
+            <BoxGrid
+              boxes={boxes}
+              loading={contentSkeletonLoading}
+              expectedCount={expectedBoxCount}
+              ownerId={user.id}
+              currentBoxId={currentBoxId}
+              onBoxClick={handleBoxClick}
+              onRename={handleOpenEditBox}
+              onShowStats={(box) => {
+                setStatsBoxId(box.id)
+                setStatsBoxName(box.name)
+                setShowStatsDialog(true)
+              }}
+              onCreateBox={createBox}
+              isBoxSelected={isBoxSelected}
+              toggleBoxSelection={toggleBoxSelection}
+              selectionMode={selectionMode}
+              registerBoxCardRef={registerBoxCardRef}
             />
-          </div>
-        )}
-        {hasUnacquiredTab ? (
-          <Tabs
-            value={activeItemsTab}
-            onValueChange={(v) => setActiveItemsTab(v as "items" | "unacquired")}
-          >
-            {/* No top margin: the section must sit where the untabbed one does. */}
-            <TabsContent value="items" className="mt-0">
+            {/* In every box, from the first frame: it does not wait for the box to load. */}
+            {currentBoxId != null && (
+              <div className="sk-fade-in mb-6">
+                <MoveToParentZone isRoot={openBox != null && !openBox.parent_box_id} parentBoxName={parentBoxName} />
+              </div>
+            )}
+            {hasUnacquiredTab ? (
+              <Tabs value={activeItemsTab} onValueChange={(v) => setActiveItemsTab(v as "items" | "unacquired")}>
+                {/* No top margin: the section must sit where the untabbed one does. */}
+                <TabsContent value="items" className="mt-0">
+                  <ItemGrid
+                    items={visibleItems}
+                    loading={contentSkeletonLoading}
+                    expectedCount={expectedItemCount}
+                    viewKey={itemViewKey}
+                    fadeOnMount
+                    currentBoxId={currentBoxId}
+                    onItemUpdate={refreshCurrentBoxData}
+                    headerContent={tabbedItemsHeader}
+                    headerMiddle={tagQuickFilter}
+                    emptyText={localSearchEmptyText}
+                    selectionMode={selectionMode}
+                    selectionProps={{
+                      selectedIds: selectedItemIds,
+                      setSelectedIds: setSelectedItemIds,
+                      registerCardRef: registerItemCardRef,
+                    }}
+                    totalItemCount={liveItemCount}
+                    itemCap={itemCap}
+                    isPro={liveIsPro}
+                    onCapReached={() => setShowItemCapUpsell(true)}
+                  />
+                </TabsContent>
+                <TabsContent value="unacquired" className="mt-0">
+                  <ItemGrid
+                    items={visibleUnacquiredItems}
+                    loading={contentSkeletonLoading}
+                    expectedCount={visibleUnacquiredItems.length}
+                    viewKey={itemViewKey}
+                    fadeOnMount
+                    currentBoxId={currentBoxId}
+                    onItemUpdate={refreshCurrentBoxData}
+                    headerContent={tabbedItemsHeader}
+                    headerMiddle={tagQuickFilter}
+                    variant="wishlist"
+                    addButtonLabel="New Wishlist Item"
+                    defaultNewItemMode="wishlist"
+                    emptyText={
+                      searchQuery.trim()
+                        ? "No wishlist items in this box match your search."
+                        : 'No wishlist items in this box yet. Click "New Wishlist Item" to add one linked to this box.'
+                    }
+                    selectionMode={selectionMode}
+                    selectionProps={{
+                      selectedIds: selectedItemIds,
+                      setSelectedIds: setSelectedItemIds,
+                      registerCardRef: registerItemCardRef,
+                    }}
+                    totalItemCount={liveItemCount}
+                    itemCap={itemCap}
+                    isPro={liveIsPro}
+                    onCapReached={() => setShowItemCapUpsell(true)}
+                    onMarkAcquired={(item) => setItemToMark(item)}
+                  />
+                </TabsContent>
+              </Tabs>
+            ) : (
               <ItemGrid
                 items={visibleItems}
                 loading={contentSkeletonLoading}
                 expectedCount={expectedItemCount}
                 viewKey={itemViewKey}
-                fadeOnMount
                 currentBoxId={currentBoxId}
                 onItemUpdate={refreshCurrentBoxData}
-                headerContent={tabbedItemsHeader}
+                sectionTitle="Items"
                 headerMiddle={tagQuickFilter}
                 emptyText={localSearchEmptyText}
                 selectionMode={selectionMode}
@@ -961,201 +979,136 @@ export default function DashboardClient({
                 isPro={liveIsPro}
                 onCapReached={() => setShowItemCapUpsell(true)}
               />
-            </TabsContent>
-            <TabsContent value="unacquired" className="mt-0">
-              <ItemGrid
-                items={visibleUnacquiredItems}
-                loading={contentSkeletonLoading}
-                expectedCount={visibleUnacquiredItems.length}
-                viewKey={itemViewKey}
-                fadeOnMount
-                currentBoxId={currentBoxId}
-                onItemUpdate={refreshCurrentBoxData}
-                headerContent={tabbedItemsHeader}
-                headerMiddle={tagQuickFilter}
-                variant="wishlist"
-                addButtonLabel="New Wishlist Item"
-                defaultNewItemMode="wishlist"
-                emptyText={
-                  searchQuery.trim()
-                    ? "No wishlist items in this box match your search."
-                    : 'No wishlist items in this box yet. Click "New Wishlist Item" to add one linked to this box.'
+            )}
+
+            {!loading && currentBoxId == null && ownerSharing?.available && (
+              <RootAudiencePanel ownerSharing={ownerSharing} onOwnerSharingChange={handleRootAudienceChange} />
+            )}
+
+            <BoxDialog
+              open={showEditBoxDialog}
+              onOpenChange={(open) => {
+                setShowEditBoxDialog(open)
+                if (!open) setEditBox(null)
+              }}
+              box={editBox}
+              ownerSharing={ownerSharing}
+              parentSharing={
+                !editBox
+                  ? undefined
+                  : !editBox.parent_box_id
+                    ? ownerSharing?.available
+                      ? ownerSharing.root
+                      : undefined
+                    : (boxTree?.byId.get(editBox.parent_box_id)?.sharing ??
+                      (currentBox?.id === editBox.parent_box_id ? currentBox.sharing : undefined))
+              }
+              descendantCount={editBox ? (descendantCounts[editBox.id] ?? editBox.descendant_count ?? 0) : 0}
+              onSave={(updated) => {
+                patchBox(updated.id, {
+                  name: updated.name,
+                  description: updated.description || undefined,
+                  sharing: updated.sharing,
+                })
+                if (currentBox?.id === updated.id) {
+                  setCurrentBox({
+                    ...currentBox,
+                    name: updated.name,
+                    description: updated.description || undefined,
+                    sharing: updated.sharing,
+                  })
                 }
-                selectionMode={selectionMode}
-                selectionProps={{
-                  selectedIds: selectedItemIds,
-                  setSelectedIds: setSelectedItemIds,
-                  registerCardRef: registerItemCardRef,
-                }}
+                loadBoxes()
+              }}
+              onDeleted={(box) => {
+                if (currentBoxId === box.id) {
+                  setCurrentBoxId(box.parent_box_id ?? null)
+                  setCurrentBox(null)
+                }
+                loadBoxes()
+                // Every folder: wishlist items elsewhere may have targeted the deleted boxes.
+                loadItems()
+                void invalidateStats()
+              }}
+              // `onSave` reloads every folder's boxes after this, root audience included.
+              onOwnerSharingChange={setOwnerSharing}
+            />
+            <BoxStatsDialog
+              boxId={statsBoxId}
+              boxName={statsBoxName}
+              open={showStatsDialog}
+              onOpenChange={setShowStatsDialog}
+              ownerId={user.id}
+              graphOverlay={initialGraphOverlay}
+            />
+            <SelectionModeToggle
+              selectionMode={selectionMode}
+              onEnterSelectionMode={() => setSelectionMode(true)}
+              onExitSelectionMode={() => setSelectionMode(false)}
+              actionBarVisible={showSelectionBar}
+              onSelectAllItems={() => {
+                setSelectedItemIds((prev) => {
+                  const next = new Set(prev)
+                  for (const i of itemsInActiveItemsGrid) {
+                    next.add(i.id)
+                  }
+                  return next
+                })
+              }}
+              onSelectAllBoxes={() => setSelectedBoxIds(new Set(boxes.map((b) => b.id)))}
+              itemCount={itemsInActiveItemsGrid.length}
+              boxCount={boxes.length}
+            />
+            {showSelectionBar && (
+              <SelectionActionBar
+                selectedItems={selectedItems}
+                selectedBoxes={selectedBoxes}
+                pasteTarget={
+                  currentBoxId
+                    ? { boxId: currentBoxId, isWishlist: false, preserveItemKindsInBox: true }
+                    : { boxId: null, isWishlist: false }
+                }
+                onDeleteDone={refreshCurrentBoxData}
+                onPasteDone={refreshCurrentBoxData}
+                onClearSelection={clearSelection}
+                onExitSelectionMode={() => setSelectionMode(false)}
+                onItemCapReached={() => setShowItemCapUpsell(true)}
                 totalItemCount={liveItemCount}
                 itemCap={itemCap}
                 isPro={liveIsPro}
-                onCapReached={() => setShowItemCapUpsell(true)}
-                onMarkAcquired={(item) => setItemToMark(item)}
               />
-            </TabsContent>
-          </Tabs>
-        ) : (
-          <ItemGrid
-            items={visibleItems}
-            loading={contentSkeletonLoading}
-            expectedCount={expectedItemCount}
-            viewKey={itemViewKey}
-            currentBoxId={currentBoxId}
-            onItemUpdate={refreshCurrentBoxData}
-            sectionTitle="Items"
-            headerMiddle={tagQuickFilter}
-            emptyText={localSearchEmptyText}
-            selectionMode={selectionMode}
-            selectionProps={{
-              selectedIds: selectedItemIds,
-              setSelectedIds: setSelectedItemIds,
-              registerCardRef: registerItemCardRef,
-            }}
-            totalItemCount={liveItemCount}
-            itemCap={itemCap}
-            isPro={liveIsPro}
-            onCapReached={() => setShowItemCapUpsell(true)}
-          />
-        )}
-
-        {!loading && currentBoxId == null && ownerSharing?.available && (
-          <RootAudiencePanel
-            ownerSharing={ownerSharing}
-            onOwnerSharingChange={handleRootAudienceChange}
-          />
-        )}
-
-        <BoxDialog
-          open={showEditBoxDialog}
-          onOpenChange={(open) => {
-            setShowEditBoxDialog(open)
-            if (!open) setEditBox(null)
-          }}
-          box={editBox}
-          ownerSharing={ownerSharing}
-          parentSharing={
-            !editBox
-              ? undefined
-              : !editBox.parent_box_id
-                ? (ownerSharing?.available ? ownerSharing.root : undefined)
-                : (boxTree?.byId.get(editBox.parent_box_id)?.sharing ??
-                  (currentBox?.id === editBox.parent_box_id ? currentBox.sharing : undefined))
-          }
-          descendantCount={
-            editBox
-              ? descendantCounts[editBox.id] ?? editBox.descendant_count ?? 0
-              : 0
-          }
-          onSave={(updated) => {
-            patchBox(updated.id, {
-              name: updated.name,
-              description: updated.description || undefined,
-              sharing: updated.sharing,
-            })
-            if (currentBox?.id === updated.id) {
-              setCurrentBox({
-                ...currentBox,
-                name: updated.name,
-                description: updated.description || undefined,
-                sharing: updated.sharing,
-              })
-            }
-            loadBoxes()
-          }}
-          onDeleted={(box) => {
-            if (currentBoxId === box.id) {
-              setCurrentBoxId(box.parent_box_id ?? null)
-              setCurrentBox(null)
-            }
-            loadBoxes()
-            // Every folder: wishlist items elsewhere may have targeted the deleted boxes.
-            loadItems()
-            void invalidateStats()
-          }}
-          // `onSave` reloads every folder's boxes after this, root audience included.
-          onOwnerSharingChange={setOwnerSharing}
-        />
-        <BoxStatsDialog
-          boxId={statsBoxId}
-          boxName={statsBoxName}
-          open={showStatsDialog}
-          onOpenChange={setShowStatsDialog}
-          ownerId={user.id}
-          graphOverlay={initialGraphOverlay}
-        />
-        <SelectionModeToggle
-          selectionMode={selectionMode}
-          onEnterSelectionMode={() => setSelectionMode(true)}
-          onExitSelectionMode={() => setSelectionMode(false)}
-          actionBarVisible={showSelectionBar}
-          onSelectAllItems={() => {
-            setSelectedItemIds((prev) => {
-              const next = new Set(prev)
-              for (const i of itemsInActiveItemsGrid) {
-                next.add(i.id)
-              }
-              return next
-            })
-          }}
-          onSelectAllBoxes={() => setSelectedBoxIds(new Set(boxes.map((b) => b.id)))}
-          itemCount={itemsInActiveItemsGrid.length}
-          boxCount={boxes.length}
-        />
-        {showSelectionBar && (
-          <SelectionActionBar
-            selectedItems={selectedItems}
-            selectedBoxes={selectedBoxes}
-            pasteTarget={
-              currentBoxId
-                ? { boxId: currentBoxId, isWishlist: false, preserveItemKindsInBox: true }
-                : { boxId: null, isWishlist: false }
-            }
-            onDeleteDone={refreshCurrentBoxData}
-            onPasteDone={refreshCurrentBoxData}
-            onClearSelection={clearSelection}
-            onExitSelectionMode={() => setSelectionMode(false)}
-            onItemCapReached={() => setShowItemCapUpsell(true)}
-            totalItemCount={liveItemCount}
-            itemCap={itemCap}
-            isPro={liveIsPro}
-          />
-        )}
-        <MarkAcquiredDialog
-          item={itemToMark}
-          open={!!itemToMark}
-          loading={markingAcquired}
-          onOpenChange={(open) => !open && setItemToMark(null)}
-          onConfirm={handleMarkAsAcquiredConfirm}
-        />
-        <AgentSuggestionReviewDialog
-          key={agentSuggestions.batch?.id ?? "no-agent-suggestions"}
-          batch={agentSuggestions.batch}
-          open={agentSuggestions.open}
-          applying={agentSuggestions.applying}
-          error={agentSuggestions.error}
-          onOpenChange={agentSuggestions.onOpenChange}
-          onPersistReview={agentSuggestions.persistReview}
-          onDiscard={agentSuggestions.discardStage}
-          onApplyItemEdits={agentSuggestions.applyItemEdits}
-          onApplyCreatedItems={agentSuggestions.applyCreatedItems}
-          onApplyWishlistPriceEdits={agentSuggestions.applyWishlistPriceEdits}
-        />
-        <AgentStagingInbox
-          batches={agentSuggestions.batches}
-          expanded={agentSuggestions.inboxExpanded}
-          actionBarVisible={showSelectionBar}
-          onExpandedChange={agentSuggestions.setInboxExpanded}
-          onReview={agentSuggestions.reviewStage}
-          onDiscard={agentSuggestions.discardStage}
-        />
-        <MarqueeOverlay />
-        <UpsellModal
-          open={showItemCapUpsell}
-          onOpenChange={setShowItemCapUpsell}
-          reason="cap_hit"
-        />
-        </FolderPrefetchProvider>
+            )}
+            <MarkAcquiredDialog
+              item={itemToMark}
+              open={!!itemToMark}
+              loading={markingAcquired}
+              onOpenChange={(open) => !open && setItemToMark(null)}
+              onConfirm={handleMarkAsAcquiredConfirm}
+            />
+            <AgentSuggestionReviewDialog
+              key={agentSuggestions.batch?.id ?? "no-agent-suggestions"}
+              batch={agentSuggestions.batch}
+              open={agentSuggestions.open}
+              applying={agentSuggestions.applying}
+              error={agentSuggestions.error}
+              onOpenChange={agentSuggestions.onOpenChange}
+              onPersistReview={agentSuggestions.persistReview}
+              onDiscard={agentSuggestions.discardStage}
+              onApplyItemEdits={agentSuggestions.applyItemEdits}
+              onApplyCreatedItems={agentSuggestions.applyCreatedItems}
+              onApplyWishlistPriceEdits={agentSuggestions.applyWishlistPriceEdits}
+            />
+            <AgentStagingInbox
+              batches={agentSuggestions.batches}
+              expanded={agentSuggestions.inboxExpanded}
+              actionBarVisible={showSelectionBar}
+              onExpandedChange={agentSuggestions.setInboxExpanded}
+              onReview={agentSuggestions.reviewStage}
+              onDiscard={agentSuggestions.discardStage}
+            />
+            <MarqueeOverlay />
+            <UpsellModal open={showItemCapUpsell} onOpenChange={setShowItemCapUpsell} reason="cap_hit" />
+          </FolderPrefetchProvider>
         </DndContext>
       </main>
     </>

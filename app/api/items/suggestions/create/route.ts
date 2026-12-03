@@ -139,19 +139,14 @@ export async function POST(request: NextRequest) {
     const newBoxName = typeof body.newBoxName === "string" ? body.newBoxName.trim() : ""
     const createNewBox = body.createNewBox === true
     if (!items) {
-      return NextResponse.json(
-        { error: `items must contain 1-${MAX_CREATE_SIZE} valid entries` },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: `items must contain 1-${MAX_CREATE_SIZE} valid entries` }, { status: 400 })
     }
     if (createNewBox && (!newBoxName || newBoxName.length > 200)) {
       return NextResponse.json({ error: "newBoxName is required" }, { status: 400 })
     }
 
-    const parentBoxId =
-      typeof body.parentBoxId === "string" && body.parentBoxId ? body.parentBoxId : null
-    const targetBoxId =
-      typeof body.targetBoxId === "string" && body.targetBoxId ? body.targetBoxId : null
+    const parentBoxId = typeof body.parentBoxId === "string" && body.parentBoxId ? body.parentBoxId : null
+    const targetBoxId = typeof body.targetBoxId === "string" && body.targetBoxId ? body.targetBoxId : null
     const destinationBoxId = createNewBox ? parentBoxId : targetBoxId
     if (destinationBoxId) {
       const owned = await getOwnedBoxIdSet(supabase, user.id, [destinationBoxId])
@@ -171,7 +166,9 @@ export async function POST(request: NextRequest) {
           const rowBoxId = row.is_wishlist ? row.wishlist_target_box_id : row.box_id
           if ((rowBoxId ?? null) !== targetBoxId) continue
         }
-        const key = String(row.name ?? "").trim().toLocaleLowerCase()
+        const key = String(row.name ?? "")
+          .trim()
+          .toLocaleLowerCase()
         if (!key) continue
         const kind = row.is_wishlist ? "wishlist" : "collection"
         if (!matches.has(key) || kind === "collection") matches.set(key, kind)
@@ -190,9 +187,7 @@ export async function POST(request: NextRequest) {
 
     let appliedBoxId = targetBoxId
     if (createNewBox) {
-      ;[createdBoxId] = await createBoxes(supabase, user.id, [
-        { name: newBoxName, parent_box_id: parentBoxId },
-      ])
+      ;[createdBoxId] = await createBoxes(supabase, user.id, [{ name: newBoxName, parent_box_id: parentBoxId }])
       appliedBoxId = createdBoxId
     }
 

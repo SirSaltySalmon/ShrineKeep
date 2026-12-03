@@ -81,18 +81,18 @@ export default function ResetPasswordPage() {
 
   if (hasRecoverySession === null) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 p-4">
-        <Card className="w-full max-w-md min-w-0 overflow-hidden">
-          <CardHeader className="space-y-3 min-w-0 pb-2">
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4 dark:from-gray-900 dark:to-gray-800">
+        <Card className="w-full min-w-0 max-w-md overflow-hidden">
+          <CardHeader className="min-w-0 space-y-3 pb-2">
             <SiteLogo
               href="/landing"
-              className="justify-center w-full hover:opacity-90"
+              className="w-full justify-center hover:opacity-90"
               iconClassName="h-9 w-9"
               textClassName="text-fluid-xl font-semibold"
             />
           </CardHeader>
-          <CardContent className="pt-0 pb-6">
-            <p className="text-fluid-sm text-muted-foreground text-center">Loading…</p>
+          <CardContent className="pb-6 pt-0">
+            <p className="text-fluid-sm text-center text-muted-foreground">Loading…</p>
           </CardContent>
         </Card>
       </div>
@@ -101,19 +101,17 @@ export default function ResetPasswordPage() {
 
   if (!hasRecoverySession) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 p-4">
-        <Card className="w-full max-w-md min-w-0 overflow-hidden">
-          <CardHeader className="space-y-3 min-w-0">
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4 dark:from-gray-900 dark:to-gray-800">
+        <Card className="w-full min-w-0 max-w-md overflow-hidden">
+          <CardHeader className="min-w-0 space-y-3">
             <SiteLogo
               href="/landing"
-              className="justify-center w-full hover:opacity-90"
+              className="w-full justify-center hover:opacity-90"
               iconClassName="h-9 w-9"
               textClassName="text-fluid-xl font-semibold"
             />
-            <CardTitle className="text-fluid-2xl font-bold text-center min-w-0">
-              Invalid or expired link
-            </CardTitle>
-            <CardDescription className="text-center min-w-0">
+            <CardTitle className="text-fluid-2xl min-w-0 text-center font-bold">Invalid or expired link</CardTitle>
+            <CardDescription className="min-w-0 text-center">
               Request a new password reset link from the sign-in page.
             </CardDescription>
           </CardHeader>
@@ -128,25 +126,21 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 p-4">
-      <Card className="w-full max-w-md min-w-0 overflow-hidden">
-        <CardHeader className="space-y-3 min-w-0">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4 dark:from-gray-900 dark:to-gray-800">
+      <Card className="w-full min-w-0 max-w-md overflow-hidden">
+        <CardHeader className="min-w-0 space-y-3">
           <SiteLogo
             href="/landing"
-            className="justify-center w-full hover:opacity-90"
+            className="w-full justify-center hover:opacity-90"
             iconClassName="h-9 w-9"
             textClassName="text-fluid-xl font-semibold"
           />
-          <CardTitle className="text-fluid-2xl font-bold text-center min-w-0">
-            Set new password
-          </CardTitle>
-          <CardDescription className="text-center min-w-0">
-            Enter your new password below.
-          </CardDescription>
+          <CardTitle className="text-fluid-2xl min-w-0 text-center font-bold">Set new password</CardTitle>
+          <CardDescription className="min-w-0 text-center">Enter your new password below.</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4 layout-shrink-visible">
-          <form onSubmit={handleSubmit} className="space-y-4 min-w-0">
-            <div className="space-y-2 min-w-0">
+        <CardContent className="layout-shrink-visible space-y-4">
+          <form onSubmit={handleSubmit} className="min-w-0 space-y-4">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="password">New password</Label>
               <Input
                 id="password"
@@ -160,7 +154,7 @@ export default function ResetPasswordPage() {
                 autoComplete="new-password"
               />
             </div>
-            <div className="space-y-2 min-w-0">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="confirm">Confirm password</Label>
               <Input
                 id="confirm"
@@ -174,18 +168,13 @@ export default function ResetPasswordPage() {
                 autoComplete="new-password"
               />
             </div>
-            {error && (
-              <p className="text-fluid-sm text-destructive min-w-0 break-words">{error}</p>
-            )}
+            {error && <p className="text-fluid-sm min-w-0 break-words text-destructive">{error}</p>}
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? "Updating…" : "Update password"}
             </Button>
           </form>
           <div className="text-center">
-            <Link
-              href="/auth/login"
-              className="text-fluid-sm text-primary hover:underline"
-            >
+            <Link href="/auth/login" className="text-fluid-sm text-primary hover:underline">
               Back to sign in
             </Link>
           </div>

@@ -56,11 +56,9 @@ describe("POST /api/boxes", () => {
     const response = await POST(makeRequest({ name: "Collection" }) as any)
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({ success: true, boxId: "box-1" })
-    expect(mockCreateBoxes).toHaveBeenCalledWith(
-      expect.anything(),
-      "user-1",
-      [expect.objectContaining({ name: "Collection" })]
-    )
+    expect(mockCreateBoxes).toHaveBeenCalledWith(expect.anything(), "user-1", [
+      expect.objectContaining({ name: "Collection" }),
+    ])
   })
 
   it("creates boxes in batch mode", async () => {
@@ -69,9 +67,7 @@ describe("POST /api/boxes", () => {
     })
     mockCreateBoxes.mockResolvedValue(["box-a", "box-b"])
 
-    const response = await POST(
-      makeRequest({ boxes: [{ name: "A" }, { name: "B", parent_box_id: "box-a" }] }) as any
-    )
+    const response = await POST(makeRequest({ boxes: [{ name: "A" }, { name: "B", parent_box_id: "box-a" }] }) as any)
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({
       success: true,

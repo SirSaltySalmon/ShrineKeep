@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { POST } from "./route"
 import { ItemCapExceededError } from "@/lib/api/item-cap-error"
+import { POST } from "./route"
 
 const {
   mockCreateSupabaseServerClient,
@@ -151,9 +151,7 @@ describe("POST /api/items/paste", () => {
     }
     mockCreateItems.mockRejectedValue(dbError)
 
-    const response = await POST(
-      makeRequest({ items: [{ name: "Camera", is_wishlist: false, photos: [] }] }) as any
-    )
+    const response = await POST(makeRequest({ items: [{ name: "Camera", is_wishlist: false, photos: [] }] }) as any)
 
     expect(response.status).toBe(500)
     await expect(response.json()).resolves.toEqual({ error: "Could not paste the items. Try again." })
@@ -219,7 +217,9 @@ describe("POST /api/items/paste in neo4j mode", () => {
     from: vi.fn().mockReturnValue({
       select: vi.fn().mockReturnValue({
         eq: vi.fn().mockReturnValue({
-          maybeSingle: vi.fn().mockResolvedValue({ data: { is_sandbox: false, sandbox_expires_at: null }, error: null }),
+          maybeSingle: vi
+            .fn()
+            .mockResolvedValue({ data: { is_sandbox: false, sandbox_expires_at: null }, error: null }),
         }),
       }),
     }),

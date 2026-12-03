@@ -1,11 +1,11 @@
+import { NextResponse } from "next/server"
+import type { NextRequest } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { readSessionUser } from "@/lib/supabase/session"
 import { getOwnedBoxIdSet } from "@/lib/api/validate-box-ownership"
 import { descriptionContext } from "@/lib/webmcp/description-context"
 import { getDataBackend } from "@/lib/data/backend"
 import { getWishlistData, isUuid } from "@/lib/data/wishlist"
-import { NextResponse } from "next/server"
-import type { NextRequest } from "next/server"
 
 const MAX_PAGE_SIZE = 25
 const MAX_RESOLVE_IDS = 100
@@ -31,8 +31,7 @@ function normalizeRows(rows: Array<Record<string, unknown>>, includeFullDescript
     name: String(row.name ?? ""),
     ...descriptionContext(typeof row.description === "string" ? row.description : null, includeFullDescription),
     current_value: row.current_value == null ? null : Number(row.current_value),
-    acquisition_price:
-      row.acquisition_price == null ? null : Number(row.acquisition_price),
+    acquisition_price: row.acquisition_price == null ? null : Number(row.acquisition_price),
     tags: Array.isArray(row.item_tags)
       ? row.item_tags.flatMap((link) => {
           if (!link || typeof link !== "object" || !("tag" in link)) return []
@@ -86,7 +85,9 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "itemIds must contain valid string ids" }, { status: 400 })
       }
       const rows = await data.resolveCollectionItems(user.id, itemIds)
-      return NextResponse.json({ items: normalizeRows(rows as unknown as Array<Record<string, unknown>>, body.includeFullDescription === true) })
+      return NextResponse.json({
+        items: normalizeRows(rows as unknown as Array<Record<string, unknown>>, body.includeFullDescription === true),
+      })
     }
 
     const requestedBoxId = typeof body.boxId === "string" && body.boxId ? body.boxId : null

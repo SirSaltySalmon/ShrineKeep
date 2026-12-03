@@ -82,14 +82,18 @@ describe("/api/data/stats/value-history/[pointId]", () => {
     expect(mockDelete).not.toHaveBeenCalled()
   })
 
-  it.each([["not json"], [{}], [{ recordedAt: "" }], [{ recordedAt: 5 }], [{ recordedAt: "not a date" }], [{ recordedAt: "+010000-01-01T00:00:00Z" }]])(
-    "PATCH returns 400 for a bad body (%j)",
-    async (body) => {
-      signedIn({ id: "user-1" })
-      expect((await patch(POINT, body)).status).toBe(400)
-      expect(mockUpdate).not.toHaveBeenCalled()
-    }
-  )
+  it.each([
+    ["not json"],
+    [{}],
+    [{ recordedAt: "" }],
+    [{ recordedAt: 5 }],
+    [{ recordedAt: "not a date" }],
+    [{ recordedAt: "+010000-01-01T00:00:00Z" }],
+  ])("PATCH returns 400 for a bad body (%j)", async (body) => {
+    signedIn({ id: "user-1" })
+    expect((await patch(POINT, body)).status).toBe(400)
+    expect(mockUpdate).not.toHaveBeenCalled()
+  })
 
   it("PATCH re-dates the point as the session user", async () => {
     signedIn({ id: "user-1" })

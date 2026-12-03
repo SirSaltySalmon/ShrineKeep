@@ -15,11 +15,7 @@ async function errorMessage(response: Response, fallback: string): Promise<strin
 }
 
 /** Rename / redescribe one of the signed-in user's boxes. */
-export async function updateBoxIdentity(
-  supabase: SupabaseClient,
-  boxId: string,
-  identity: BoxIdentity
-): Promise<void> {
+export async function updateBoxIdentity(supabase: SupabaseClient, boxId: string, identity: BoxIdentity): Promise<void> {
   if (getClientDataBackend() === "neo4j") {
     const response = await fetch(`/api/data/boxes/${encodeURIComponent(boxId)}`, {
       method: "PATCH",

@@ -91,7 +91,8 @@ export async function graphReferencedAssets(assets: AssetRef[]): Promise<Set<str
   return new Set(rows.map((row) => row.assetId as string))
 }
 
-export type QueueOutcome = "queued" | "graph_referenced" | "postgres_referenced" | "not_found" | "storage_not_owned_by_graph"
+export type QueueOutcome =
+  "queued" | "graph_referenced" | "postgres_referenced" | "not_found" | "storage_not_owned_by_graph"
 
 /**
  * For the neo4j-mode paths that release registered assets: queue each asset

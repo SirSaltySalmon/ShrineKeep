@@ -20,10 +20,7 @@ export function isSandboxExpired(row: SandboxRow, now = Date.now()): boolean {
   return Date.parse(row.sandbox_expires_at) <= now
 }
 
-export async function loadSandboxRow(
-  supabase: Supabase,
-  userId: string
-): Promise<SandboxRow | null> {
+export async function loadSandboxRow(supabase: Supabase, userId: string): Promise<SandboxRow | null> {
   const { data, error } = await supabase
     .from("users")
     .select("is_sandbox, sandbox_expires_at")
@@ -37,10 +34,7 @@ export async function loadSandboxRow(
   }
 }
 
-export async function classifyAuthUser(
-  supabase: Supabase,
-  user: User | null
-): Promise<SandboxKind> {
+export async function classifyAuthUser(supabase: Supabase, user: User | null): Promise<SandboxKind> {
   if (!user) return "missing"
   const row = await loadSandboxRow(supabase, user.id)
   if (!row) return "missing"

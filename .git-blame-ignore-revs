@@ -1,0 +1,9 @@
+# Formatting-only commits, skipped by `git blame` (GitHub reads this file automatically).
+# Locally: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: format the codebase with Prettier
+475c78bd52fab8f22ff973d164f337a9699aa15a
+# style: sort Tailwind classes with prettier-plugin-tailwindcss
+99a886e3517407a02d2aa4cf318f102b30d70af3
+# style: apply ESLint autofixes (import order, type-only imports)
+8c0de7973a644dd67e48298e9110ed8d1a1dab5e

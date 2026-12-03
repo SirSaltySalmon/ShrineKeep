@@ -2,28 +2,29 @@
 
 import { useState, useEffect, type ReactNode } from "react"
 import Link from "next/link"
-import { Item } from "@/lib/types"
 import { Skeleton } from "boneyard-js/react"
-import { Button } from "@/components/ui/button"
 import { Plus, Sword, type LucideIcon } from "lucide-react"
-import DraggableItemCard from "./draggable-item-card"
-import ItemCard from "./item-card"
-import ItemDialog from "./item-dialog"
-import { EmptyState } from "./empty-state"
-import { SelectionActionBar } from "./selection-action-bar"
+import { Button } from "@/components/ui/button"
+import type { Item } from "@/lib/types"
 import { useCopiedItem } from "@/lib/copied-item-context"
 import { useMarqueeSelection } from "@/lib/hooks/use-marquee-selection"
+import { COLLECTION_ITEM_SKELETON_FIXTURES, WISHLIST_ITEM_SKELETON_FIXTURES } from "@/components/boneyard-fixtures"
 import {
-  COLLECTION_ITEM_SKELETON_FIXTURES,
-  WISHLIST_ITEM_SKELETON_FIXTURES,
-} from "@/components/boneyard-fixtures"
-import { OWNER_CAPABILITIES, READ_ONLY_CAPABILITIES, type CollectionCapabilities } from "@/lib/sharing/presentation/capabilities"
+  OWNER_CAPABILITIES,
+  READ_ONLY_CAPABILITIES,
+  type CollectionCapabilities,
+} from "@/lib/sharing/presentation/capabilities"
 import { presentOwnerItem } from "@/lib/sharing/presentation/adapters"
 import { ITEM_GRID_LAYOUT, getCardSkeletonName, getLoadingCardClass, takeLoadingFixtures } from "@/lib/card-density"
 import { useCardDensity } from "@/lib/hooks/use-card-density"
 import { useFadeOnChange } from "@/lib/hooks/use-fade-on-change"
-import { FadeOnChange } from "./fade-on-change"
 import { cn } from "@/lib/utils"
+import { FadeOnChange } from "./fade-on-change"
+import { SelectionActionBar } from "./selection-action-bar"
+import { EmptyState } from "./empty-state"
+import ItemDialog from "./item-dialog"
+import DraggableItemCard from "./draggable-item-card"
+import ItemCard from "./item-card"
 
 /** When provided (e.g. by dashboard), selection is controlled by parent; otherwise ItemGrid uses internal marquee selection. */
 export interface ItemGridSelectionProps {
@@ -113,7 +114,7 @@ export default function ItemGrid({
   showAddButton = true,
   addButtonLabel = "New Item",
   defaultNewItemMode = "collection",
-  emptyText = "No items yet. Click \"New Item\" to get started.",
+  emptyText = 'No items yet. Click "New Item" to get started.',
   onMarkAcquired,
   wishlistDialogLocked = false,
   readOnly = false,
@@ -143,11 +144,7 @@ export default function ItemGrid({
     // the wishlist or defaults to it; switching it to a collection item is caught on save.
     const opensAsWishlistItem = wishlistDialogLocked || defaultNewItemMode === "wishlist"
     const atCap =
-      !opensAsWishlistItem &&
-      !isPro &&
-      itemCap !== null &&
-      totalItemCount !== undefined &&
-      totalItemCount >= itemCap
+      !opensAsWishlistItem && !isPro && itemCap !== null && totalItemCount !== undefined && totalItemCount >= itemCap
     if (atCap) {
       onCapReached?.()
       return
@@ -180,17 +177,14 @@ export default function ItemGrid({
 
   const addButton = (
     <Button onClick={handleNewItem}>
-      <Plus className="h-4 w-4 mr-2" />
+      <Plus className="mr-2 h-4 w-4" />
       {addButtonLabel}
     </Button>
   )
 
   const showAdd = showAddButton && resolvedCapabilities.canCreate
   const showOwnerChrome = resolvedCapabilities.canEdit || resolvedCapabilities.canDelete || resolvedCapabilities.canMove
-  const skeletonItems =
-    variant === "wishlist"
-      ? WISHLIST_ITEM_SKELETON_FIXTURES
-      : COLLECTION_ITEM_SKELETON_FIXTURES
+  const skeletonItems = variant === "wishlist" ? WISHLIST_ITEM_SKELETON_FIXTURES : COLLECTION_ITEM_SKELETON_FIXTURES
   const skeletonName = getCardSkeletonName(
     variant === "wishlist" ? "item-grid-wishlist-card" : "item-grid-collection-card",
     density
@@ -218,126 +212,131 @@ export default function ItemGrid({
 
   return (
     <>
-      <div className="rounded-md sk-outline bg-light-muted p-4">
-        <div className={sectionTitle || headerContent ? "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-4 min-w-0" : "mb-4 min-w-0"}>
+      <div className="sk-outline rounded-md bg-light-muted p-4">
+        <div
+          className={
+            sectionTitle || headerContent
+              ? "mb-4 flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2"
+              : "mb-4 min-w-0"
+          }
+        >
           {sectionTitle || headerContent ? (
             <>
               {headerContent ? (
-                <div className="min-w-0">
-                  {headerContent}
-                </div>
+                <div className="min-w-0">{headerContent}</div>
               ) : (
-                <h2 className="text-fluid-xl font-semibold flex items-center min-w-0 truncate">
-                  <SectionIcon className="h-4 w-4 sm:h-5 sm:w-5 mr-2 shrink-0" />
+                <h2 className="text-fluid-xl flex min-w-0 items-center truncate font-semibold">
+                  <SectionIcon className="mr-2 h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
                   {sectionTitle}
                 </h2>
               )}
               {headerMiddle ? (
-                <div className="order-last min-w-0 basis-full md:order-none md:flex-1 md:basis-0">
-                  {headerMiddle}
-                </div>
+                <div className="order-last min-w-0 basis-full md:order-none md:flex-1 md:basis-0">{headerMiddle}</div>
               ) : null}
               {showAdd ? addButton : null}
             </>
-          ) : (
-            showAdd ? addButton : null
-          )}
+          ) : showAdd ? (
+            addButton
+          ) : null}
         </div>
         <div ref={contentRef}>
-        <div className={cn(gridLayout.gridClass, "relative")}>
-          {displayedItems.map((item, index) => {
-            const presented = presentOwnerItem(item)
-            const fixtureCard = (
-              <ItemCard
-                item={presented}
-                variant={variant}
-                capabilities={resolvedCapabilities}
-                density={density}
-                onClick={() => {}}
-                onMarkAcquired={variant === "wishlist" && resolvedCapabilities.canAcquire ? () => {} : undefined}
-              />
-            )
-
-            const cardContent = loading ? (
-              fixtureCard
-            ) : variant === "collection" && resolvedCapabilities.canDrag ? (
-              <DraggableItemCard
-                item={item}
-                selected={selectedIds.has(item.id)}
-                selectionMode={selectionMode ?? false}
-                onClick={handleItemClick}
-                registerCardRef={registerCardRef}
-                density={density}
-              />
-            ) : (
-              <div
-                ref={resolvedCapabilities.canSelect ? (el) => registerCardRef(item.id, el) : undefined}
-                data-item-id={item.id}
-              >
+          <div className={cn(gridLayout.gridClass, "relative")}>
+            {displayedItems.map((item, index) => {
+              const presented = presentOwnerItem(item)
+              const fixtureCard = (
                 <ItemCard
                   item={presented}
                   variant={variant}
                   capabilities={resolvedCapabilities}
-                  selected={resolvedCapabilities.canSelect && selectedIds.has(item.id)}
-                  selectionMode={resolvedCapabilities.canSelect && (selectionMode ?? false)}
                   density={density}
-                  onClick={(_, event) => handleItemClick(item, event)}
-                  onMarkAcquired={resolvedCapabilities.canAcquire && onMarkAcquired ? () => onMarkAcquired(item) : undefined}
+                  onClick={() => {}}
+                  onMarkAcquired={variant === "wishlist" && resolvedCapabilities.canAcquire ? () => {} : undefined}
                 />
-              </div>
-            )
+              )
 
-            const skeletonNode = (
-              <Skeleton
-                name={skeletonName}
-                loading={loading}
-                animate="shimmer"
-                color="hsl(var(--muted))"
-                darkColor="hsl(var(--muted))"
-                fixture={fixtureCard}
-              >
-                {cardContent}
-              </Skeleton>
-            )
-
-            if (loading) {
-              return (
-                <div key={`${item.id}-${index}`} className={getLoadingCardClass(gridLayout, index, expectedCount)}>
-                  {skeletonNode}
+              const cardContent = loading ? (
+                fixtureCard
+              ) : variant === "collection" && resolvedCapabilities.canDrag ? (
+                <DraggableItemCard
+                  item={item}
+                  selected={selectedIds.has(item.id)}
+                  selectionMode={selectionMode ?? false}
+                  onClick={handleItemClick}
+                  registerCardRef={registerCardRef}
+                  density={density}
+                />
+              ) : (
+                <div
+                  ref={resolvedCapabilities.canSelect ? (el) => registerCardRef(item.id, el) : undefined}
+                  data-item-id={item.id}
+                >
+                  <ItemCard
+                    item={presented}
+                    variant={variant}
+                    capabilities={resolvedCapabilities}
+                    selected={resolvedCapabilities.canSelect && selectedIds.has(item.id)}
+                    selectionMode={resolvedCapabilities.canSelect && (selectionMode ?? false)}
+                    density={density}
+                    onClick={(_, event) => handleItemClick(item, event)}
+                    onMarkAcquired={
+                      resolvedCapabilities.canAcquire && onMarkAcquired ? () => onMarkAcquired(item) : undefined
+                    }
+                  />
                 </div>
               )
-            }
 
-            return (
-              <Skeleton
-                key={item.id}
-                name={skeletonName}
-                loading={loading}
-                animate="shimmer"
-                color="hsl(var(--muted))"
-                darkColor="hsl(var(--muted))"
-                fixture={fixtureCard}
-              >
-                {cardContent}
-              </Skeleton>
-            )
-          })}
-        </div>
-        {showEmpty && (
-          <EmptyState
-            className={density === "compact" ? "min-h-[230px] py-8" : "min-h-[424px] py-12"}
-          >
-            {emptyText}
-          </EmptyState>
-        )}
+              const skeletonNode = (
+                <Skeleton
+                  name={skeletonName}
+                  loading={loading}
+                  animate="shimmer"
+                  color="hsl(var(--muted))"
+                  darkColor="hsl(var(--muted))"
+                  fixture={fixtureCard}
+                >
+                  {cardContent}
+                </Skeleton>
+              )
+
+              if (loading) {
+                return (
+                  <div key={`${item.id}-${index}`} className={getLoadingCardClass(gridLayout, index, expectedCount)}>
+                    {skeletonNode}
+                  </div>
+                )
+              }
+
+              return (
+                <Skeleton
+                  key={item.id}
+                  name={skeletonName}
+                  loading={loading}
+                  animate="shimmer"
+                  color="hsl(var(--muted))"
+                  darkColor="hsl(var(--muted))"
+                  fixture={fixtureCard}
+                >
+                  {cardContent}
+                </Skeleton>
+              )
+            })}
+          </div>
+          {showEmpty && (
+            <EmptyState className={density === "compact" ? "min-h-[230px] py-8" : "min-h-[424px] py-12"}>
+              {emptyText}
+            </EmptyState>
+          )}
         </div>
         {showUsageStatus && (
-          <div className="mt-4 text-fluid-xs text-muted-foreground" role="status">
+          <div className="text-fluid-xs mt-4 text-muted-foreground" role="status">
             <FadeOnChange signal={totalItemCount}>{totalItemCount}</FadeOnChange> of {itemCap} items used
             {nearCap && remainingItems !== null && remainingItems > 0 && (
               <span className="ml-2">
                 — {remainingItems} item{remainingItems === 1 ? "" : "s"} left on free tier.{" "}
-                <Link href="/settings?tab=billing" className="text-primary underline underline-offset-2 hover:no-underline">
+                <Link
+                  href="/settings?tab=billing"
+                  className="text-primary underline underline-offset-2 hover:no-underline"
+                >
                   Upgrade
                 </Link>
               </span>
@@ -350,17 +349,15 @@ export default function ItemGrid({
         !loading &&
         !selectionProps &&
         showOwnerChrome &&
-        (selectedItems.length > 0 ||
-          !!copiedItemRefs?.itemIds?.length ||
-          !!copiedBoxRefs?.rootBoxIds?.length) && (
-        <SelectionActionBar
-          selectedItems={selectedItems}
-          pasteTarget={{ boxId: currentBoxId, isWishlist: false }}
-          onDeleteDone={onItemUpdate}
-          onPasteDone={onItemUpdate}
-          onClearSelection={() => setSelectedIds(new Set())}
-        />
-      )}
+        (selectedItems.length > 0 || !!copiedItemRefs?.itemIds?.length || !!copiedBoxRefs?.rootBoxIds?.length) && (
+          <SelectionActionBar
+            selectedItems={selectedItems}
+            pasteTarget={{ boxId: currentBoxId, isWishlist: false }}
+            onDeleteDone={onItemUpdate}
+            onPasteDone={onItemUpdate}
+            onClearSelection={() => setSelectedIds(new Set())}
+          />
+        )}
       {!loading && resolvedCapabilities.canEdit && (
         <ItemDialog
           open={showItemDialog}

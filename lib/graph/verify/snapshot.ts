@@ -76,7 +76,8 @@ const USER_SHARING_COLUMNS = [
 
 /** The user's collection as Postgres has it. */
 export async function snapshotPostgresCollection(db: Pool, userId: string): Promise<CollectionSnapshot> {
-  const json = async (sql: string) => (await db.query(sql, [userId])).rows.map((row) => row.row as Record<string, unknown>)
+  const json = async (sql: string) =>
+    (await db.query(sql, [userId])).rows.map((row) => row.row as Record<string, unknown>)
   const user = await json(
     `SELECT jsonb_build_object('id', u.id, 'name', u.name, 'sharing_revision', u.sharing_revision,
        'root_collection_visibility', coalesce(s.root_collection_visibility::text, 'private'),
@@ -162,7 +163,8 @@ const blockKey = byKey((row) => `${row.blocker_id}:${row.blocked_id}`)
 
 /** Social rows touching the user, as Postgres has them (only the statuses the graph models). */
 export async function snapshotPostgresSocial(db: Pool, userId: string): Promise<SocialSnapshot> {
-  const json = async (sql: string) => (await db.query(sql, [userId])).rows.map((row) => row.row as Record<string, unknown>)
+  const json = async (sql: string) =>
+    (await db.query(sql, [userId])).rows.map((row) => row.row as Record<string, unknown>)
   const friendships = await json(
     `SELECT jsonb_build_object('user_low', f.user_low, 'user_high', f.user_high, 'status', f.status,
        'requested_by', f.requested_by, 'request_id', f.request_id, 'version', f.version::text,
@@ -218,10 +220,7 @@ export async function snapshotGraphSocial(read: GraphReader, userId: string): Pr
      RETURN startNode(r).id AS blocker_id, endNode(r).id AS blocked_id, r.created_at AS created_at`,
     params
   )
-  const notifications = await read(
-    "MATCH (n:Notification)-[:TO]->(:User {id: $userId}) RETURN n",
-    params
-  )
+  const notifications = await read("MATCH (n:Notification)-[:TO]->(:User {id: $userId}) RETURN n", params)
   const friendship = (row: GraphRow, status: string): Record<string, unknown> => ({
     user_low: row.user_low,
     user_high: row.user_high,
@@ -238,7 +237,11 @@ export async function snapshotGraphSocial(read: GraphReader, userId: string): Pr
       .concat(pending.map((row) => friendship(row, "pending")))
       .sort(friendshipKey),
     blocks: blocks
-      .map((row) => ({ blocker_id: row.blocker_id, blocked_id: row.blocked_id, created_at: pgTimestamp(row.created_at) }))
+      .map((row) => ({
+        blocker_id: row.blocker_id,
+        blocked_id: row.blocked_id,
+        created_at: pgTimestamp(row.created_at),
+      }))
       .sort(blockKey),
     notifications: notifications
       .map((row) => {
@@ -294,7 +297,10 @@ export function comparableSnapshot(snapshot: CollectionSnapshot): Record<string,
       .map((photo) => `${itemName[photo.item_id as string]} | ${photo.is_thumbnail ? "thumbnail" : "photo"}`)
       .sort(),
     valuePoints: snapshot.valuePoints
-      .map((point) => `${itemName[point.item_id as string]} | ${point.value} | ${new Date(point.recorded_at as string).toISOString()}`)
+      .map(
+        (point) =>
+          `${itemName[point.item_id as string]} | ${point.value} | ${new Date(point.recorded_at as string).toISOString()}`
+      )
       .sort(),
   }
 }

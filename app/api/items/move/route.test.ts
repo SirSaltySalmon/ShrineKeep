@@ -65,18 +65,11 @@ describe("POST /api/items/move", () => {
     })
     mockMoveItems.mockResolvedValue({ movedCount: 2 })
 
-    const response = await POST(
-      makeRequest({ itemIds: ["item-1", "item-2"], targetBoxId: "box-9" }) as any
-    )
+    const response = await POST(makeRequest({ itemIds: ["item-1", "item-2"], targetBoxId: "box-9" }) as any)
 
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({ success: true, movedCount: 2 })
-    expect(mockMoveItems).toHaveBeenCalledWith(
-      expect.anything(),
-      "user-1",
-      ["item-1", "item-2"],
-      "box-9"
-    )
+    expect(mockMoveItems).toHaveBeenCalledWith(expect.anything(), "user-1", ["item-1", "item-2"], "box-9")
   })
 
   it("maps privacy_conflict to HTTP 409", async () => {
@@ -88,7 +81,8 @@ describe("POST /api/items/move", () => {
     const response = await POST(makeRequest({ itemId: "item-1", targetBoxId: "box-2" }) as any)
     expect(response.status).toBe(409)
     await expect(response.json()).resolves.toEqual({
-      error: "This move would make the wishlist item visible to more people. Keep its current target or choose a box with the same or more restricted visibility.",
+      error:
+        "This move would make the wishlist item visible to more people. Keep its current target or choose a box with the same or more restricted visibility.",
       code: "privacy_conflict",
     })
   })

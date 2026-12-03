@@ -92,16 +92,14 @@ export function ColorPicker({ value, onChange, label, className }: ColorPickerPr
 
   return (
     <div ref={containerRef} className={cn("relative", className)}>
-      {label && (
-        <Label className="mb-2 block">{label}</Label>
-      )}
+      {label && <Label className="mb-2 block">{label}</Label>}
       <div className="flex items-center gap-2">
         <Button
           type="button"
           variant="outline"
           size="icon"
           onClick={() => setIsOpen(!isOpen)}
-          className="w-10 h-10 shrink-0 border-2"
+          className="h-10 w-10 shrink-0 border-2"
           style={{ backgroundColor: hexValue }}
           aria-label={`Pick color for ${label || "color"}`}
         />
@@ -111,11 +109,11 @@ export function ColorPicker({ value, onChange, label, className }: ColorPickerPr
           onChange={handleHexInputChange}
           onBlur={handleHexInputBlur}
           placeholder="#000000"
-          className="flex-1 min-w-0 font-mono text-fluid-sm"
+          className="text-fluid-sm min-w-0 flex-1 font-mono"
         />
       </div>
       {isOpen && (
-        <div className="absolute z-50 mt-2 p-3 bg-popover sk-outline rounded-md sk-raised-lg">
+        <div className="sk-outline sk-raised-lg absolute z-50 mt-2 rounded-md bg-popover p-3">
           <HexColorPicker color={hexValue} onChange={handleColorChange} />
         </div>
       )}

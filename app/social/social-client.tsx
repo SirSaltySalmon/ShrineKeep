@@ -232,7 +232,7 @@ export default function SocialClient({ actorId, sandbox }: SocialClientProps) {
       </div>
 
       {sandbox ? (
-        <p className="rounded-md sk-outline bg-light-muted px-3 py-2 text-fluid-sm text-muted-foreground">
+        <p className="sk-outline text-fluid-sm rounded-md bg-light-muted px-3 py-2 text-muted-foreground">
           Temporary accounts cannot send requests, accept friends, or block people.
         </p>
       ) : null}
@@ -242,7 +242,7 @@ export default function SocialClient({ actorId, sandbox }: SocialClientProps) {
         <CardHeader>
           <CardTitle className="text-fluid-lg">Add by profile link</CardTitle>
           <CardDescription>Paste a user ID or a profile URL. There is no directory to browse.</CardDescription>
-          <Link href={`/users/${actorId}`} className="text-fluid-sm text-primary hover:underline w-fit">
+          <Link href={`/users/${actorId}`} className="text-fluid-sm w-fit text-primary hover:underline">
             Your public profile
           </Link>
         </CardHeader>
@@ -299,7 +299,7 @@ export default function SocialClient({ actorId, sandbox }: SocialClientProps) {
             placeholder="Search friends by name"
           />
           {lookupId ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md sk-outline bg-card px-3 py-2 text-card-foreground">
+            <div className="sk-outline flex flex-wrap items-center justify-between gap-2 rounded-md bg-card px-3 py-2 text-card-foreground">
               <p className="text-fluid-sm text-foreground">
                 Profile <span className="font-medium">{lookupId}</span>
               </p>
@@ -325,13 +325,15 @@ export default function SocialClient({ actorId, sandbox }: SocialClientProps) {
             emptyText={friendsQuery ? "No friends match that search." : "No friends yet."}
             onRetry={() => void friends.refetch()}
           >
-            <ul className="divide-y divide-border rounded-md sk-outline bg-card">
+            <ul className="sk-outline divide-y divide-border rounded-md bg-card">
               {friendRows.map((entry) => (
                 <FriendRow
                   key={entry.profile.id}
                   entry={entry}
                   disabled={mutationsLocked}
-                  onUnfriend={() => setConfirm({ kind: "unfriend", userId: entry.profile.id, label: entry.profile.nickname })}
+                  onUnfriend={() =>
+                    setConfirm({ kind: "unfriend", userId: entry.profile.id, label: entry.profile.nickname })
+                  }
                   onBlock={() => setConfirm({ kind: "block", userId: entry.profile.id, label: entry.profile.nickname })}
                 />
               ))}
@@ -354,7 +356,7 @@ export default function SocialClient({ actorId, sandbox }: SocialClientProps) {
             emptyText="No incoming requests."
             onRetry={() => void incoming.refetch()}
           >
-            <ul className="divide-y divide-border rounded-md sk-outline bg-card">
+            <ul className="sk-outline divide-y divide-border rounded-md bg-card">
               {incomingRows.map((entry) => (
                 <RequestRow
                   key={entry.requestId}
@@ -362,13 +364,23 @@ export default function SocialClient({ actorId, sandbox }: SocialClientProps) {
                   disabled={mutationsLocked}
                   onAccept={() =>
                     void runMutation(
-                      () => acceptRequest({ targetUserId: entry.profile.id, requestId: entry.requestId, version: entry.version }),
+                      () =>
+                        acceptRequest({
+                          targetUserId: entry.profile.id,
+                          requestId: entry.requestId,
+                          version: entry.version,
+                        }),
                       entry.profile.id
                     )
                   }
                   onDecline={() =>
                     void runMutation(
-                      () => declineRequest({ targetUserId: entry.profile.id, requestId: entry.requestId, version: entry.version }),
+                      () =>
+                        declineRequest({
+                          targetUserId: entry.profile.id,
+                          requestId: entry.requestId,
+                          version: entry.version,
+                        }),
                       entry.profile.id
                     )
                   }
@@ -394,7 +406,7 @@ export default function SocialClient({ actorId, sandbox }: SocialClientProps) {
             emptyText="No outgoing requests."
             onRetry={() => void outgoing.refetch()}
           >
-            <ul className="divide-y divide-border rounded-md sk-outline bg-card">
+            <ul className="sk-outline divide-y divide-border rounded-md bg-card">
               {outgoingRows.map((entry) => (
                 <RequestRow
                   key={entry.requestId}
@@ -402,7 +414,12 @@ export default function SocialClient({ actorId, sandbox }: SocialClientProps) {
                   disabled={mutationsLocked}
                   onCancel={() =>
                     void runMutation(
-                      () => cancelRequest({ targetUserId: entry.profile.id, requestId: entry.requestId, version: entry.version }),
+                      () =>
+                        cancelRequest({
+                          targetUserId: entry.profile.id,
+                          requestId: entry.requestId,
+                          version: entry.version,
+                        }),
                       entry.profile.id
                     )
                   }
@@ -439,7 +456,7 @@ export default function SocialClient({ actorId, sandbox }: SocialClientProps) {
             emptyText="No notifications."
             onRetry={() => void notifications.refetch()}
           >
-            <ul className="divide-y divide-border rounded-md sk-outline bg-card">
+            <ul className="sk-outline divide-y divide-border rounded-md bg-card">
               {notificationRows.map((entry) => (
                 <NotificationRow
                   key={entry.id}
@@ -449,7 +466,12 @@ export default function SocialClient({ actorId, sandbox }: SocialClientProps) {
                     const action = entry.actionableRequest
                     if (!action) return
                     void runMutation(
-                      () => acceptRequest({ targetUserId: entry.actor.id, requestId: action.requestId, version: action.version }),
+                      () =>
+                        acceptRequest({
+                          targetUserId: entry.actor.id,
+                          requestId: action.requestId,
+                          version: action.version,
+                        }),
                       entry.actor.id
                     )
                   }}
@@ -457,7 +479,12 @@ export default function SocialClient({ actorId, sandbox }: SocialClientProps) {
                     const action = entry.actionableRequest
                     if (!action) return
                     void runMutation(
-                      () => declineRequest({ targetUserId: entry.actor.id, requestId: action.requestId, version: action.version }),
+                      () =>
+                        declineRequest({
+                          targetUserId: entry.actor.id,
+                          requestId: action.requestId,
+                          version: action.version,
+                        }),
                       entry.actor.id
                     )
                   }}
@@ -483,7 +510,7 @@ export default function SocialClient({ actorId, sandbox }: SocialClientProps) {
             emptyText="No blocked accounts."
             onRetry={() => void blocks.refetch()}
           >
-            <ul className="divide-y divide-border rounded-md sk-outline bg-card">
+            <ul className="sk-outline divide-y divide-border rounded-md bg-card">
               {blockRows.map((entry) => (
                 <BlockedRow
                   key={entry.userId}
@@ -504,7 +531,12 @@ export default function SocialClient({ actorId, sandbox }: SocialClientProps) {
         </TabsContent>
       </Tabs>
 
-      <Dialog open={confirm !== null} onOpenChange={(open) => { if (!open) setConfirm(null) }}>
+      <Dialog
+        open={confirm !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirm(null)
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>

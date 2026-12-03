@@ -39,12 +39,8 @@ describe("itemCapErrorFromDb", () => {
   })
 
   it("requires the whole message to be the cap error", () => {
-    expect(
-      itemCapErrorFromDb({ code: "P0001", message: "failed: item_limit_reached:1:2" })
-    ).toBeNull()
-    expect(
-      itemCapErrorFromDb({ code: "P0001", message: "item_limit_reached:1:2 while pasting" })
-    ).toBeNull()
+    expect(itemCapErrorFromDb({ code: "P0001", message: "failed: item_limit_reached:1:2" })).toBeNull()
+    expect(itemCapErrorFromDb({ code: "P0001", message: "item_limit_reached:1:2 while pasting" })).toBeNull()
     expect(itemCapErrorFromDb({ code: "P0001", message: "item_limit_reached:1:" })).toBeNull()
   })
 })

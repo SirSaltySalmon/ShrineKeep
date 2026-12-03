@@ -51,9 +51,7 @@ describe("markItemAcquired", () => {
   })
 
   it("resolves the cap result when the free-tier cap rejects the move", async () => {
-    stubFetch(
-      Response.json({ error: "item_limit_reached", currentCount: 100, cap: 100 }, { status: 403 })
-    )
+    stubFetch(Response.json({ error: "item_limit_reached", currentCount: 100, cap: 100 }, { status: 403 }))
 
     await expect(markItemAcquired(input)).resolves.toEqual({
       ok: false,
@@ -76,17 +74,13 @@ describe("markItemAcquired", () => {
   it("throws a readable message when the failure has no JSON body", async () => {
     stubFetch(new Response("<html>Bad gateway</html>", { status: 502 }))
 
-    await expect(markItemAcquired(input)).rejects.toThrow(
-      "Could not mark the item as acquired. Try again."
-    )
+    await expect(markItemAcquired(input)).rejects.toThrow("Could not mark the item as acquired. Try again.")
   })
 
   it("throws a readable message when the JSON body has no usable error", async () => {
     stubFetch(Response.json({ error: { code: "nope" } }, { status: 500 }))
 
-    await expect(markItemAcquired(input)).rejects.toThrow(
-      "Could not mark the item as acquired. Try again."
-    )
+    await expect(markItemAcquired(input)).rejects.toThrow("Could not mark the item as acquired. Try again.")
   })
 
   it("throws a readable message when the request never reaches the server", async () => {

@@ -5,13 +5,7 @@ import type { CSSProperties } from "react"
 import { useRouter } from "next/navigation"
 import { ColorPicker } from "@/components/ui/color-picker"
 import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -76,7 +70,7 @@ function PreviewBox({ children, className }: { children: React.ReactNode; classN
   return (
     <div
       className={cn(
-        "flex items-center justify-center min-h-[2.5rem] p-3 rounded-lg sk-outline bg-light-muted",
+        "sk-outline flex min-h-[2.5rem] items-center justify-center rounded-lg bg-light-muted p-3",
         className
       )}
     >
@@ -90,7 +84,7 @@ function DropdownPreview() {
   const [value, setValue] = useState("option-a")
   return (
     <Select value={value} onValueChange={setValue}>
-      <SelectTrigger className="h-10 min-w-[140px] w-full max-w-[200px]">
+      <SelectTrigger className="h-10 w-full min-w-[140px] max-w-[200px]">
         <SelectValue placeholder="Select" />
       </SelectTrigger>
       <SelectContent>
@@ -124,7 +118,7 @@ function BorderPreviewSelectable() {
         }
       }}
     >
-      <div className="rounded-md flex items-center justify-center text-fluid-sm bg-light-muted border-2 border-border px-4 py-2 min-w-[100px] h-10">
+      <div className="text-fluid-sm flex h-10 min-w-[100px] items-center justify-center rounded-md border-2 border-border bg-light-muted px-4 py-2">
         Selectable
       </div>
     </Selectable>
@@ -201,9 +195,7 @@ export function ThemeEditor({
 
   const GROUP_PREVIEWS: (React.ReactNode | null)[] = [
     <div key="page" className="flex flex-wrap items-center gap-3">
-      <div className="rounded-lg sk-outline p-4 bg-background text-foreground text-fluid-sm">
-        Page
-      </div>
+      <div className="sk-outline text-fluid-sm rounded-lg bg-background p-4 text-foreground">Page</div>
       <Card className="min-w-[200px]">
         <CardHeader className="p-4">
           <CardTitle className="text-fluid-sm">Card title</CardTitle>
@@ -221,17 +213,15 @@ export function ThemeEditor({
       <Button type="button" variant="outline" onClick={(e) => e.preventDefault()}>
         Cancel
       </Button>
-      <div className="rounded-md px-4 py-2 bg-muted text-muted-foreground text-fluid-sm">
-        Muted text
-      </div>
+      <div className="text-fluid-sm rounded-md bg-muted px-4 py-2 text-muted-foreground">Muted text</div>
       <Button type="button" variant="ghost" onClick={(e) => e.preventDefault()}>
         Hover
       </Button>
     </div>,
-    <div key="borders" className="flex flex-wrap items-center gap-3 w-full">
+    <div key="borders" className="flex w-full flex-wrap items-center gap-3">
       <BorderPreviewSelectable />
       <Input
-        className="h-10 min-w-[180px] flex-1 max-w-[240px]"
+        className="h-10 min-w-[180px] max-w-[240px] flex-1"
         placeholder="Input text"
         value={inputPreviewValue}
         onChange={(e) => setInputPreviewValue(e.target.value)}
@@ -240,7 +230,7 @@ export function ThemeEditor({
     <Button key="destructive" type="button" variant="destructive" onClick={(e) => e.preventDefault()}>
       Delete
     </Button>,
-    <div key="values" className="flex items-center gap-4 text-fluid-sm font-medium">
+    <div key="values" className="text-fluid-sm flex items-center gap-4 font-medium">
       <span className="text-[hsl(var(--value-color))]">$123.45</span>
       <span className="text-[hsl(var(--acquisition-color))]">$50.00</span>
     </div>,
@@ -250,7 +240,7 @@ export function ThemeEditor({
       {(["red", "orange", "yellow", "green", "blue", "indigo", "violet"] as const).map((c) => (
         <span
           key={c}
-          className="rounded-md px-2 py-1 text-fluid-xs font-medium"
+          className="text-fluid-xs rounded-md px-2 py-1 font-medium"
           style={{
             background: `hsl(var(--tag-${c}))`,
             color: "hsl(var(--tag-foreground))",
@@ -284,7 +274,7 @@ export function ThemeEditor({
                 GROUP_PREVIEWS[i]
               )}
             </PreviewBox>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
+            <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
               {group.keys.map((key) => {
                 const meta = getThemeColorMeta(key)
                 return (
@@ -305,13 +295,13 @@ export function ThemeEditor({
       <div className="space-y-3">
         <div>
           <h3 className="text-fluid-lg font-semibold">Typography</h3>
-          <p className="text-fluid-sm text-muted-foreground mt-0.5">
-            Heading font is used for titles (page headings, card titles, dialogs). Body font is used
-            for everything else. Both are exported with theme files.
+          <p className="text-fluid-sm mt-0.5 text-muted-foreground">
+            Heading font is used for titles (page headings, card titles, dialogs). Body font is used for everything
+            else. Both are exported with theme files.
           </p>
         </div>
         <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
-          <div className="flex flex-col gap-1.5 min-w-0">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor="theme-heading-font">Heading font</Label>
             <Select
               value={headerFontFamily}
@@ -320,7 +310,11 @@ export function ThemeEditor({
                 setSelectedPreset("custom")
               }}
             >
-              <SelectTrigger id="theme-heading-font" className="w-[220px]" style={{ fontFamily: FONT_FAMILY_CSS[headerFontFamily] }}>
+              <SelectTrigger
+                id="theme-heading-font"
+                className="w-[220px]"
+                style={{ fontFamily: FONT_FAMILY_CSS[headerFontFamily] }}
+              >
                 <SelectValue placeholder="Inter" />
               </SelectTrigger>
               <SelectContent>
@@ -332,7 +326,7 @@ export function ThemeEditor({
               </SelectContent>
             </Select>
           </div>
-          <div className="flex flex-col gap-1.5 min-w-0">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor="theme-body-font">Body font</Label>
             <Select
               value={bodyFontFamily}
@@ -341,7 +335,11 @@ export function ThemeEditor({
                 setSelectedPreset("custom")
               }}
             >
-              <SelectTrigger id="theme-body-font" className="w-[220px]" style={{ fontFamily: FONT_FAMILY_CSS[bodyFontFamily] }}>
+              <SelectTrigger
+                id="theme-body-font"
+                className="w-[220px]"
+                style={{ fontFamily: FONT_FAMILY_CSS[bodyFontFamily] }}
+              >
                 <SelectValue placeholder="Inter" />
               </SelectTrigger>
               <SelectContent>
@@ -362,7 +360,7 @@ export function ThemeEditor({
       <div className="space-y-3">
         <div>
           <h3 className="text-fluid-lg font-semibold">Roundedness</h3>
-          <p className="text-fluid-sm text-muted-foreground mt-0.5">
+          <p className="text-fluid-sm mt-0.5 text-muted-foreground">
             Border radius for cards, buttons, and inputs. Exported with theme files.
           </p>
         </div>
@@ -381,7 +379,7 @@ export function ThemeEditor({
             </SelectContent>
           </Select>
           <Card
-            className="h-10 w-24 flex items-center justify-center text-fluid-xs shrink-0"
+            className="text-fluid-xs flex h-10 w-24 shrink-0 items-center justify-center"
             style={{ borderRadius: theme.radius || DEFAULT_THEME_RADIUS }}
           >
             Preview
@@ -392,18 +390,14 @@ export function ThemeEditor({
       <div className="space-y-3">
         <div>
           <h3 className="text-fluid-lg font-semibold">Outline</h3>
-          <p className="text-fluid-sm text-muted-foreground mt-0.5">
-            Soft keeps thin borders and blurred shadows. Hard gives cards, buttons, inputs, dialogs,
-            and menus a 2px border in the foreground color, with a solid offset shadow on raised
-            surfaces. Exported with theme files.
+          <p className="text-fluid-sm mt-0.5 text-muted-foreground">
+            Soft keeps thin borders and blurred shadows. Hard gives cards, buttons, inputs, dialogs, and menus a 2px
+            border in the foreground color, with a solid offset shadow on raised surfaces. Exported with theme files.
           </p>
         </div>
         <div className="space-y-4">
           <PreviewBox className="w-full min-w-0">
-            <div
-              className="flex flex-wrap items-center gap-4"
-              style={getThemeOutlineCssVars(outline) as CSSProperties}
-            >
+            <div className="flex flex-wrap items-center gap-4" style={getThemeOutlineCssVars(outline) as CSSProperties}>
               <Card className="min-w-[160px]">
                 <CardHeader className="p-4">
                   <CardTitle className="text-fluid-sm">Card title</CardTitle>
@@ -415,11 +409,7 @@ export function ThemeEditor({
               <Button type="button" variant="outline" onClick={(e) => e.preventDefault()}>
                 Cancel
               </Button>
-              <Input
-                className="h-10 w-[160px]"
-                placeholder="Input text"
-                aria-label="Outline preview input"
-              />
+              <Input className="h-10 w-[160px]" placeholder="Input text" aria-label="Outline preview input" />
             </div>
           </PreviewBox>
           <Select value={outline} onValueChange={handleOutlineChange}>
@@ -435,14 +425,14 @@ export function ThemeEditor({
             </SelectContent>
           </Select>
         </div>
-        <div 
+        <div
           className="rounded-md"
           style={
-                applyColorScheme(getDefaultColorScheme(), {
-                  headerFontFamily: FONT_FAMILY_CSS[DEFAULT_HEADER_FONT_FAMILY],
-                  bodyFontFamily: FONT_FAMILY_CSS[DEFAULT_BODY_FONT_FAMILY],
-                }) as CSSProperties
-              }
+            applyColorScheme(getDefaultColorScheme(), {
+              headerFontFamily: FONT_FAMILY_CSS[DEFAULT_HEADER_FONT_FAMILY],
+              bodyFontFamily: FONT_FAMILY_CSS[DEFAULT_BODY_FONT_FAMILY],
+            }) as CSSProperties
+          }
         >
           <Button onClick={handleResetTheme} variant="outline">
             Reset to Light Mode
@@ -450,10 +440,8 @@ export function ThemeEditor({
         </div>
       </div>
 
-      <div className="flex justify-end gap-2 sk-rule-t pt-4">
-        {savedTheme && (
-          <span className="text-fluid-sm text-muted-foreground self-center">Theme saved!</span>
-        )}
+      <div className="sk-rule-t flex justify-end gap-2 pt-4">
+        {savedTheme && <span className="text-fluid-sm self-center text-muted-foreground">Theme saved!</span>}
         <Button type="button" onClick={handleSaveTheme} disabled={savingTheme}>
           {savingTheme ? "Saving..." : "Save theme"}
         </Button>

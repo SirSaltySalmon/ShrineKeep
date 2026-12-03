@@ -1,23 +1,17 @@
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it, vi } from "vitest"
-import { fetchBoxTree } from "./use-dashboard-data"
 import type { BoxTree } from "@/lib/dashboard/box-tree"
 import type { Box } from "@/lib/types"
+import { fetchBoxTree } from "./use-dashboard-data"
 
 describe("dashboard folder load includes box editor sharing", () => {
-  const src = readFileSync(
-    fileURLToPath(new URL("./use-dashboard-data.ts", import.meta.url)),
-    "utf8",
-  )
+  const src = readFileSync(fileURLToPath(new URL("./use-dashboard-data.ts", import.meta.url)), "utf8")
   // The browser's Supabase queries live in the dashboard data slice (supabase mode).
-  const supabaseSrc = readFileSync(
-    fileURLToPath(new URL("../data/dashboard/supabase.ts", import.meta.url)),
-    "utf8",
-  )
+  const supabaseSrc = readFileSync(fileURLToPath(new URL("../data/dashboard/supabase.ts", import.meta.url)), "utf8")
   const folderBoxesSrc = supabaseSrc.slice(
     supabaseSrc.indexOf("async listFolderBoxes("),
-    supabaseSrc.indexOf("async listFolderItems("),
+    supabaseSrc.indexOf("async listFolderItems(")
   )
 
   it("loads descendant counts with the folder boxes query", () => {
@@ -42,10 +36,7 @@ describe("dashboard folder load includes box editor sharing", () => {
 })
 
 describe("dashboard box tree", () => {
-  const src = readFileSync(
-    fileURLToPath(new URL("./use-dashboard-data.ts", import.meta.url)),
-    "utf8",
-  )
+  const src = readFileSync(fileURLToPath(new URL("./use-dashboard-data.ts", import.meta.url)), "utf8")
   const row = { id: "a", user_id: "u", name: "A", position: 0, created_at: "", updated_at: "" } as Box
 
   it("derives the folder from one cached tree and keeps the per-folder read as the fallback", () => {

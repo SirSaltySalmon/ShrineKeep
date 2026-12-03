@@ -106,7 +106,8 @@ export async function backfillLegacyAssets(options: LegacyBackfillOptions): Prom
     const outcome = await call(db, "SELECT public.media_register_legacy_photo($1::uuid) AS r", id)
     if (outcome.ok) counts.photosRegistered++
     else fail("photo", outcome.code)
-    if (counts.photosScanned % 1000 === 0) log(`photos scanned ${counts.photosScanned}, registered ${counts.photosRegistered}`)
+    if (counts.photosScanned % 1000 === 0)
+      log(`photos scanned ${counts.photosScanned}, registered ${counts.photosRegistered}`)
   })
   log(`photos scanned ${counts.photosScanned}, registered ${counts.photosRegistered}`)
 

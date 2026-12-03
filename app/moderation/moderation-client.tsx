@@ -2,14 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
@@ -141,9 +134,7 @@ export function ModerationClient() {
       if (action === "ban") {
         setActionMessage(
           `User banned. Storage removed: ${data.deleted_storage?.item_photos ?? 0} item photo(s), ${data.deleted_storage?.avatars ?? 0} avatar file(s).` +
-            (data.include_subscription_cancelled_notice
-              ? " Pro subscription was cancelled (if applicable)."
-              : "")
+            (data.include_subscription_cancelled_notice ? " Pro subscription was cancelled (if applicable)." : "")
         )
         setUser(null)
         setLookupInput("")
@@ -182,25 +173,18 @@ export function ModerationClient() {
     <div className="mx-auto max-w-lg space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Moderation</h1>
-        <p className="text-muted-foreground mt-1 text-sm">
-          Signed in as a moderator on{" "}
-          <span className="text-foreground font-mono text-xs">
-            {clientOrigin ?? "—"}
-          </span>
-          . Look up a user by Supabase Auth user id (UUID) or email, verify their details, then run
-          individual actions or full ban. Requests use your session cookie; the server checks your
-          email against{" "}
-          <code className="text-foreground rounded bg-muted px-1 py-0.5 text-xs">MODERATOR_EMAILS</code>
-          .
+        <p className="mt-1 text-sm text-muted-foreground">
+          Signed in as a moderator on <span className="font-mono text-xs text-foreground">{clientOrigin ?? "—"}</span>.
+          Look up a user by Supabase Auth user id (UUID) or email, verify their details, then run individual actions or
+          full ban. Requests use your session cookie; the server checks your email against{" "}
+          <code className="rounded bg-muted px-1 py-0.5 text-xs text-foreground">MODERATOR_EMAILS</code>.
         </p>
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle>Look up user</CardTitle>
-          <CardDescription>
-            Enter Auth user UUID or exact email address.
-          </CardDescription>
+          <CardDescription>Enter Auth user UUID or exact email address.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
@@ -214,7 +198,7 @@ export function ModerationClient() {
             />
           </div>
           {lookupError && (
-            <p className="text-destructive text-sm" role="alert">
+            <p className="text-sm text-destructive" role="alert">
               {lookupError}
             </p>
           )}
@@ -229,15 +213,15 @@ export function ModerationClient() {
           <CardHeader>
             <CardTitle>Verify before action</CardTitle>
             <CardDescription>
-              Confirm this account matches the intended moderation target. Banning is permanent and
-              runs the full pipeline (Stripe, email, storage, Auth delete). You can also run
-              subscription cancellation and storage wipe independently.
+              Confirm this account matches the intended moderation target. Banning is permanent and runs the full
+              pipeline (Stripe, email, storage, Auth delete). You can also run subscription cancellation and storage
+              wipe independently.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
               <dt className="text-muted-foreground">User id</dt>
-              <dd className="font-mono text-xs break-all">{user.id}</dd>
+              <dd className="break-all font-mono text-xs">{user.id}</dd>
               <dt className="text-muted-foreground">Email</dt>
               <dd>{user.email ?? "—"}</dd>
               <dt className="text-muted-foreground">Username</dt>
@@ -246,34 +230,26 @@ export function ModerationClient() {
               <dd>{user.display_name ?? "—"}</dd>
               <dt className="text-muted-foreground">Pro record</dt>
               <dd>
-                {user.has_pro_subscription_record
-                  ? `Yes (${user.subscription_status ?? "unknown status"})`
-                  : "No"}
+                {user.has_pro_subscription_record ? `Yes (${user.subscription_status ?? "unknown status"})` : "No"}
               </dd>
               <dt className="text-muted-foreground">Signed up</dt>
               <dd>{new Date(user.created_at).toLocaleString()}</dd>
               <dt className="text-muted-foreground">Last sign-in</dt>
-              <dd>
-                {user.last_sign_in_at
-                  ? new Date(user.last_sign_in_at).toLocaleString()
-                  : "—"}
-              </dd>
+              <dd>{user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString() : "—"}</dd>
             </dl>
             <label className="flex cursor-pointer items-start gap-2 pt-2">
               <input
                 type="checkbox"
                 checked={verified}
                 onChange={(e) => setVerified(e.target.checked)}
-                className="border-input mt-1 h-4 w-4 rounded"
+                className="mt-1 h-4 w-4 rounded border-input"
               />
-              <span>
-                I confirm this is the correct user and I understand these actions are destructive.
-              </span>
+              <span>I confirm this is the correct user and I understand these actions are destructive.</span>
             </label>
           </CardContent>
           <CardFooter className="flex flex-col items-stretch gap-3">
             {actionError && (
-              <p className="text-destructive text-sm" role="alert">
+              <p className="text-sm text-destructive" role="alert">
                 {actionError}
               </p>
             )}

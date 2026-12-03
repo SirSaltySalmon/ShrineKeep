@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server"
+import type { NextRequest } from "next/server"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 import { getDataBackend, graphMayDeleteStorage } from "@/lib/data/backend"
 import { createMediaGcDependencies } from "@/lib/media/server/gc-deps"
@@ -16,7 +16,8 @@ const BATCH_LIMIT = 10
 
 const headers = { "Cache-Control": "no-store" }
 
-type ReconcileReport = ReconcileResult | { error: "breaker"; scanned: number; unreferenced: number } | { error: "failed" }
+type ReconcileReport =
+  ReconcileResult | { error: "breaker"; scanned: number; unreferenced: number } | { error: "failed" }
 
 /**
  * The daily GC cron (Vercel cron GET with `Authorization: Bearer CRON_SECRET`;

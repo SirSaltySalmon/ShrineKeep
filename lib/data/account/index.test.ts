@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { mirrorAvatarCleared, ownerSharingReadsFromRecord, purgeAccountGraph, saveProfileSettingsToGraph } from "./index"
 import { normalizeAccountId } from "./types"
+import {
+  mirrorAvatarCleared,
+  ownerSharingReadsFromRecord,
+  purgeAccountGraph,
+  saveProfileSettingsToGraph,
+} from "./index"
 
 const { mockDeleteGraphAccount, mockClearGraphAvatar } = vi.hoisted(() => ({
   mockDeleteGraphAccount: vi.fn(),

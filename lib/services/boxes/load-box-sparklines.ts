@@ -1,9 +1,5 @@
 import type { createSupabaseServerClient } from "@/lib/supabase/server"
-import {
-  buildBoxSparkline,
-  BOX_SPARKLINE_MAX_POINTS,
-  type BoxSparklineSeries,
-} from "@/lib/stats/box-sparkline"
+import { buildBoxSparkline, BOX_SPARKLINE_MAX_POINTS, type BoxSparklineSeries } from "@/lib/stats/box-sparkline"
 import { loadBoxStatsSeries } from "./load-box-stats"
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>

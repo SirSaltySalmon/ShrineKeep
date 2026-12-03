@@ -25,16 +25,12 @@ export default async function DashboardSearchPage({
     redirect("/auth/login")
   }
 
-  const { data: user } = await supabase
-    .from("users")
-    .select("*")
-    .eq("id", authUser.id)
-    .single()
+  const { data: user } = await supabase.from("users").select("*").eq("id", authUser.id).single()
 
   const params = await searchParams
 
   return (
-    <Suspense fallback={<div className="container mx-auto px-4 py-8 min-w-0">Loading search…</div>}>
+    <Suspense fallback={<div className="container mx-auto min-w-0 px-4 py-8">Loading search…</div>}>
       <SearchResultsClient
         user={user}
         initialQuery={params.q ?? ""}

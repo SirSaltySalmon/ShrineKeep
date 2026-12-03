@@ -30,7 +30,8 @@ type Side = "pg" | "graph"
 
 function messageOf(error: unknown): string {
   if (error instanceof Error) return error.message
-  if (typeof error === "object" && error !== null && "message" in error) return String((error as { message: unknown }).message)
+  if (typeof error === "object" && error !== null && "message" in error)
+    return String((error as { message: unknown }).message)
   return String(error)
 }
 
@@ -60,7 +61,10 @@ describe("boxes slice: create, rename, move", () => {
       if (result.rows.length !== 1) throw new Error(`pg: no single box named ${name}`)
       return result.rows[0].id as string
     }
-    const rows = await readRows("MATCH (:User {id: $owner})-[:OWNS]->(b:Box {name: $name}) RETURN b.id AS id", { owner, name })
+    const rows = await readRows("MATCH (:User {id: $owner})-[:OWNS]->(b:Box {name: $name}) RETURN b.id AS id", {
+      owner,
+      name,
+    })
     if (rows.length !== 1) throw new Error(`graph: no single box named ${name}`)
     return rows[0].id as string
   }
@@ -149,7 +153,10 @@ describe("boxes slice: create, rename, move", () => {
         {
           name: "Cards",
           items: [{ name: "bx-card", tags: ["bx-tag"] }],
-          children: [{ name: "Promos", children: [{ name: "Holo", children: [{ name: "Holo Rare" }] }] }, { name: "Sleeves" }],
+          children: [
+            { name: "Promos", children: [{ name: "Holo", children: [{ name: "Holo Rare" }] }] },
+            { name: "Sleeves" },
+          ],
         },
         { name: "Figures", children: [{ name: "Statues" }] },
         { name: "Coins" },
@@ -180,7 +187,14 @@ describe("boxes slice: create, rename, move", () => {
   })
 
   it("reads the picker levels the same way", async () => {
-    const levels: (string | null)[] = [null, seeded.boxIds.Cards, seeded.boxIds.Promos, seeded.boxIds.Coins, strangerSeeded.boxIds["Not yours"], randomUUID()]
+    const levels: (string | null)[] = [
+      null,
+      seeded.boxIds.Cards,
+      seeded.boxIds.Promos,
+      seeded.boxIds.Coins,
+      strangerSeeded.boxIds["Not yours"],
+      randomUUID(),
+    ]
     for (const id of levels) {
       const fromPg = await getSupabasePickerLevel(world.owner.supabase, owner, id)
       const fromGraph = await getGraphPickerLevel(owner, id)
@@ -204,7 +218,9 @@ describe("boxes slice: create, rename, move", () => {
     expect(sorted(await validateBoxesBelongToUser(pgClient(), owner, boxIds))).toEqual(owned)
     expect(sorted(await getOwnedBoxIdSet(pgClient(), owner, boxIds))).toEqual(owned)
     const itemIds = [seeded.itemIds["bx-card"], randomUUID()]
-    expect(sorted(await graphOwnedItemIds(owner, itemIds))).toEqual(sorted(await validateItemsBelongToUser(pgClient(), owner, itemIds)))
+    expect(sorted(await graphOwnedItemIds(owner, itemIds))).toEqual(
+      sorted(await validateItemsBelongToUser(pgClient(), owner, itemIds))
+    )
     expect(sorted(await graphOwnedItemIds(stranger, itemIds))).toEqual([])
     const tagIds = [seeded.tagIds["bx-tag"], randomUUID()]
     expect(sorted(await graphOwnedTagIds(owner, tagIds))).toEqual(sorted(await validateTags(pgClient(), owner, tagIds)))
@@ -212,10 +228,16 @@ describe("boxes slice: create, rename, move", () => {
   })
 
   it("creates a top-level box with the root audiences", async () => {
-    const snapshot = await bothWrite((side) => create(side, [{ name: "  New Root  ", description: " top ", position: 7 }]))
+    const snapshot = await bothWrite((side) =>
+      create(side, [{ name: "  New Root  ", description: " top ", position: 7 }])
+    )
     const row = boxRow(snapshot, "New Root")
     expect(row).toMatchObject({ parent: null, description: "top", position: 7 })
-    expect(row).toMatchObject({ collection_visibility: "public", wishlist_visibility: "friends", share_financials: true })
+    expect(row).toMatchObject({
+      collection_visibility: "public",
+      wishlist_visibility: "friends",
+      share_financials: true,
+    })
   })
 
   it("creates a nested box with its parent's audiences", async () => {
@@ -265,12 +287,14 @@ describe("boxes slice: create, rename, move", () => {
   it("renames and redescribes a box", async () => {
     await bothWrite(async (side) => {
       const id = await boxId(side, "Archive")
-      if (side === "pg") return updateSupabaseBoxIdentity(world.owner.supabase, owner, id, { name: "Archive Two", description: "older" })
+      if (side === "pg")
+        return updateSupabaseBoxIdentity(world.owner.supabase, owner, id, { name: "Archive Two", description: "older" })
       await updateGraphBoxIdentity(owner, id, { name: "Archive Two", description: "older" })
     })
     const snapshot = await bothWrite(async (side) => {
       const id = await boxId(side, "Archive Two")
-      if (side === "pg") return updateSupabaseBoxIdentity(world.owner.supabase, owner, id, { name: "Archive Two", description: null })
+      if (side === "pg")
+        return updateSupabaseBoxIdentity(world.owner.supabase, owner, id, { name: "Archive Two", description: null })
       await updateGraphBoxIdentity(owner, id, { name: "Archive Two", description: null })
     })
     expect(boxRow(snapshot, "Archive Two").description).toBeNull()
@@ -282,7 +306,9 @@ describe("boxes slice: create, rename, move", () => {
     await updateSupabaseBoxIdentity(world.owner.supabase, owner, target, { name: "Hijacked", description: null })
     expect(await updateGraphBoxIdentity(owner, target, { name: "Hijacked", description: null })).toBe(false)
     expect((await revisions()).graph).toBe(before.graph)
-    expect(comparableSnapshot(await snapshotGraph(stranger))).toEqual(comparableSnapshot(await snapshotPostgres(world, stranger)))
+    expect(comparableSnapshot(await snapshotGraph(stranger))).toEqual(
+      comparableSnapshot(await snapshotPostgres(world, stranger))
+    )
     await expectSameCollection()
   })
 
@@ -299,8 +325,16 @@ describe("boxes slice: create, rename, move", () => {
 
   it("moves across branches and narrows the moved subtree", async () => {
     const snapshot = await bothWrite((side) => move(side, ["Holo"], "Statues"))
-    expect(boxRow(snapshot, "Holo")).toMatchObject({ parent: "Statues", collection_visibility: "friends", wishlist_visibility: "private" })
-    expect(boxRow(snapshot, "Holo Rare")).toMatchObject({ parent: "Holo", collection_visibility: "friends", wishlist_visibility: "private" })
+    expect(boxRow(snapshot, "Holo")).toMatchObject({
+      parent: "Statues",
+      collection_visibility: "friends",
+      wishlist_visibility: "private",
+    })
+    expect(boxRow(snapshot, "Holo Rare")).toMatchObject({
+      parent: "Holo",
+      collection_visibility: "friends",
+      wishlist_visibility: "private",
+    })
     // share_financials is not an audience: a reparent leaves it alone.
     expect(boxRow(snapshot, "Holo").share_financials).toBe(true)
   })
@@ -308,7 +342,11 @@ describe("boxes slice: create, rename, move", () => {
   it("moves several boxes at once, including a box together with its own child", async () => {
     const snapshot = await bothWrite((side) => move(side, ["Cards", "Batch A", "Archive Two"], "Coins"))
     for (const name of ["Cards", "Batch A", "Archive Two"]) {
-      expect(boxRow(snapshot, name)).toMatchObject({ parent: "Coins", collection_visibility: "private", wishlist_visibility: "private" })
+      expect(boxRow(snapshot, name)).toMatchObject({
+        parent: "Coins",
+        collection_visibility: "private",
+        wishlist_visibility: "private",
+      })
     }
     expect(boxRow(snapshot, "Sleeves")).toMatchObject({ parent: "Batch A", collection_visibility: "private" })
   })
@@ -364,9 +402,10 @@ describe("boxes slice: an owner who cannot publish", () => {
       [owner]
     )
     seeded = await seedCollection(world, owner, { boxes: [{ name: "Shared" }, { name: "Hidden" }] })
-    await world.pg.query("UPDATE public.boxes SET collection_visibility = 'private', wishlist_visibility = 'private' WHERE id = $1", [
-      seeded.boxIds.Hidden,
-    ])
+    await world.pg.query(
+      "UPDATE public.boxes SET collection_visibility = 'private', wishlist_visibility = 'private' WHERE id = $1",
+      [seeded.boxIds.Hidden]
+    )
     await world.pg.query("UPDATE public.users SET public_access_disabled_at = now() WHERE id = $1", [owner])
     await world.syncGraph()
   })
@@ -379,7 +418,9 @@ describe("boxes slice: an owner who cannot publish", () => {
     const pgMessage = await failure(pg)
     const graphMessage = await failure(graph)
     expect(graphMessage).toBe(pgMessage)
-    expect(comparableSnapshot(await snapshotGraph(owner))).toEqual(comparableSnapshot(await snapshotPostgres(world, owner)))
+    expect(comparableSnapshot(await snapshotGraph(owner))).toEqual(
+      comparableSnapshot(await snapshotPostgres(world, owner))
+    )
     return pgMessage
   }
 
@@ -393,8 +434,12 @@ describe("boxes slice: an owner who cannot publish", () => {
 
   it("still creates a box inside a private one", async () => {
     await createBoxes(pgClient(), owner, [{ name: "Inside", parent_box_id: seeded.boxIds.Hidden }])
-    await createGraphBoxes(owner, [{ name: "Inside", description: null, parent_box_id: seeded.boxIds.Hidden.toUpperCase(), position: 0 }])
-    expect(comparableSnapshot(await snapshotGraph(owner))).toEqual(comparableSnapshot(await snapshotPostgres(world, owner)))
+    await createGraphBoxes(owner, [
+      { name: "Inside", description: null, parent_box_id: seeded.boxIds.Hidden.toUpperCase(), position: 0 },
+    ])
+    expect(comparableSnapshot(await snapshotGraph(owner))).toEqual(
+      comparableSnapshot(await snapshotPostgres(world, owner))
+    )
   })
 
   it("rejects renaming a non-private box", async () => {
@@ -419,6 +464,9 @@ describe("boxes slice: an owner who cannot publish", () => {
     await moveGraphBoxes(owner, [seeded.boxIds.Shared.toUpperCase()], seeded.boxIds.Hidden)
     const snapshot = comparableSnapshot(await snapshotPostgres(world, owner)) as { boxes: Record<string, unknown>[] }
     expect(comparableSnapshot(await snapshotGraph(owner))).toEqual(snapshot)
-    expect(snapshot.boxes.find((box) => box.name === "Shared")).toMatchObject({ parent: "Hidden", collection_visibility: "private" })
+    expect(snapshot.boxes.find((box) => box.name === "Shared")).toMatchObject({
+      parent: "Hidden",
+      collection_visibility: "private",
+    })
   })
 })

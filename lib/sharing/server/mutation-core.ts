@@ -1,4 +1,12 @@
-import { AUDIENCES, type Audience, type OperationResult, type OwnerSharingUpdate, type SharingMutationService, type SharingSettings, type SharingUpdate } from "../contracts"
+import {
+  AUDIENCES,
+  type Audience,
+  type OperationResult,
+  type OwnerSharingUpdate,
+  type SharingMutationService,
+  type SharingSettings,
+  type SharingUpdate,
+} from "../contracts"
 import { isPublicBioValid, isPublicNicknameValid } from "../identity"
 import type { SharingRpc } from "./read-core"
 
@@ -7,9 +15,13 @@ const tokenShape = /^[A-Za-z0-9_-]{8,128}$/
 const invalid = { ok: false, error: { code: "invalid_input", status: 400 } } as const
 const unavailable = { ok: false, error: { code: "temporarily_unavailable", status: 503 } } as const
 function record(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null
 }
-function audience(value: unknown): value is Audience { return typeof value === "string" && AUDIENCES.some(item => item === value) }
+function audience(value: unknown): value is Audience {
+  return typeof value === "string" && AUDIENCES.some((item) => item === value)
+}
 function revision(value: unknown): value is string {
   return typeof value === "string" && /^\d{1,19}$/.test(value) && BigInt(value) <= BigInt("9223372036854775807")
 }
@@ -20,31 +32,65 @@ function asCount(value: unknown): number | null {
 }
 function sharingSettings(value: unknown): SharingSettings | null {
   const body = record(value)
-  if (!body || !audience(body.collectionVisibility) || !audience(body.wishlistVisibility) || typeof body.shareFinancials !== "boolean") return null
-  return { collectionVisibility: body.collectionVisibility, wishlistVisibility: body.wishlistVisibility, shareFinancials: body.shareFinancials }
+  if (
+    !body ||
+    !audience(body.collectionVisibility) ||
+    !audience(body.wishlistVisibility) ||
+    typeof body.shareFinancials !== "boolean"
+  )
+    return null
+  return {
+    collectionVisibility: body.collectionVisibility,
+    wishlistVisibility: body.wishlistVisibility,
+    shareFinancials: body.shareFinancials,
+  }
 }
 
 /** Route supplies the box ID; client may supply only editor values, never actor. */
 export function parseSharingUpdate(boxId: string, value: unknown): SharingUpdate | null {
   const body = record(value)
-  if (!uuid.test(boxId) || !body || !audience(body.collectionVisibility) || !audience(body.wishlistVisibility) ||
-    typeof body.shareFinancials !== "boolean" || typeof body.applyToDescendants !== "boolean" || !revision(body.expectedRevision) ||
-    typeof body.expectedDescendantCount !== "number" || !Number.isSafeInteger(body.expectedDescendantCount) || body.expectedDescendantCount < 0) return null
-  return { boxId, collectionVisibility: body.collectionVisibility, wishlistVisibility: body.wishlistVisibility,
-    shareFinancials: body.shareFinancials, applyToDescendants: body.applyToDescendants,
-    expectedRevision: body.expectedRevision, expectedDescendantCount: body.expectedDescendantCount }
+  if (
+    !uuid.test(boxId) ||
+    !body ||
+    !audience(body.collectionVisibility) ||
+    !audience(body.wishlistVisibility) ||
+    typeof body.shareFinancials !== "boolean" ||
+    typeof body.applyToDescendants !== "boolean" ||
+    !revision(body.expectedRevision) ||
+    typeof body.expectedDescendantCount !== "number" ||
+    !Number.isSafeInteger(body.expectedDescendantCount) ||
+    body.expectedDescendantCount < 0
+  )
+    return null
+  return {
+    boxId,
+    collectionVisibility: body.collectionVisibility,
+    wishlistVisibility: body.wishlistVisibility,
+    shareFinancials: body.shareFinancials,
+    applyToDescendants: body.applyToDescendants,
+    expectedRevision: body.expectedRevision,
+    expectedDescendantCount: body.expectedDescendantCount,
+  }
 }
 
 /** Client may supply profile and root values, never actor. Empty display name becomes null. */
 export function parseOwnerSharingUpdate(value: unknown): OwnerSharingUpdate | null {
   const body = record(value)
-  if (!body || typeof body.profileShareStyle !== "boolean" || typeof body.wishlistLinkEnabled !== "boolean" || !revision(body.expectedRevision)) return null
+  if (
+    !body ||
+    typeof body.profileShareStyle !== "boolean" ||
+    typeof body.wishlistLinkEnabled !== "boolean" ||
+    !revision(body.expectedRevision)
+  )
+    return null
   const nickname = body.nickname === null || body.nickname === "" ? null : body.nickname
   if (!isPublicNicknameValid(nickname) || !isPublicBioValid(body.bio)) return null
   const root = sharingSettings(body.root)
   if (!root) return null
-  const wishlistShareToken = body.wishlistShareToken === null || body.wishlistShareToken === undefined ? null : body.wishlistShareToken
-  if (wishlistShareToken !== null && (typeof wishlistShareToken !== "string" || !tokenShape.test(wishlistShareToken))) return null
+  const wishlistShareToken =
+    body.wishlistShareToken === null || body.wishlistShareToken === undefined ? null : body.wishlistShareToken
+  if (wishlistShareToken !== null && (typeof wishlistShareToken !== "string" || !tokenShape.test(wishlistShareToken)))
+    return null
   return {
     nickname: typeof nickname === "string" ? nickname.trim() || null : null,
     bio: body.bio,
@@ -68,15 +114,24 @@ export function createSharingMutationCore(rpc: SharingRpc): SharingMutationServi
       }
       const error = record(envelope?.error)
       switch (error?.code) {
-        case "invalid_input": return invalid
-        case "authentication_required": return { ok: false, error: { code: "authentication_required", status: 401 } }
-        case "mutation_forbidden": return { ok: false, error: { code: "mutation_forbidden", status: 403 } }
-        case "not_found": return { ok: false, error: { code: "not_found", status: 404 } }
-        case "revision_conflict": return { ok: false, error: { code: "revision_conflict", status: 409 } }
-        case "privacy_conflict": return { ok: false, error: { code: "privacy_conflict", status: 409 } }
-        default: return unavailable
+        case "invalid_input":
+          return invalid
+        case "authentication_required":
+          return { ok: false, error: { code: "authentication_required", status: 401 } }
+        case "mutation_forbidden":
+          return { ok: false, error: { code: "mutation_forbidden", status: 403 } }
+        case "not_found":
+          return { ok: false, error: { code: "not_found", status: 404 } }
+        case "revision_conflict":
+          return { ok: false, error: { code: "revision_conflict", status: 409 } }
+        case "privacy_conflict":
+          return { ok: false, error: { code: "privacy_conflict", status: 409 } }
+        default:
+          return unavailable
       }
-    } catch { return unavailable }
+    } catch {
+      return unavailable
+    }
   }
   return {
     async preview(actorId, boxId) {
@@ -84,18 +139,43 @@ export function createSharingMutationCore(rpc: SharingRpc): SharingMutationServi
       const result = await call("sharing_preview_box", { p_actor_id: actorId, p_box_id: boxId })
       if (!result.ok) return result
       const settings = record(result.data.settings)
-      if (!revision(result.data.revision) || typeof result.data.descendantCount !== "number" || !Number.isSafeInteger(result.data.descendantCount) || result.data.descendantCount < 0 ||
-        !settings || !audience(settings.collectionVisibility) || !audience(settings.wishlistVisibility) || typeof settings.shareFinancials !== "boolean") return unavailable
-      return { ok: true, data: { revision: result.data.revision, descendantCount: result.data.descendantCount,
-        settings: { collectionVisibility: settings.collectionVisibility, wishlistVisibility: settings.wishlistVisibility, shareFinancials: settings.shareFinancials } } }
+      if (
+        !revision(result.data.revision) ||
+        typeof result.data.descendantCount !== "number" ||
+        !Number.isSafeInteger(result.data.descendantCount) ||
+        result.data.descendantCount < 0 ||
+        !settings ||
+        !audience(settings.collectionVisibility) ||
+        !audience(settings.wishlistVisibility) ||
+        typeof settings.shareFinancials !== "boolean"
+      )
+        return unavailable
+      return {
+        ok: true,
+        data: {
+          revision: result.data.revision,
+          descendantCount: result.data.descendantCount,
+          settings: {
+            collectionVisibility: settings.collectionVisibility,
+            wishlistVisibility: settings.wishlistVisibility,
+            shareFinancials: settings.shareFinancials,
+          },
+        },
+      }
     },
     async update(actorId, input) {
       const parsed = parseSharingUpdate(input.boxId, input)
       if (!uuid.test(actorId) || !parsed) return invalid
-      const result = await call("sharing_update_box", { p_actor_id: actorId, p_box_id: parsed.boxId,
-        p_collection_visibility: parsed.collectionVisibility, p_wishlist_visibility: parsed.wishlistVisibility,
-        p_share_financials: parsed.shareFinancials, p_apply_descendants: parsed.applyToDescendants,
-        p_expected_revision: parsed.expectedRevision, p_expected_descendant_count: parsed.expectedDescendantCount })
+      const result = await call("sharing_update_box", {
+        p_actor_id: actorId,
+        p_box_id: parsed.boxId,
+        p_collection_visibility: parsed.collectionVisibility,
+        p_wishlist_visibility: parsed.wishlistVisibility,
+        p_share_financials: parsed.shareFinancials,
+        p_apply_descendants: parsed.applyToDescendants,
+        p_expected_revision: parsed.expectedRevision,
+        p_expected_descendant_count: parsed.expectedDescendantCount,
+      })
       if (!result.ok) return result
       return revision(result.data.revision) ? { ok: true, data: { revision: result.data.revision } } : unavailable
     },
@@ -107,10 +187,18 @@ export function createSharingMutationCore(rpc: SharingRpc): SharingMutationServi
       const token = result.data.wishlistShareToken
       const visibleCount = asCount(result.data.wishlistGuestVisibleCount)
       const totalCount = asCount(result.data.wishlistGuestTotalCount)
-      if (!root || !revision(result.data.revision) || !isPublicNicknameValid(result.data.nickname) || !isPublicBioValid(result.data.bio)
-        || typeof result.data.profileShareStyle !== "boolean" || typeof result.data.wishlistLinkEnabled !== "boolean"
-        || !(token === null || (typeof token === "string" && tokenShape.test(token)))
-        || visibleCount === null || totalCount === null) return unavailable
+      if (
+        !root ||
+        !revision(result.data.revision) ||
+        !isPublicNicknameValid(result.data.nickname) ||
+        !isPublicBioValid(result.data.bio) ||
+        typeof result.data.profileShareStyle !== "boolean" ||
+        typeof result.data.wishlistLinkEnabled !== "boolean" ||
+        !(token === null || (typeof token === "string" && tokenShape.test(token))) ||
+        visibleCount === null ||
+        totalCount === null
+      )
+        return unavailable
       return {
         ok: true,
         data: {
@@ -145,9 +233,22 @@ export function createSharingMutationCore(rpc: SharingRpc): SharingMutationServi
       const token = result.data.wishlistShareToken
       const visibleCount = asCount(result.data.wishlistGuestVisibleCount)
       const totalCount = asCount(result.data.wishlistGuestTotalCount)
-      if (!revision(result.data.revision) || !(token === null || (typeof token === "string" && tokenShape.test(token)))
-        || visibleCount === null || totalCount === null) return unavailable
-      return { ok: true, data: { revision: result.data.revision, wishlistShareToken: token, wishlistGuestVisibleCount: visibleCount, wishlistGuestTotalCount: totalCount } }
+      if (
+        !revision(result.data.revision) ||
+        !(token === null || (typeof token === "string" && tokenShape.test(token))) ||
+        visibleCount === null ||
+        totalCount === null
+      )
+        return unavailable
+      return {
+        ok: true,
+        data: {
+          revision: result.data.revision,
+          wishlistShareToken: token,
+          wishlistGuestVisibleCount: visibleCount,
+          wishlistGuestTotalCount: totalCount,
+        },
+      }
     },
   }
 }

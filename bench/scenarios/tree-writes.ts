@@ -5,7 +5,14 @@ import { expandBoxRefsToTrees, flattenBoxCopyTreesForAtomicPaste } from "../../l
 import { moveBoxes } from "../../lib/api/move-box"
 import { getOwnedBoxIdSet } from "../../lib/api/validate-box-ownership"
 import { getEffectiveCap, getSubscriptionStatus } from "../../lib/subscription"
-import { closeLocalPg, comparableSnapshot, createParityWorld, snapshotGraph, snapshotPostgres, type ParityWorld } from "../../lib/graph/testing/world"
+import {
+  closeLocalPg,
+  comparableSnapshot,
+  createParityWorld,
+  snapshotGraph,
+  snapshotPostgres,
+  type ParityWorld,
+} from "../../lib/graph/testing/world"
 import { LOCK_AND_BUMP_OWNER } from "../../lib/graph/tx"
 import { defineScenario, type BenchContext, type ContenderName, type Scenario } from "../lib/scenario"
 import type { ScaleName } from "../seed/generate"
@@ -63,8 +70,19 @@ interface ScratchTree {
  * value points. Audiences narrow going down and never widen, as the triggers require.
  */
 function buildScratchTree(userId: string, scale: ScaleName): ScratchTree {
-  const tree: ScratchTree = { boxes: [], items: [], photos: [], values: [], tags: [], itemTags: [], sourceId: "", narrowId: "", otherId: "" }
-  for (let index = 0; index < 3; index++) tree.tags.push({ id: randomUUID(), user_id: userId, name: `scratch-tag-${index}`, color: "blue" })
+  const tree: ScratchTree = {
+    boxes: [],
+    items: [],
+    photos: [],
+    values: [],
+    tags: [],
+    itemTags: [],
+    sourceId: "",
+    narrowId: "",
+    otherId: "",
+  }
+  for (let index = 0; index < 3; index++)
+    tree.tags.push({ id: randomUUID(), user_id: userId, name: `scratch-tag-${index}`, color: "blue" })
   const addItems = (box: Row | null, label: string, boxIndex: number) => {
     const owned = box ? 2 : 1
     for (let k = 0; k < owned + 1; k++) {
@@ -86,7 +104,13 @@ function buildScratchTree(userId: string, scale: ScaleName): ScratchTree {
         expected_price: wishlist ? value : null,
         position: wishlist ? 0 : k,
       })
-      tree.photos.push({ id: randomUUID(), item_id: id, url: `https://example.invalid/${id}/0.jpg`, storage_path: `${userId}/items/${id}-0.jpg`, is_thumbnail: true })
+      tree.photos.push({
+        id: randomUUID(),
+        item_id: id,
+        url: `https://example.invalid/${id}/0.jpg`,
+        storage_path: `${userId}/items/${id}-0.jpg`,
+        is_thumbnail: true,
+      })
       tree.itemTags.push({ item_id: id, tag_id: tree.tags[(boxIndex + k) % tree.tags.length].id })
       if (!wishlist) {
         tree.values.push({ id: randomUUID(), item_id: id, value: value - 3, recorded_at: "2024-06-01T10:00:00+00:00" })
@@ -94,7 +118,12 @@ function buildScratchTree(userId: string, scale: ScaleName): ScratchTree {
       }
     }
   }
-  const addBox = (parent: Row | null, name: string, position: number, audience: { collection: string; wishlist: string; financials: boolean }) => {
+  const addBox = (
+    parent: Row | null,
+    name: string,
+    position: number,
+    audience: { collection: string; wishlist: string; financials: boolean }
+  ) => {
     const box: Row = {
       id: randomUUID(),
       user_id: userId,
@@ -117,13 +146,15 @@ function buildScratchTree(userId: string, scale: ScaleName): ScratchTree {
     if (level > depth) return
     for (let index = 0; index < branching; index++) {
       // One child in each family narrows its collection audience, so moves have something to clamp.
-      const childAudience = index === 1 ? { collection: "friends", wishlist: audience.wishlist, financials: audience.financials } : audience
+      const childAudience =
+        index === 1 ? { collection: "friends", wishlist: audience.wishlist, financials: audience.financials } : audience
       const child = addBox(parent, `${parent.name}-${index}`, index, childAudience)
       grow(child, level + 1, childAudience)
     }
   }
   grow(source, 1, open)
-  tree.narrowId = addBox(null, "Narrow", 1, { collection: "friends", wishlist: "private", financials: false }).id as string
+  tree.narrowId = addBox(null, "Narrow", 1, { collection: "friends", wishlist: "private", financials: false })
+    .id as string
   tree.otherId = addBox(null, "Other", 2, open).id as string
   tree.sourceId = source.id as string
   addItems(null, "Loose", 0)
@@ -134,7 +165,10 @@ function buildScratchTree(userId: string, scale: ScaleName): ScratchTree {
 async function insertJson(client: PoolClient, table: string, rows: Row[]): Promise<void> {
   if (rows.length === 0) return
   const columns = Object.keys(rows[0]).join(", ")
-  await client.query(`INSERT INTO ${table} (${columns}) SELECT ${columns} FROM jsonb_populate_recordset(NULL::${table}, $1::jsonb)`, [JSON.stringify(rows)])
+  await client.query(
+    `INSERT INTO ${table} (${columns}) SELECT ${columns} FROM jsonb_populate_recordset(NULL::${table}, $1::jsonb)`,
+    [JSON.stringify(rows)]
+  )
 }
 
 /** Run `work` with triggers and foreign-key actions off, as the bench seed does for bulk rows. */
@@ -168,9 +202,15 @@ async function saveCollection(ctx: BenchContext, userId: string): Promise<SavedC
   return {
     boxes: await all("SELECT coalesce(jsonb_agg(to_jsonb(b)), '[]') AS rows FROM public.boxes b WHERE b.user_id = $1"),
     items: await all("SELECT coalesce(jsonb_agg(to_jsonb(i)), '[]') AS rows FROM public.items i WHERE i.user_id = $1"),
-    itemTags: await all(`SELECT coalesce(jsonb_agg(to_jsonb(t)), '[]') AS rows FROM public.item_tags t WHERE t.item_id IN (${items})`),
-    photos: await all(`SELECT coalesce(jsonb_agg(to_jsonb(p)), '[]') AS rows FROM public.photos p WHERE p.item_id IN (${items})`),
-    values: await all(`SELECT coalesce(jsonb_agg(to_jsonb(v)), '[]') AS rows FROM public.value_history v WHERE v.item_id IN (${items})`),
+    itemTags: await all(
+      `SELECT coalesce(jsonb_agg(to_jsonb(t)), '[]') AS rows FROM public.item_tags t WHERE t.item_id IN (${items})`
+    ),
+    photos: await all(
+      `SELECT coalesce(jsonb_agg(to_jsonb(p)), '[]') AS rows FROM public.photos p WHERE p.item_id IN (${items})`
+    ),
+    values: await all(
+      `SELECT coalesce(jsonb_agg(to_jsonb(v)), '[]') AS rows FROM public.value_history v WHERE v.item_id IN (${items})`
+    ),
   }
 }
 
@@ -207,7 +247,10 @@ function stableJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`
   if (value !== null && typeof value === "object") {
     const record = value as Row
-    return `{${Object.keys(record).sort().map((key) => `${JSON.stringify(key)}:${stableJson(record[key])}`).join(",")}}`
+    return `{${Object.keys(record)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${stableJson(record[key])}`)
+      .join(",")}}`
   }
   return JSON.stringify(value) ?? "null"
 }
@@ -231,7 +274,9 @@ function firstDifference(left: Record<string, unknown>, right: Record<string, un
     const b = right[key]
     if (Array.isArray(a) && Array.isArray(b)) {
       if (a.length !== b.length) return `${key}: ${a.length} vs ${b.length} rows`
-      for (let index = 0; index < a.length; index++) if (a[index] !== b[index]) return `${key}: ${String(a[index]).slice(0, 220)} vs ${String(b[index]).slice(0, 220)}`
+      for (let index = 0; index < a.length; index++)
+        if (a[index] !== b[index])
+          return `${key}: ${String(a[index]).slice(0, 220)} vs ${String(b[index]).slice(0, 220)}`
     } else if (a !== b) {
       return `${key}: ${String(a).slice(0, 220)} vs ${String(b).slice(0, 220)}`
     }
@@ -260,7 +305,8 @@ type Contenders<R> = Partial<Record<ContenderName, (ctx: BenchContext, params: W
 async function checkWriteParity<R>(ctx: BenchContext, params: WriteParams, contenders: Contenders<R>): Promise<void> {
   const before = canonical(await snapshotPostgres(params.world, params.userId))
   const graphBefore = canonical(await snapshotGraph(params.userId))
-  if (!sameState(graphBefore, before)) throw new Error(`scratch import differs: ${firstDifference(graphBefore, before)}`)
+  if (!sameState(graphBefore, before))
+    throw new Error(`scratch import differs: ${firstDifference(graphBefore, before)}`)
   let reference: { name: ContenderName; state: Record<string, unknown> } | undefined
   const names: ContenderName[] = ["app", "sql", "cypher"]
   for (const name of names) {
@@ -272,12 +318,16 @@ async function checkWriteParity<R>(ctx: BenchContext, params: WriteParams, conte
       await resetStores(ctx, params)
       continue
     }
-    const state = canonical(name === "cypher" ? await snapshotGraph(params.userId) : await snapshotPostgres(params.world, params.userId))
+    const state = canonical(
+      name === "cypher" ? await snapshotGraph(params.userId) : await snapshotPostgres(params.world, params.userId)
+    )
     await resetStores(ctx, params)
     if (sameState(state, before)) throw new Error(`${name} changed nothing`)
     if (!reference) reference = { name, state }
     else if (!sameState(state, reference.state)) {
-      throw new Error(`${name} leaves its store different from ${reference.name}: ${firstDifference(state, reference.state)}`)
+      throw new Error(
+        `${name} leaves its store different from ${reference.name}: ${firstDifference(state, reference.state)}`
+      )
     }
   }
 }
@@ -322,7 +372,10 @@ function writeScenario<R>(spec: {
             "UPDATE public.user_settings SET root_collection_visibility = 'public', root_wishlist_visibility = 'public', root_share_financials = true WHERE user_id = $1",
             [userId]
           )
-          await client.query("UPDATE public.users SET grandfathered_item_count = $2 WHERE id = $1", [userId, SCRATCH_CAP])
+          await client.query("UPDATE public.users SET grandfathered_item_count = $2 WHERE id = $1", [
+            userId,
+            SCRATCH_CAP,
+          ])
           await insertJson(client, "public.tags", tree.tags)
           await insertJson(client, "public.boxes", tree.boxes)
           await insertJson(client, "public.items", tree.items)
@@ -375,17 +428,21 @@ const move = writeScenario<number>({
   contenders: {
     async app(_ctx, params) {
       params.dirty.pg = true
-      const { movedCount } = await moveBoxes(asAppClient(params.client), params.userId, [params.tree.sourceId], params.tree.narrowId)
+      const { movedCount } = await moveBoxes(
+        asAppClient(params.client),
+        params.userId,
+        [params.tree.sourceId],
+        params.tree.narrowId
+      )
       return movedCount
     },
     async sql(ctx, params) {
       params.dirty.pg = true
       // guard_box_tree rejects cycles and clamps the moved box; clamp_narrowed_subtrees clamps its descendants.
-      const rows = await ctx.sql("UPDATE public.boxes SET parent_box_id = $3 WHERE id = $2 AND user_id = $1 RETURNING id", [
-        params.userId,
-        params.tree.sourceId,
-        params.tree.narrowId,
-      ])
+      const rows = await ctx.sql(
+        "UPDATE public.boxes SET parent_box_id = $3 WHERE id = $2 AND user_id = $1 RETURNING id",
+        [params.userId, params.tree.sourceId, params.tree.narrowId]
+      )
       return rows.length
     },
     async cypher(ctx, params) {
@@ -436,12 +493,17 @@ const remove = writeScenario<number>({
         p_mode: "delete-all",
       })
       if (error) throw error
-      const envelope = data as { ok: boolean; data?: { deletedCount: number; photos: { id: string; storage_path: string | null; asset_id: string | null }[] } }
+      const envelope = data as {
+        ok: boolean
+        data?: { deletedCount: number; photos: { id: string; storage_path: string | null; asset_id: string | null }[] }
+      }
       if (!envelope.ok || !envelope.data) throw new Error(`sharing_delete_boxes failed: ${JSON.stringify(envelope)}`)
       // removeUnreferencedUnregisteredStorage: which deleted photos' blobs no other photo row still uses.
       // The app logs a failed select and carries on (the blobs then leak); here a failed select fails the
       // contender, so a request that cannot work at this size is reported instead of timed.
-      const paths = envelope.data.photos.filter((photo) => !photo.asset_id && photo.storage_path).map((photo) => photo.storage_path as string)
+      const paths = envelope.data.photos
+        .filter((photo) => !photo.asset_id && photo.storage_path)
+        .map((photo) => photo.storage_path as string)
       if (paths.length > 0) {
         const { error: referenceError } = await params.client
           .from("photos")
@@ -455,7 +517,10 @@ const remove = writeScenario<number>({
     async sql(ctx, params) {
       params.dirty.pg = true
       // Cascades remove the subtree and its items; preserve_deleted_box_wishlist detaches wishlist items first.
-      const rows = await ctx.sql("DELETE FROM public.boxes WHERE id = $2 AND user_id = $1 RETURNING id", [params.userId, params.tree.sourceId])
+      const rows = await ctx.sql("DELETE FROM public.boxes WHERE id = $2 AND user_id = $1 RETURNING id", [
+        params.userId,
+        params.tree.sourceId,
+      ])
       return rows.length
     },
     async cypher(ctx, params) {
@@ -488,7 +553,8 @@ const remove = writeScenario<number>({
 })
 
 /** Trimmed text, or null when empty: what the paste payload does with names and descriptions. */
-const trimmedOrNull = (expression: string) => `CASE WHEN trim(coalesce(${expression}, '')) = '' THEN null ELSE trim(${expression}) END`
+const trimmedOrNull = (expression: string) =>
+  `CASE WHEN trim(coalesce(${expression}, '')) = '' THEN null ELSE trim(${expression}) END`
 
 const paste = writeScenario<number>({
   name: "tree-paste",

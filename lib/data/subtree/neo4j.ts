@@ -69,7 +69,8 @@ function uuidList(rootIds: string[]): string[] {
   return Array.from(
     new Set(
       rootIds.map((id) => {
-        if (typeof id !== "string" || !UUID.test(id)) throw new Error(`invalid input syntax for type uuid: "${String(id)}"`)
+        if (typeof id !== "string" || !UUID.test(id))
+          throw new Error(`invalid input syntax for type uuid: "${String(id)}"`)
         return id.toLowerCase()
       })
     )

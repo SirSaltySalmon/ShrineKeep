@@ -50,7 +50,9 @@ async function main() {
         userIds: allUserIds(scale),
         log: (message) => console.log(`[${scale}] neo4j: ${message}`),
       })
-      console.log(`[${scale}] neo4j: ${JSON.stringify(imported)} in ${Math.round((Date.now() - importStarted) / 1000)}s`)
+      console.log(
+        `[${scale}] neo4j: ${JSON.stringify(imported)} in ${Math.round((Date.now() - importStarted) / 1000)}s`
+      )
     }
   } finally {
     await pool.end()

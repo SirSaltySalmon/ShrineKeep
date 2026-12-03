@@ -1,0 +1,9 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["scripts/**/*.ts", "bench/scenarios/*.ts", "sentry.*.config.ts"],
+  "project": ["**/*.{ts,tsx,js,mjs,cjs,css}"],
+  "ignore": ["supabase/**"],
+  "next": { "entry": ["next.config.js", "app/**/*.{ts,tsx}"] },
+  "vitest": { "config": ["vitest.config.ts", "vitest.graph.config.ts"] },
+  "playwright": { "config": ["playwright.config.ts"] }
+}

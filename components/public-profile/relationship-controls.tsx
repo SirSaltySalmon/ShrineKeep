@@ -68,22 +68,32 @@ export function RelationshipControls({
   const idempotencyKey = useRef<string | null>(null)
   const actorId = viewer.kind === "authenticated" ? viewer.userId : null
   const mutationsLocked = sandbox || busy || !socialMutationsEnabled || !actorId
-  const pendingDirection = relationship === "incoming_pending" ? "incoming" : relationship === "outgoing_pending" ? "outgoing" : null
+  const pendingDirection =
+    relationship === "incoming_pending" ? "incoming" : relationship === "outgoing_pending" ? "outgoing" : null
 
   const pending = useQuery({
-    queryKey: actorId && pendingDirection ? socialRequestsKey(actorId, pendingDirection, null) : ["public-relationship", ownerId, "idle"],
+    queryKey:
+      actorId && pendingDirection
+        ? socialRequestsKey(actorId, pendingDirection, null)
+        : ["public-relationship", ownerId, "idle"],
     queryFn: () => findPendingRequest(ownerId, pendingDirection!),
     enabled: Boolean(actorId && pendingDirection && socialMutationsEnabled),
   })
 
-  async function run(action: () => Promise<{ revision: string; invalidated: Array<"friends" | "requests" | "notifications" | "blocks"> }>) {
+  async function run(
+    action: () => Promise<{ revision: string; invalidated: Array<"friends" | "requests" | "notifications" | "blocks"> }>
+  ) {
     if (!actorId) return
     setError(null)
     setBusy(true)
     try {
       const result = await action()
       applySocialMutation(queryClient, result, { actorId, targetUserId: ownerId })
-      if (result.invalidated.includes("blocks") && result.invalidated.includes("friends") && pathname.startsWith(`/users/${ownerId}`)) {
+      if (
+        result.invalidated.includes("blocks") &&
+        result.invalidated.includes("friends") &&
+        pathname.startsWith(`/users/${ownerId}`)
+      ) {
         router.replace("/social")
       }
       router.refresh()
@@ -129,7 +139,12 @@ export function RelationshipControls({
   const actions = (
     <div className="flex flex-wrap items-center gap-2">
       {relationship === "none" ? (
-        <Button type="button" size="sm" disabled={mutationsLocked || sendMutation.isPending} onClick={() => sendMutation.mutate()}>
+        <Button
+          type="button"
+          size="sm"
+          disabled={mutationsLocked || sendMutation.isPending}
+          onClick={() => sendMutation.mutate()}
+        >
           Add friend
         </Button>
       ) : null}
@@ -141,7 +156,12 @@ export function RelationshipControls({
             disabled={mutationsLocked || !request}
             data-request-id={request?.requestId}
             data-request-version={request?.version}
-            onClick={() => request && void run(() => acceptRequest({ targetUserId: ownerId, requestId: request.requestId, version: request.version }))}
+            onClick={() =>
+              request &&
+              void run(() =>
+                acceptRequest({ targetUserId: ownerId, requestId: request.requestId, version: request.version })
+              )
+            }
           >
             Accept
           </Button>
@@ -150,7 +170,12 @@ export function RelationshipControls({
             size="sm"
             variant="outline"
             disabled={mutationsLocked || !request}
-            onClick={() => request && void run(() => declineRequest({ targetUserId: ownerId, requestId: request.requestId, version: request.version }))}
+            onClick={() =>
+              request &&
+              void run(() =>
+                declineRequest({ targetUserId: ownerId, requestId: request.requestId, version: request.version })
+              )
+            }
           >
             Decline
           </Button>
@@ -162,13 +187,24 @@ export function RelationshipControls({
           size="sm"
           variant="outline"
           disabled={mutationsLocked || !request}
-          onClick={() => request && void run(() => cancelRequest({ targetUserId: ownerId, requestId: request.requestId, version: request.version }))}
+          onClick={() =>
+            request &&
+            void run(() =>
+              cancelRequest({ targetUserId: ownerId, requestId: request.requestId, version: request.version })
+            )
+          }
         >
           Cancel request
         </Button>
       ) : null}
       {relationship === "friends" ? (
-        <Button type="button" size="sm" variant="outline" disabled={mutationsLocked} onClick={() => setConfirm("unfriend")}>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={mutationsLocked}
+          onClick={() => setConfirm("unfriend")}
+        >
           Unfriend
         </Button>
       ) : null}
@@ -182,7 +218,12 @@ export function RelationshipControls({
     <div className="space-y-2">
       {actions}
       {error ? <p className="text-fluid-sm text-destructive">{error}</p> : null}
-      <Dialog open={confirm !== null} onOpenChange={(open) => { if (!open) setConfirm(null) }}>
+      <Dialog
+        open={confirm !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirm(null)
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{confirm === "unfriend" ? "Unfriend" : "Block"}</DialogTitle>
@@ -193,7 +234,9 @@ export function RelationshipControls({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setConfirm(null)}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={() => setConfirm(null)}>
+              Cancel
+            </Button>
             <Button
               type="button"
               variant="destructive"

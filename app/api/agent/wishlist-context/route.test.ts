@@ -40,7 +40,9 @@ describe("POST /api/agent/wishlist-context", () => {
     const description = `${"Notes ".repeat(60)}[Evidence](${url})`
     const query: Record<string, ReturnType<typeof vi.fn>> = {}
     for (const method of ["select", "eq", "is", "order"]) query[method] = vi.fn().mockReturnValue(query)
-    query.range = vi.fn().mockResolvedValue({ data: [{ id: "item-1", name: "Variant", description }], count: 1, error: null })
+    query.range = vi
+      .fn()
+      .mockResolvedValue({ data: [{ id: "item-1", name: "Variant", description }], count: 1, error: null })
     mockCreateSupabaseServerClient.mockResolvedValue({
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: "user-1" } } }) },
       from: vi.fn().mockReturnValue(query),
@@ -107,23 +109,33 @@ describe("POST /api/agent/wishlist-context in neo4j mode", () => {
     expect(graph.readWishlistContext).not.toHaveBeenCalled()
   })
 
-  it.each([[{ boxId: "not-a-uuid" }], [{ itemIds: ["item-1"] }], [{ itemIds: [ITEM, "x'); MATCH (n) DETACH DELETE n //"] }]])(
-    "rejects ids that are not UUIDs: %j",
-    async (body) => {
-      signedIn({ id: USER })
-      const response = await POST(makeRequest(body) as any)
-      expect(response.status).toBe(400)
-      expect(mockGetOwnedBoxIdSet).not.toHaveBeenCalled()
-      expect(graph.readWishlistContext).not.toHaveBeenCalled()
-    }
-  )
+  it.each([
+    [{ boxId: "not-a-uuid" }],
+    [{ itemIds: ["item-1"] }],
+    [{ itemIds: [ITEM, "x'); MATCH (n) DETACH DELETE n //"] }],
+  ])("rejects ids that are not UUIDs: %j", async (body) => {
+    signedIn({ id: USER })
+    const response = await POST(makeRequest(body) as any)
+    expect(response.status).toBe(400)
+    expect(mockGetOwnedBoxIdSet).not.toHaveBeenCalled()
+    expect(graph.readWishlistContext).not.toHaveBeenCalled()
+  })
 
   it("reads the graph for the session's user and keeps the response contract", async () => {
     const from = signedIn({ id: USER })
     mockGetOwnedBoxIdSet.mockResolvedValue(new Set([BOX]))
     graph.readWishlistContext.mockResolvedValue({
       rows: [
-        { id: ITEM, name: "Wish", description: null, expected_price: 9.5, current_value: null, updated_at: "2026-01-02T03:04:05+00:00", wishlist_target_box_id: BOX, item_tags: [] },
+        {
+          id: ITEM,
+          name: "Wish",
+          description: null,
+          expected_price: 9.5,
+          current_value: null,
+          updated_at: "2026-01-02T03:04:05+00:00",
+          wishlist_target_box_id: BOX,
+          item_tags: [],
+        },
       ],
       total: 1,
       boxNames: { [BOX]: "Shelf" },
@@ -150,7 +162,13 @@ describe("POST /api/agent/wishlist-context in neo4j mode", () => {
       nextOffset: null,
     })
     expect(mockEnsureGraphUser).toHaveBeenCalledWith(USER)
-    expect(graph.readWishlistContext).toHaveBeenCalledWith(USER, { itemIds: null, all: false, boxId: BOX, offset: 0, limit: 25 })
+    expect(graph.readWishlistContext).toHaveBeenCalledWith(USER, {
+      itemIds: null,
+      all: false,
+      boxId: BOX,
+      offset: 0,
+      limit: 25,
+    })
     expect(from).not.toHaveBeenCalled()
 
     await POST(makeRequest({ itemIds: [ITEM.toUpperCase()] }) as any)

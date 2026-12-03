@@ -25,9 +25,7 @@ export interface ImportGuardChecks {
   graphIsEmpty(): Promise<boolean>
 }
 
-export type ImportDecision =
-  | { action: "refuse"; reason: string }
-  | { action: "import"; wipeAll: boolean }
+export type ImportDecision = { action: "refuse"; reason: string } | { action: "import"; wipeAll: boolean }
 
 export async function decideImport(request: ImportRequest, checks: ImportGuardChecks): Promise<ImportDecision> {
   if (request.scoped && request.wipeAll) {

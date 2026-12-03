@@ -1,11 +1,11 @@
 "use client"
 
 import { useState, useEffect, useCallback, useRef } from "react"
+import { Search as SearchIcon, Loader2, ImageOff } from "lucide-react"
+import Image from "next/image"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { Search as SearchIcon, Loader2, ImageOff } from "lucide-react"
-import Image from "next/image"
 
 interface ImageSearchProps {
   open: boolean
@@ -14,12 +14,7 @@ interface ImageSearchProps {
   onSelectImage: (url: string) => void
 }
 
-export default function ImageSearch({
-  open,
-  onOpenChange,
-  itemName,
-  onSelectImage,
-}: ImageSearchProps) {
+export default function ImageSearch({ open, onOpenChange, itemName, onSelectImage }: ImageSearchProps) {
   const [searchQuery, setSearchQuery] = useState(itemName)
   const [images, setImages] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
@@ -62,9 +57,7 @@ export default function ImageSearch({
 
     setLoading(true)
     try {
-      const res = await fetch(
-        `/api/images/search?q=${encodeURIComponent(searchQuery.trim())}`
-      )
+      const res = await fetch(`/api/images/search?q=${encodeURIComponent(searchQuery.trim())}`)
       const data = await res.json()
 
       if (!res.ok) {
@@ -99,35 +92,29 @@ export default function ImageSearch({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-w-4xl max-h-[90vh] overflow-y-auto min-w-0 z-[100]"
+        className="z-[100] max-h-[90vh] min-w-0 max-w-4xl overflow-y-auto"
         onPointerDownOutside={(e) => e.preventDefault()}
       >
         <DialogHeader className="min-w-0">
           <DialogTitle>Search for Images</DialogTitle>
-          <DialogDescription>
-            Search the web for images to use as a thumbnail for your item
-          </DialogDescription>
+          <DialogDescription>Search the web for images to use as a thumbnail for your item</DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-4 layout-shrink-visible">
-          <div className="flex flex-nowrap items-center gap-2 min-w-0">
+        <div className="layout-shrink-visible space-y-4 py-4">
+          <div className="flex min-w-0 flex-nowrap items-center gap-2">
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && searchImages()}
               placeholder="Search for images..."
-              className="flex-1 min-w-0"
+              className="min-w-0 flex-1"
             />
             <Button onClick={searchImages} disabled={loading} className="shrink-0" variant="outline">
-              {loading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <SearchIcon className="h-4 w-4" />
-              )}
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <SearchIcon className="h-4 w-4" />}
             </Button>
           </div>
           {loading && (
-            <div className="text-center py-8">
-              <Loader2 className="h-8 w-8 animate-spin mx-auto" />
+            <div className="py-8 text-center">
+              <Loader2 className="mx-auto h-8 w-8 animate-spin" />
             </div>
           )}
           {!loading && images.length > 0 && (
@@ -137,7 +124,7 @@ export default function ImageSearch({
                   key={`${index}-${url.slice(0, 40)}`}
                   role="button"
                   tabIndex={0}
-                  className="relative aspect-square cursor-pointer hover:opacity-80 active:opacity-90 transition-opacity sk-outline rounded-lg overflow-hidden bg-muted touch-manipulation"
+                  className="sk-outline relative aspect-square cursor-pointer touch-manipulation overflow-hidden rounded-lg bg-muted transition-opacity hover:opacity-80 active:opacity-90"
                   onClick={() => handleImageClick(url)}
                   onPointerDown={(e) => handleImagePointerDown(url, e)}
                   onKeyDown={(e) => {
@@ -148,7 +135,7 @@ export default function ImageSearch({
                   }}
                 >
                   {failedUrls.has(url) ? (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-2 text-center text-muted-foreground text-fluid-sm">
+                    <div className="text-fluid-sm absolute inset-0 flex flex-col items-center justify-center gap-1 p-2 text-center text-muted-foreground">
                       <ImageOff className="h-8 w-8" />
                       <span>Failed to load</span>
                     </div>
@@ -157,7 +144,7 @@ export default function ImageSearch({
                       src={url}
                       alt={`Search result ${index + 1}`}
                       fill
-                      className="object-cover pointer-events-none"
+                      className="pointer-events-none object-cover"
                       unoptimized
                       onError={() => handleImageError(url)}
                     />
@@ -167,7 +154,7 @@ export default function ImageSearch({
             </div>
           )}
           {!loading && images.length === 0 && searchQuery && (
-            <div className="text-center py-8 text-fluid-sm text-muted-foreground min-w-0">
+            <div className="text-fluid-sm min-w-0 py-8 text-center text-muted-foreground">
               No images found. Try a different search term.
             </div>
           )}

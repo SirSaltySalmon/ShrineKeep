@@ -13,7 +13,13 @@ import {
   type ParityWorld,
   type SeededCollection,
 } from "@/lib/graph/testing/world"
-import { applyGraphItemPatch, deleteGraphPhoto, getGraphOwnedBoxName, listGraphItemUpdatedAt, type GraphItemEditDeps } from "./neo4j"
+import {
+  applyGraphItemPatch,
+  deleteGraphPhoto,
+  getGraphOwnedBoxName,
+  listGraphItemUpdatedAt,
+  type GraphItemEditDeps,
+} from "./neo4j"
 import { applySupabaseItemPatch, listSupabaseItemUpdatedAt } from "./supabase"
 
 type Side = "pg" | "graph"
@@ -21,7 +27,8 @@ type Pg = Parameters<typeof applySupabaseItemPatch>[0]["supabase"]
 
 function messageOf(error: unknown): string {
   if (error instanceof Error) return error.message
-  if (typeof error === "object" && error !== null && "message" in error) return String((error as { message: unknown }).message)
+  if (typeof error === "object" && error !== null && "message" in error)
+    return String((error as { message: unknown }).message)
   return String(error)
 }
 
@@ -74,7 +81,8 @@ describe("item-edit slice: applyItemPatch and photo delete on both stores", () =
          NOT EXISTS { (i)-[:IN_BOX]->(:Box) } AND NOT coalesce(i.is_wishlist, false) AS shouldBeRoot`,
       { userId }
     )
-    for (const row of rows) expect({ name: row.name, root: row.root }).toEqual({ name: row.name, root: row.shouldBeRoot })
+    for (const row of rows)
+      expect({ name: row.name, root: row.root }).toEqual({ name: row.name, root: row.shouldBeRoot })
   }
 
   async function expectSame(userId = owner) {
@@ -82,7 +90,12 @@ describe("item-edit slice: applyItemPatch and photo delete on both stores", () =
     const fromGraph = await comparable("graph", userId)
     expect(fromGraph).toEqual(fromPg)
     await expectRootItemsConsistent(userId)
-    return fromPg as unknown as { items: Record<string, unknown>[]; itemTags: string[]; photos: string[]; valuePoints: string[] }
+    return fromPg as unknown as {
+      items: Record<string, unknown>[]
+      itemTags: string[]
+      photos: string[]
+      valuePoints: string[]
+    }
   }
 
   /**
@@ -135,7 +148,9 @@ describe("item-edit slice: applyItemPatch and photo delete on both stores", () =
   }
 
   async function photoIds(itemId: string): Promise<string[]> {
-    const result = await world.pg.query("SELECT id FROM public.photos WHERE item_id = $1 ORDER BY uploaded_at, id", [itemId])
+    const result = await world.pg.query("SELECT id FROM public.photos WHERE item_id = $1 ORDER BY uploaded_at, id", [
+      itemId,
+    ])
     return result.rows.map((row) => row.id as string)
   }
 
@@ -152,22 +167,43 @@ describe("item-edit slice: applyItemPatch and photo delete on both stores", () =
         {
           name: "Shelf",
           items: [
-            { name: "Vase", tags: ["Red"], values: [{ value: 100, recorded_at: "2025-01-01T00:00:00Z" }], photos: 3, current_value: 100 },
+            {
+              name: "Vase",
+              tags: ["Red"],
+              values: [{ value: 100, recorded_at: "2025-01-01T00:00:00Z" }],
+              photos: 3,
+              current_value: 100,
+            },
             { name: "Clock" },
             { name: "Lamp", photos: 2 },
           ],
         },
         { name: "Cabinet" },
         { name: "PublicWishes", items: [{ name: "Wish Public", is_wishlist: true }] },
-        { name: "FriendWishes", items: [{ name: "Wish Friends", is_wishlist: true }, { name: "Wish Acquired", is_wishlist: true }] },
+        {
+          name: "FriendWishes",
+          items: [
+            { name: "Wish Friends", is_wishlist: true },
+            { name: "Wish Acquired", is_wishlist: true },
+          ],
+        },
         { name: "PrivateWishes", items: [{ name: "Wish Private", is_wishlist: true }] },
       ],
-      rootItems: [{ name: "Loose", photos: 1 }, { name: "Wish Root", is_wishlist: true }],
+      rootItems: [
+        { name: "Loose", photos: 1 },
+        { name: "Wish Root", is_wishlist: true },
+      ],
     })
     // A box cannot be wider than its container: open the root first.
-    await world.pg.query("UPDATE public.user_settings SET root_wishlist_visibility = 'public' WHERE user_id = $1", [owner])
-    await world.pg.query("UPDATE public.boxes SET wishlist_visibility = 'public' WHERE id = $1", [seeded.boxIds.PublicWishes])
-    await world.pg.query("UPDATE public.boxes SET wishlist_visibility = 'friends' WHERE id = $1", [seeded.boxIds.FriendWishes])
+    await world.pg.query("UPDATE public.user_settings SET root_wishlist_visibility = 'public' WHERE user_id = $1", [
+      owner,
+    ])
+    await world.pg.query("UPDATE public.boxes SET wishlist_visibility = 'public' WHERE id = $1", [
+      seeded.boxIds.PublicWishes,
+    ])
+    await world.pg.query("UPDATE public.boxes SET wishlist_visibility = 'friends' WHERE id = $1", [
+      seeded.boxIds.FriendWishes,
+    ])
 
     strangerSeeded = await seedCollection(world, stranger, {
       tags: [{ name: "Stranger Tag" }],
@@ -226,17 +262,21 @@ describe("item-edit slice: applyItemPatch and photo delete on both stores", () =
 
   it("adds, removes and re-thumbnails photos", async () => {
     const [first, second, third] = await photoIds(seeded.itemIds.Vase)
-    const snapshot = await bothPatch({
-      id: seeded.itemIds.Vase,
-      photos: {
-        delete: [first],
-        update: [{ id: third, is_thumbnail: true }],
-        create: [
-          { url: "https://example.invalid/new-a.jpg", storage_path: null, is_thumbnail: false },
-          { url: "https://example.invalid/new-b.jpg", storage_path: `${owner}/items/new-b.jpg`, is_thumbnail: false },
-        ],
+    const snapshot = await bothPatch(
+      {
+        id: seeded.itemIds.Vase,
+        photos: {
+          delete: [first],
+          update: [{ id: third, is_thumbnail: true }],
+          create: [
+            { url: "https://example.invalid/new-a.jpg", storage_path: null, is_thumbnail: false },
+            { url: "https://example.invalid/new-b.jpg", storage_path: `${owner}/items/new-b.jpg`, is_thumbnail: false },
+          ],
+        },
       },
-    }, owner, { photoUpdates: true })
+      owner,
+      { photoUpdates: true }
+    )
     expect(snapshot.photos.filter((photo) => photo.indexOf("Vase |") === 0)).toHaveLength(4)
     expect(item("Vase", snapshot).thumbnail_url).toBe(`https://example.invalid/${seeded.itemIds.Vase}/2.jpg`)
     expect(second).toBeTruthy()
@@ -244,7 +284,9 @@ describe("item-edit slice: applyItemPatch and photo delete on both stores", () =
 
   it("keeps one thumbnail and picks one when the last is removed", async () => {
     const [first, second] = await photoIds(seeded.itemIds.Lamp)
-    let snapshot = await bothPatch({ id: seeded.itemIds.Lamp, photos: { delete: [first] } }, owner, { photoUpdates: true })
+    let snapshot = await bothPatch({ id: seeded.itemIds.Lamp, photos: { delete: [first] } }, owner, {
+      photoUpdates: true,
+    })
     expect(item("Lamp", snapshot).thumbnail_url).toBe(`https://example.invalid/${seeded.itemIds.Lamp}/1.jpg`)
     expect(snapshot.photos).toContain("Lamp | thumbnail")
     snapshot = await bothPatch({ id: seeded.itemIds.Lamp, photos: { delete: [second] } }, owner, { photoUpdates: true })
@@ -267,7 +309,10 @@ describe("item-edit slice: applyItemPatch and photo delete on both stores", () =
   })
 
   it("retargets a wishlist item to a narrower box and detaches it with its audience", async () => {
-    let snapshot = await bothPatch({ id: seeded.itemIds["Wish Public"], wishlist_target_box_id: seeded.boxIds.FriendWishes })
+    let snapshot = await bothPatch({
+      id: seeded.itemIds["Wish Public"],
+      wishlist_target_box_id: seeded.boxIds.FriendWishes,
+    })
     expect(item("Wish Public", snapshot).wishlist_target).toBe("FriendWishes")
     snapshot = await bothPatch({ id: seeded.itemIds["Wish Public"], wishlist_target_box_id: null })
     expect(item("Wish Public", snapshot).wishlist_detached_visibility).toBe("friends")
@@ -275,7 +320,10 @@ describe("item-edit slice: applyItemPatch and photo delete on both stores", () =
     expect(
       await bothReject({ id: seeded.itemIds["Wish Public"], wishlist_target_box_id: seeded.boxIds.PublicWishes })
     ).toBe("privacy_conflict")
-    snapshot = await bothPatch({ id: seeded.itemIds["Wish Public"], wishlist_target_box_id: seeded.boxIds.PrivateWishes })
+    snapshot = await bothPatch({
+      id: seeded.itemIds["Wish Public"],
+      wishlist_target_box_id: seeded.boxIds.PrivateWishes,
+    })
     expect(item("Wish Public", snapshot).wishlist_detached_visibility).toBeNull()
   })
 
@@ -287,7 +335,10 @@ describe("item-edit slice: applyItemPatch and photo delete on both stores", () =
       await bothReject({ id: seeded.itemIds["Wish Friends"], wishlist_target_box_id: seeded.boxIds.PublicWishes })
     ).toBe("privacy_conflict")
     // Under the public root, an untargeted wish may move into any box.
-    const snapshot = await bothPatch({ id: seeded.itemIds["Wish Root"], wishlist_target_box_id: seeded.boxIds.FriendWishes })
+    const snapshot = await bothPatch({
+      id: seeded.itemIds["Wish Root"],
+      wishlist_target_box_id: seeded.boxIds.FriendWishes,
+    })
     expect(item("Wish Root", snapshot).wishlist_target).toBe("FriendWishes")
   })
 
@@ -308,7 +359,14 @@ describe("item-edit slice: applyItemPatch and photo delete on both stores", () =
 
   it("rejects mark-acquired at the cap", async () => {
     const message = await bothReject(
-      { id: cappedWish, is_wishlist: false, acquisition_date: "2026-11-30", acquisition_price: null, box_id: null, wishlist_target_box_id: null },
+      {
+        id: cappedWish,
+        is_wishlist: false,
+        acquisition_date: "2026-11-30",
+        acquisition_price: null,
+        box_id: null,
+        wishlist_target_box_id: null,
+      },
       capped
     )
     expect(message).toBe("Item limit reached: 100 of 100 items used")
@@ -325,18 +383,40 @@ describe("item-edit slice: applyItemPatch and photo delete on both stores", () =
     expect(
       await bothReject({
         id: seeded.itemIds.Clock,
-        photos: { create: [{ url: "https://example.invalid/bad.jpg", storage_path: objectPath, asset_id: randomUUID(), is_thumbnail: true }] },
+        photos: {
+          create: [
+            {
+              url: "https://example.invalid/bad.jpg",
+              storage_path: objectPath,
+              asset_id: randomUUID(),
+              is_thumbnail: true,
+            },
+          ],
+        },
       })
     ).toBe("invalid media reference")
     expect(
       await bothReject({
         id: seeded.itemIds.Clock,
-        photos: { create: [{ url: "https://example.invalid/bad.jpg", storage_path: `${owner}/items/other.jpg`, asset_id: assetId, is_thumbnail: true }] },
+        photos: {
+          create: [
+            {
+              url: "https://example.invalid/bad.jpg",
+              storage_path: `${owner}/items/other.jpg`,
+              asset_id: assetId,
+              is_thumbnail: true,
+            },
+          ],
+        },
       })
     ).toBe("invalid media reference")
     const snapshot = await bothPatch({
       id: seeded.itemIds.Clock,
-      photos: { create: [{ url: "https://example.invalid/asset.jpg", storage_path: objectPath, asset_id: assetId, is_thumbnail: true }] },
+      photos: {
+        create: [
+          { url: "https://example.invalid/asset.jpg", storage_path: objectPath, asset_id: assetId, is_thumbnail: true },
+        ],
+      },
     })
     expect(item("Clock Renamed", snapshot).thumbnail_url).toBe("https://example.invalid/asset.jpg")
   })
@@ -344,7 +424,9 @@ describe("item-edit slice: applyItemPatch and photo delete on both stores", () =
   it("rejects other users' and unknown ids the same way", async () => {
     expect(await bothReject({ id: strangerSeeded.itemIds["Stranger Item"], name: "Mine now" })).toBe("Item not found")
     expect(await bothReject({ id: randomUUID(), name: "Ghost" })).toBe("Item not found")
-    expect(await bothReject({ id: "not-a-uuid", name: "Ghost" })).toBe('invalid input syntax for type uuid: "not-a-uuid"')
+    expect(await bothReject({ id: "not-a-uuid", name: "Ghost" })).toBe(
+      'invalid input syntax for type uuid: "not-a-uuid"'
+    )
     // The item is looked up before a bad tag id is met.
     expect(await bothReject({ id: randomUUID(), tag_ids: ["not-a-tag"] })).toBe("Item not found")
     expect(await bothReject({ id: seeded.itemIds.Clock, box_id: strangerSeeded.boxIds["Stranger Box"] })).toBe(
@@ -352,7 +434,10 @@ describe("item-edit slice: applyItemPatch and photo delete on both stores", () =
     )
     expect(await bothReject({ id: seeded.itemIds.Clock, box_id: randomUUID() })).toBe("invalid collection target")
     expect(
-      await bothReject({ id: seeded.itemIds["Wish Private"], wishlist_target_box_id: strangerSeeded.boxIds["Stranger Box"] })
+      await bothReject({
+        id: seeded.itemIds["Wish Private"],
+        wishlist_target_box_id: strangerSeeded.boxIds["Stranger Box"],
+      })
     ).toBe("invalid wishlist target")
     expect(await bothReject({ id: seeded.itemIds.Clock, wishlist_target_box_id: seeded.boxIds.Cabinet })).toBe(
       'new row for relation "items" violates check constraint "items_wishlist_target_requires_wishlist"'
@@ -402,17 +487,32 @@ describe("item-edit slice: applyItemPatch and photo delete on both stores", () =
     const [first, second] = filed as { id: string; path: string }[]
 
     vi.stubEnv("GRAPH_OWNS_STORAGE", "")
-    await applyItemPatch({ supabase, userId: owner, patch: { id: seeded.itemIds.Vase, photos: { delete: [first.id] } }, graphDeps: deps })
+    await applyItemPatch({
+      supabase,
+      userId: owner,
+      patch: { id: seeded.itemIds.Vase, photos: { delete: [first.id] } },
+      graphDeps: deps,
+    })
     expect(remove).not.toHaveBeenCalled()
 
     vi.stubEnv("GRAPH_OWNS_STORAGE", "true")
-    await applyItemPatch({ supabase, userId: owner, patch: { id: seeded.itemIds.Vase, photos: { delete: [second.id] } }, graphDeps: deps })
+    await applyItemPatch({
+      supabase,
+      userId: owner,
+      patch: { id: seeded.itemIds.Vase, photos: { delete: [second.id] } },
+      graphDeps: deps,
+    })
     expect(remove).not.toHaveBeenCalled()
     expect(supabase.storage.from).not.toHaveBeenCalled()
   })
 
   it("reads updated_at and box names like PostgREST, anchored on the user", async () => {
-    const ids = [seeded.itemIds.Clock, seeded.itemIds["Wish Private"], strangerSeeded.itemIds["Stranger Item"], randomUUID()]
+    const ids = [
+      seeded.itemIds.Clock,
+      seeded.itemIds["Wish Private"],
+      strangerSeeded.itemIds["Stranger Item"],
+      randomUUID(),
+    ]
     for (const wishlist of [false, true]) {
       const fromPg = await listSupabaseItemUpdatedAt(pgClient(owner), owner, ids, wishlist)
       // The graph's own writes moved its clocks; compare against a fresh copy.

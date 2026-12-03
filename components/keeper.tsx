@@ -8,15 +8,7 @@ import { cn } from "@/lib/utils"
  * scope: a user's theme, a shared public theme, or the landing mock's.
  */
 
-export type KeeperTopper =
-  | "sprout"
-  | "flame"
-  | "antenna"
-  | "bow"
-  | "ears"
-  | "horns"
-  | "halo"
-  | "crown"
+export type KeeperTopper = "sprout" | "flame" | "antenna" | "bow" | "ears" | "horns" | "halo" | "crown"
 
 export type KeeperFace = "smile" | "stern" | "o" | "wink" | "sleepy" | "star"
 
@@ -43,7 +35,15 @@ export const KEEPERS: KeeperSpec[] = [
   { id: "oni", name: "Oni", colorVar: "tag-red", topper: "horns", face: "stern", rarity: "rare", weight: 6.5 },
   { id: "saint", name: "Saint", colorVar: "tag-yellow", topper: "halo", face: "smile", rarity: "rare", weight: 6.5 },
   { id: "ink", name: "Ink", colorVar: "foreground", topper: "ears", face: "wink", rarity: "rare", weight: 6.5 },
-  { id: "gilt", name: "Gilt", colorVar: "thumbnail-color", topper: "crown", face: "star", rarity: "secret", weight: 5.5 },
+  {
+    id: "gilt",
+    name: "Gilt",
+    colorVar: "thumbnail-color",
+    topper: "crown",
+    face: "star",
+    rarity: "secret",
+    weight: 5.5,
+  },
 ]
 
 export const RARITY_LABEL: Record<KeeperRarity, string> = {
@@ -111,13 +111,7 @@ function Topper({ kind, body }: { kind: KeeperTopper; body: string }) {
         </g>
       )
     case "crown":
-      return (
-        <path
-          {...outline}
-          d="M21 19 18 5l8 6 6-8 6 8 8-6-3 14Z"
-          fill="hsl(var(--tag-yellow))"
-        />
-      )
+      return <path {...outline} d="M21 19 18 5l8 6 6-8 6 8 8-6-3 14Z" fill="hsl(var(--tag-yellow))" />
   }
 }
 

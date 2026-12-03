@@ -120,12 +120,10 @@ export async function deleteGraphItems(userId: string, itemIds: string[]): Promi
   )
   if (rows.length === 0) throw new GraphUserMissingError(userId)
   if (rows[0].ok !== true) throw new Error(ITEMS_NOT_OWNED)
-  const photos = ((rows[0].photos as Record<string, unknown>[] | null) ?? []).map(
-    (photo): PhotoStorageRow => ({
-      id: photo.id as string,
-      storage_path: typeof photo.storage_path === "string" ? photo.storage_path : null,
-      asset_id: typeof photo.asset_id === "string" ? photo.asset_id : null,
-    })
-  )
+  const photos = ((rows[0].photos as Record<string, unknown>[] | null) ?? []).map((photo): PhotoStorageRow => ({
+    id: photo.id as string,
+    storage_path: typeof photo.storage_path === "string" ? photo.storage_path : null,
+    asset_id: typeof photo.asset_id === "string" ? photo.asset_id : null,
+  }))
   return { deletedCount: itemIds.length, photos }
 }

@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { GET } from "./route"
 
-const { mockCreateSupabaseServiceClient, mockDeleteUserStorage, mockPurgeAccountGraph, mockBackendRpc } = vi.hoisted(() => ({
-  mockCreateSupabaseServiceClient: vi.fn(),
-  mockDeleteUserStorage: vi.fn(),
-  mockPurgeAccountGraph: vi.fn(),
-  mockBackendRpc: vi.fn(),
-}))
+const { mockCreateSupabaseServiceClient, mockDeleteUserStorage, mockPurgeAccountGraph, mockBackendRpc } = vi.hoisted(
+  () => ({
+    mockCreateSupabaseServiceClient: vi.fn(),
+    mockDeleteUserStorage: vi.fn(),
+    mockPurgeAccountGraph: vi.fn(),
+    mockBackendRpc: vi.fn(),
+  })
+)
 const { mockGraphConfigured, mockHeartbeat } = vi.hoisted(() => ({
   mockGraphConfigured: vi.fn(() => false),
   mockHeartbeat: vi.fn(),
@@ -42,7 +44,9 @@ function queue(pages: (Row[] | Error)[]) {
   })
   builder.then = (resolve: (value: unknown) => void) => {
     const next = pages[page++]
-    resolve(next instanceof Error ? { data: null, error: { message: next.message } } : { data: next ?? [], error: null })
+    resolve(
+      next instanceof Error ? { data: null, error: { message: next.message } } : { data: next ?? [], error: null }
+    )
   }
   const eq = vi.fn(async (_column: string, id: string) => {
     calls.push(`queue:${id}`)
@@ -101,7 +105,12 @@ describe("GET /api/judge/sweep (neo4j mode)", () => {
   })
 
   it("purges each queued account graph first, then storage, then the row; retention runs once at the end", async () => {
-    const { calls } = queue([[{ user_id: FIRST, enqueued_at: "2026-12-01T00:00:00.000001+00:00" }, { user_id: SECOND, enqueued_at: "2026-12-01T00:00:00.000002+00:00" }]])
+    const { calls } = queue([
+      [
+        { user_id: FIRST, enqueued_at: "2026-12-01T00:00:00.000001+00:00" },
+        { user_id: SECOND, enqueued_at: "2026-12-01T00:00:00.000002+00:00" },
+      ],
+    ])
     const response = await sweep()
     await expect(response.json()).resolves.toEqual({ ok: true, purged: 2, failed: 0 })
     expect(calls).toEqual([
@@ -168,7 +177,11 @@ describe("GET /api/judge/sweep (neo4j mode)", () => {
     const { calls } = queue([new Error("permission denied")])
     const response = await sweep()
     expect(response.status).toBe(500)
-    await expect(response.json()).resolves.toEqual({ error: "sandbox_purge_queue: permission denied", purged: 0, failed: 0 })
+    await expect(response.json()).resolves.toEqual({
+      error: "sandbox_purge_queue: permission denied",
+      purged: 0,
+      failed: 0,
+    })
     expect(calls).toEqual(["rpc:social_retain_history"])
   })
 

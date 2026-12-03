@@ -13,13 +13,20 @@ describe("search results client data access", () => {
   })
 
   it("loads the matching items both on search and after a save, with the raw query text", () => {
-    const calls = src.match(/searchReads\.searchItems\(user\.id, q\)/g) ?? []
+    const calls = src.match(/searchReads\s*\.searchItems\(user\.id, q\)/g) ?? []
     expect(calls).toHaveLength(2)
     expect(src).toContain("searchReads.listTags(user.id)")
   })
 
   it("still filters by value, date and tags in the browser after loading", () => {
-    for (const field of ["current_value", "acquisition_price", "acquisition_date", "includeSet", "excludeSet", "colorSet"]) {
+    for (const field of [
+      "current_value",
+      "acquisition_price",
+      "acquisition_date",
+      "includeSet",
+      "excludeSet",
+      "colorSet",
+    ]) {
       expect(src).toContain(field)
     }
   })

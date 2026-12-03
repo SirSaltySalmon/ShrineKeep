@@ -2,11 +2,11 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { Copy, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
-import { Copy, RefreshCw } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { WishlistVisibilitySummary } from "@/components/sharing/wishlist-visibility-summary"
 
@@ -117,9 +117,9 @@ export function WishlistSharingPanel({
       {isCard && (
         <div>
           <h2 className="text-fluid-lg font-semibold">Wishlist settings</h2>
-          <p className="text-fluid-sm text-muted-foreground mt-0.5">
-            The share link only controls whether this URL works. Change visibility on Wishlist by
-            editing individual boxes and the root (items not in a box).
+          <p className="text-fluid-sm mt-0.5 text-muted-foreground">
+            The share link only controls whether this URL works. Change visibility on Wishlist by editing individual
+            boxes and the root (items not in a box).
           </p>
         </div>
       )}
@@ -129,7 +129,7 @@ export function WishlistSharingPanel({
       )}
 
       <div className="flex items-center justify-between gap-4">
-        <div className="space-y-0.5 min-w-0">
+        <div className="min-w-0 space-y-0.5">
           <Label>Share wishlist by link</Label>
           <p className="text-fluid-xs text-muted-foreground">
             When this is off, the link 404s. Your profile Wishlist tab is unchanged.
@@ -149,21 +149,17 @@ export function WishlistSharingPanel({
             <Input
               value={shareUrl || (isCard ? "Save sharing to get link" : "Save to get link")}
               readOnly
-              className="flex-1 min-w-[12rem] font-mono text-fluid-xs"
+              className="text-fluid-xs min-w-[12rem] flex-1 font-mono"
               disabled={!wishlistShareToken}
             />
             {wishlistShareToken && (
               <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleCopy}
-                  className="shrink-0"
-                >
-                  {copied ? "Copied!" : (
+                <Button type="button" variant="outline" size="sm" onClick={handleCopy} className="shrink-0">
+                  {copied ? (
+                    "Copied!"
+                  ) : (
                     <>
-                      <Copy className="h-4 w-4 mr-1" />
+                      <Copy className="mr-1 h-4 w-4" />
                       Copy
                     </>
                   )}
@@ -186,7 +182,7 @@ export function WishlistSharingPanel({
 
       {wishlistLinkEnabled && (
         <div className="flex items-center justify-between gap-4">
-          <div className="space-y-0.5 min-w-0">
+          <div className="min-w-0 space-y-0.5">
             <Label>Apply custom colors to public view</Label>
             <p className="text-fluid-xs text-muted-foreground">
               Visitors will see your wishlist with your custom color scheme
@@ -201,9 +197,9 @@ export function WishlistSharingPanel({
       )}
 
       {isCard && (
-        <div className="flex flex-wrap items-center justify-end gap-2 sk-rule-t pt-4">
+        <div className="sk-rule-t flex flex-wrap items-center justify-end gap-2 pt-4">
           {(saved || savedSharing) && (
-            <span className="text-fluid-sm text-muted-foreground mr-auto">Sharing settings saved.</span>
+            <span className="text-fluid-sm mr-auto text-muted-foreground">Sharing settings saved.</span>
           )}
           {onCancelSharing && (
             <Button type="button" variant="outline" onClick={onCancelSharing} disabled={saving || savingSharing}>
@@ -220,12 +216,7 @@ export function WishlistSharingPanel({
 
   if (isCard) {
     return (
-      <div
-        className={cn(
-          "w-full rounded-lg sk-outline bg-card text-card-foreground sk-flat-sm",
-          "p-4 sm:p-5 mb-8"
-        )}
-      >
+      <div className={cn("sk-outline sk-flat-sm w-full rounded-lg bg-card text-card-foreground", "mb-8 p-4 sm:p-5")}>
         {inner}
       </div>
     )

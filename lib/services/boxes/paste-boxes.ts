@@ -14,10 +14,7 @@ export function parsePasteBoxesRequest(body: PasteBoxesRequestBody) {
   }
 }
 
-export function ensurePasteTreesPresent(
-  trees: BoxCopyPayload[],
-  sourceRootBoxIds: string[]
-) {
+export function ensurePasteTreesPresent(trees: BoxCopyPayload[], sourceRootBoxIds: string[]) {
   if (trees.length === 0 && sourceRootBoxIds.length === 0) {
     throw new Error("trees array or sourceRootBoxIds array is required")
   }

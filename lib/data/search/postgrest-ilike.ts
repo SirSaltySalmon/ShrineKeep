@@ -91,7 +91,6 @@ export function searchRegexes(term: string): { name: string[]; description: stri
   const trimmed = (term || "").trim()
   if (!trimmed) return null
   const conditions = searchConditions(trimmed)
-  const regexes = (patterns: string[]) =>
-    patterns.map(ilikeToRegex).filter((regex): regex is string => regex !== null)
+  const regexes = (patterns: string[]) => patterns.map(ilikeToRegex).filter((regex): regex is string => regex !== null)
   return { name: regexes(conditions.name), description: regexes(conditions.description) }
 }

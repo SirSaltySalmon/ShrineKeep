@@ -16,7 +16,9 @@ describe("parity world cleanup", () => {
       [ids]
     )
     expect(left.rows[0].n).toBe(0)
-    const users = await getLocalPg().query("SELECT count(*)::int AS n FROM public.users WHERE id = ANY($1::uuid[])", [ids])
+    const users = await getLocalPg().query("SELECT count(*)::int AS n FROM public.users WHERE id = ANY($1::uuid[])", [
+      ids,
+    ])
     expect(users.rows[0].n).toBe(0)
   })
 })

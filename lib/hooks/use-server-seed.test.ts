@@ -60,7 +60,11 @@ describe("server seed", () => {
       dashboardKeys.ownerSharing("u1"),
     ])
     const withoutTree = dashboardSeedEntries({ ...base, boxTree: null, ownerSharing: undefined }).map((e) => e.queryKey)
-    expect(withoutTree).toEqual([dashboardKeys.boxes("u1", ROOT_SCOPE), dashboardKeys.items("u1", ROOT_SCOPE, ""), tagsKey])
+    expect(withoutTree).toEqual([
+      dashboardKeys.boxes("u1", ROOT_SCOPE),
+      dashboardKeys.items("u1", ROOT_SCOPE, ""),
+      tagsKey,
+    ])
     expect(dashboardSeedEntries({ ...base, userId: undefined, boxTree: null })).toEqual([])
   })
 })

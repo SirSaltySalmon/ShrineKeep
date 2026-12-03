@@ -59,8 +59,8 @@ export default function TagQuickFilter({
     return (
       // Size and colour stay out of `cn`: tailwind-merge reads `text-fluid-*` as a colour and drops it.
       <div className={cn(STRIP_CLASS, "md:invisible", className)}>
-        <span className="shrink-0 text-fluid-xs text-muted-foreground">Tags</span>
-        <div ref={contentRef} className="min-w-0 truncate text-fluid-xs text-muted-foreground">
+        <span className="text-fluid-xs shrink-0 text-muted-foreground">Tags</span>
+        <div ref={contentRef} className="text-fluid-xs min-w-0 truncate text-muted-foreground">
           {loading ? null : "None in this view"}
         </div>
       </div>
@@ -72,7 +72,7 @@ export default function TagQuickFilter({
 
   return (
     <div role="group" aria-label="Filter items by tag" className={cn(STRIP_CLASS, className)}>
-      <span className="shrink-0 text-fluid-xs text-muted-foreground">Tags</span>
+      <span className="text-fluid-xs shrink-0 text-muted-foreground">Tags</span>
       {/* The padding gives a chip's focus ring room inside the scroll box; the margin takes it back. */}
       <div ref={contentRef} className="sk-scroll-x -mx-1 flex h-full min-w-0 flex-1 items-center gap-1.5 px-1">
         {tags.map((tag) => {
@@ -85,7 +85,7 @@ export default function TagQuickFilter({
               title={tag.name}
               onClick={() => onToggle(tag.id)}
               className={cn(
-                "max-w-[12rem] shrink-0 truncate rounded-md border-2 px-2 py-0.5 text-fluid-xs font-medium transition-opacity",
+                "text-fluid-xs max-w-[12rem] shrink-0 truncate rounded-md border-2 px-2 py-0.5 font-medium transition-opacity",
                 FOCUS_RING_CLASS,
                 // A 1px offset: the full ring would be clipped by the scroll box above a scrollbar.
                 "focus-visible:ring-offset-1",

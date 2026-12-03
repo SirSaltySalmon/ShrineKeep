@@ -34,7 +34,9 @@ beforeAll(async () => {
     const client = await db.connect()
     try {
       await client.query("BEGIN")
-      await client.query(`SELECT set_config('request.jwt.claims', '{"role":"service_role"}', true), set_config('request.jwt.claim.role', 'service_role', true)`)
+      await client.query(
+        `SELECT set_config('request.jwt.claims', '{"role":"service_role"}', true), set_config('request.jwt.claim.role', 'service_role', true)`
+      )
       await client.query(sql, params)
       await client.query("COMMIT")
     } finally {
@@ -49,7 +51,14 @@ beforeAll(async () => {
   await service("UPDATE public.users SET is_sandbox = true WHERE id = $1", [ids[21]])
   await db.query("UPDATE public.users SET public_access_disabled_at = now() WHERE id = $1", [ids[22]])
 
-  const friendship = (a: string, b: string, requester: string, status: string, created: string, accepted: string | null) =>
+  const friendship = (
+    a: string,
+    b: string,
+    requester: string,
+    status: string,
+    created: string,
+    accepted: string | null
+  ) =>
     db.query(
       `INSERT INTO public.social_friendships (user_low, user_high, requested_by, status, created_at, accepted_at)
        VALUES (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid), $3, $4, $5, $6)`,
@@ -59,14 +68,19 @@ beforeAll(async () => {
     // floor(n / 2): pairs of friends share an acceptance time.
     await friendship(ids[0], ids[n], ids[0], "accepted", at(0), at(10 + Math.floor(n / 2)))
   }
-  await db.query("INSERT INTO public.user_blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3), ($4, $5, $3)", [
-    ids[0], ids[23], at(1), ids[20], ids[0],
-  ])
+  await db.query(
+    "INSERT INTO public.user_blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3), ($4, $5, $3)",
+    [ids[0], ids[23], at(1), ids[20], ids[0]]
+  )
   for (let n = 2; n <= 25; n++) await friendship(ids[1], ids[n], ids[n], "pending", at(100 + Math.floor(n / 3)), null)
   await friendship(ids[1], ids[26], ids[1], "pending", at(200), null)
   await friendship(ids[1], ids[27], ids[1], "pending", at(200), null)
   for (let n = 3; n <= 27; n++) {
-    await db.query("INSERT INTO public.user_blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)", [ids[2], ids[n], at(300 + Math.floor(n / 4))])
+    await db.query("INSERT INTO public.user_blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)", [
+      ids[2],
+      ids[n],
+      at(300 + Math.floor(n / 4)),
+    ])
   }
 
   // U4 has a pending request to U3: its notification is actionable.
@@ -77,14 +91,26 @@ beforeAll(async () => {
      WHERE user_low = least($1::uuid, $2::uuid) AND user_high = greatest($1::uuid, $2::uuid)`,
     [ids[3], ids[4], at(400)]
   )
-  await db.query("INSERT INTO public.user_blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)", [ids[3], ids[6], at(1)])
+  await db.query("INSERT INTO public.user_blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)", [
+    ids[3],
+    ids[6],
+    at(1),
+  ])
   for (let n = 5; n <= 27; n++) {
     const kind = n % 3 === 0 ? "request" : "acceptance"
     for (let copy = 0; copy < (n % 4 === 0 ? 2 : 1); copy++) {
       await db.query(
         `INSERT INTO public.social_notifications (recipient_id, actor_id, kind, event_id, created_at, read_at, resolved_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [ids[3], ids[n], kind, randomUUID(), at(400 + Math.floor(n / 5)), n % 5 === 0 ? at(500) : null, n % 7 === 0 ? at(500) : null]
+        [
+          ids[3],
+          ids[n],
+          kind,
+          randomUUID(),
+          at(400 + Math.floor(n / 5)),
+          n % 5 === 0 ? at(500) : null,
+          n % 7 === 0 ? at(500) : null,
+        ]
       )
     }
   }
@@ -107,7 +133,15 @@ async function same(args: Record<string, unknown>) {
   expect(sql.error).toBeNull()
   expect(graph.error).toBeNull()
   expect(graph.data).toEqual(sql.data)
-  return graph.data as { ok: boolean; data: { rows: { key: { value: string; id: string } }[]; revision: string; unreadCount?: number; unreadCountCapped?: boolean } }
+  return graph.data as {
+    ok: boolean
+    data: {
+      rows: { key: { value: string; id: string } }[]
+      revision: string
+      unreadCount?: number
+      unreadCountCapped?: boolean
+    }
+  }
 }
 
 function page(actor: number, surface: string, extra: Record<string, unknown> = {}) {
@@ -128,7 +162,13 @@ async function walk(actor: number, surface: string, extra: Record<string, unknow
   let result = await same(page(actor, surface, extra))
   pages.push(result)
   while (result.ok && result.data.rows.length === 21) {
-    result = await same(page(actor, surface, { ...extra, p_after_key: result.data.rows[19].key, p_expected_revision: result.data.revision }))
+    result = await same(
+      page(actor, surface, {
+        ...extra,
+        p_after_key: result.data.rows[19].key,
+        p_expected_revision: result.data.revision,
+      })
+    )
     pages.push(result)
   }
   return pages
@@ -140,7 +180,9 @@ describe("social_read_page on Neo4j matches the SQL function", () => {
     expect(pages).toHaveLength(2)
     expect(pages[0].data.rows).toHaveLength(21)
     expect(pages[1].data.rows.length).toBeGreaterThan(0)
-    const seen = pages.flatMap((p, index) => (index === 0 ? p.data.rows.slice(0, 20) : p.data.rows)).map((row) => row.key.id)
+    const seen = pages
+      .flatMap((p, index) => (index === 0 ? p.data.rows.slice(0, 20) : p.data.rows))
+      .map((row) => row.key.id)
     expect(seen).toHaveLength(21)
     expect(seen).not.toContain(ids[20])
     expect(seen).not.toContain(ids[21])
@@ -149,7 +191,17 @@ describe("social_read_page on Neo4j matches the SQL function", () => {
   })
 
   it("friends search: case-insensitive substring, literal % and _, the Collector fallback name", async () => {
-    for (const query of ["remote", "RemoteAlpha", "%", "_", "  alpha  ", "collector-", ids[4].slice(-8), "nobody", "   "]) {
+    for (const query of [
+      "remote",
+      "RemoteAlpha",
+      "%",
+      "_",
+      "  alpha  ",
+      "collector-",
+      ids[4].slice(-8),
+      "nobody",
+      "   ",
+    ]) {
       await same(page(0, "friends", { p_query: query }))
     }
     const remote = await same(page(0, "friends", { p_query: "remote" }))
@@ -173,7 +225,9 @@ describe("social_read_page on Neo4j matches the SQL function", () => {
     const pages = await walk(3, "notifications")
     expect(pages.length).toBeGreaterThanOrEqual(2)
     expect(pages[0].data.unreadCountCapped).toBe(false)
-    const items = pages.flatMap((p) => p.data.rows).map((row) => (row as unknown as { item: Record<string, unknown> }).item)
+    const items = pages
+      .flatMap((p) => p.data.rows)
+      .map((row) => (row as unknown as { item: Record<string, unknown> }).item)
     expect(items.filter((item) => item.actionableRequest !== null)).toHaveLength(1)
     expect(items.some((item) => item.readAt !== null)).toBe(true)
     expect(items.some((item) => (item.actor as { id: string }).id === ids[6])).toBe(false)
@@ -219,7 +273,10 @@ describe("social_read_page on Neo4j matches the SQL function", () => {
     ]
     for (const args of cases) await same(args)
 
-    for (const args of [page(0, "friends", { p_actor_id: "nope" }), page(0, "friends", { p_expected_revision: "1.5" })]) {
+    for (const args of [
+      page(0, "friends", { p_actor_id: "nope" }),
+      page(0, "friends", { p_expected_revision: "1.5" }),
+    ]) {
       const { sql, graph } = await callBoth(world, "social_read_page", args)
       expect(sql.error?.code).toBe("22P02")
       expect(graph.error?.code).toBe("22P02")
@@ -233,7 +290,11 @@ describe("social_read_page on Neo4j matches the SQL function", () => {
     for (const [actor, read] of [
       [0, (core: typeof sqlCore, actorId: string, cursor?: string) => core.friends(actorId, { cursor })],
       [0, (core: typeof sqlCore, actorId: string) => core.friends(actorId, { query: "Remote" })],
-      [1, (core: typeof sqlCore, actorId: string, cursor?: string) => core.requests(actorId, { direction: "incoming", cursor })],
+      [
+        1,
+        (core: typeof sqlCore, actorId: string, cursor?: string) =>
+          core.requests(actorId, { direction: "incoming", cursor }),
+      ],
       [2, (core: typeof sqlCore, actorId: string, cursor?: string) => core.blocks(actorId, { cursor })],
       [3, (core: typeof sqlCore, actorId: string, cursor?: string) => core.notifications(actorId, { cursor })],
     ] as const) {

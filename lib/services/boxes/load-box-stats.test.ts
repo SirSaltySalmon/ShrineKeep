@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { loadBoxStatsSeries, MAX_ROWS_PER_QUERY, type BoxStatsScope } from "./load-box-stats"
 import {
   BOX,
   collectionFixture,
@@ -14,6 +13,7 @@ import {
   type FakeSupabaseOptions,
   type FakeTables,
 } from "@/lib/stats/testing/fake-supabase"
+import { loadBoxStatsSeries, MAX_ROWS_PER_QUERY, type BoxStatsScope } from "./load-box-stats"
 
 // Paging, id chunking, ownership filters and read failures for the box scope are
 // covered through `loadBoxSparklines` in load-box-sparklines.test.ts.
@@ -141,9 +141,7 @@ describe("loadBoxStatsSeries", () => {
     const { result, calls } = load(oneItemWithHistory(2300), OWNER, [BOX.shelf])
     await result
     expect(
-      calls
-        .filter((call) => call.table === "value_history")
-        .map((call) => [call.range?.[0], call.exactCount])
+      calls.filter((call) => call.table === "value_history").map((call) => [call.range?.[0], call.exactCount])
     ).toEqual([
       [0, true],
       [1000, false],

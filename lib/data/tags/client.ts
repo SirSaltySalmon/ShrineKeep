@@ -63,7 +63,11 @@ export async function updateTag(
   return { data, error }
 }
 
-export async function deleteTag(supabase: SupabaseClient, userId: string, tagId: string): Promise<TagCallResult<unknown>> {
+export async function deleteTag(
+  supabase: SupabaseClient,
+  userId: string,
+  tagId: string
+): Promise<TagCallResult<unknown>> {
   if (getClientDataBackend() === "neo4j") {
     return callRoute<{ deleted: boolean }>(`${ROUTE}?id=${encodeURIComponent(tagId)}`, { method: "DELETE" })
   }

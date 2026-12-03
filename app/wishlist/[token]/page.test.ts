@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
-import PublicWishlistPage from "./page"
 import NotFound from "@/app/not-found"
+import PublicWishlistPage from "./page"
 import PublicWishlistClient from "./public-wishlist-client"
 
 const mocks = vi.hoisted(() => ({ load: vi.fn() }))

@@ -18,7 +18,8 @@ type Side = "pg" | "graph"
 
 function messageOf(error: unknown): string {
   if (error instanceof Error) return error.message
-  if (typeof error === "object" && error !== null && "message" in error) return String((error as { message: unknown }).message)
+  if (typeof error === "object" && error !== null && "message" in error)
+    return String((error as { message: unknown }).message)
   return String(error)
 }
 
@@ -183,7 +184,10 @@ describe("item-move slice: move and delete items", () => {
       [seeded.boxIds.Vault]
     )
     // Copy/paste leaves two items pointing at one file: keep-shared reuses del-1's first photo, keep-shared-2 del-3's.
-    for (const [keeper, source] of [["keep-shared", "del-1"], ["keep-shared-2", "del-3"]]) {
+    for (const [keeper, source] of [
+      ["keep-shared", "del-1"],
+      ["keep-shared-2", "del-3"],
+    ]) {
       await world.pg.query(
         `INSERT INTO public.photos (item_id, url, storage_path, is_thumbnail)
          SELECT $1, url, storage_path, true FROM public.photos WHERE item_id = $2 AND is_thumbnail`,
@@ -227,13 +231,17 @@ describe("item-move slice: move and delete items", () => {
       expect(graphResult).toEqual(pgResult)
       expect(pgResult).toEqual({ movedCount: 3 })
       for (const name of ["mv-a", "mv-b", "mv-c"]) expect(itemRow(snapshot, name).box).toBeNull()
-      const rootItems = await readRows("MATCH (:User {id: $owner})-[:ROOT_ITEM]->(i:Item) RETURN i.name AS name", { owner })
+      const rootItems = await readRows("MATCH (:User {id: $owner})-[:ROOT_ITEM]->(i:Item) RETURN i.name AS name", {
+        owner,
+      })
       expect(rootItems.map((row) => row.name).sort()).toEqual(["mv-a", "mv-b", "mv-c", "mv-root"])
     })
 
     it("moves items from the root into a box, accepting upper-case ids", async () => {
       const ids = [seeded.itemIds["mv-root"].toUpperCase(), seeded.itemIds["mv-a"]]
-      const { pgResult, graphResult, snapshot } = await bothWrite((side) => move(side, ids, seeded.boxIds.Vault.toUpperCase()))
+      const { pgResult, graphResult, snapshot } = await bothWrite((side) =>
+        move(side, ids, seeded.boxIds.Vault.toUpperCase())
+      )
       expect(graphResult).toEqual(pgResult)
       expect(itemRow(snapshot, "mv-root").box).toBe("Vault")
       expect(
@@ -273,7 +281,10 @@ describe("item-move slice: move and delete items", () => {
       expect(itemRow(snapshot, "wish-vault")).toMatchObject({ box: null, wishlist_target: "Vault" })
       expect(itemRow(snapshot, "wish-loose")).toMatchObject({ box: null, wishlist_target: null })
       expect(
-        await graphCount("MATCH (:User {id: $owner})-[r:ROOT_ITEM]->(i:Item) WHERE i.is_wishlist RETURN count(r) AS n", { owner })
+        await graphCount(
+          "MATCH (:User {id: $owner})-[r:ROOT_ITEM]->(i:Item) WHERE i.is_wishlist RETURN count(r) AS n",
+          { owner }
+        )
       ).toBe(0)
     })
 
@@ -360,9 +371,15 @@ describe("item-move slice: move and delete items", () => {
       expect(snapshot.photos).toContain("keep-shared | thumbnail")
 
       // Supabase removes the two files nothing references any more; the shared one stays.
-      const sharedPath = (await world.pg.query("SELECT storage_path FROM public.photos WHERE item_id = $1", [seeded.itemIds["keep-shared"]]))
-        .rows[0].storage_path as string
-      const expected = photos.map((photo) => photo.storage_path).filter((path) => path !== sharedPath).sort()
+      const sharedPath = (
+        await world.pg.query("SELECT storage_path FROM public.photos WHERE item_id = $1", [
+          seeded.itemIds["keep-shared"],
+        ])
+      ).rows[0].storage_path as string
+      const expected = photos
+        .map((photo) => photo.storage_path)
+        .filter((path) => path !== sharedPath)
+        .sort()
       expect(pgStorage.removed).toEqual([expected])
       expect(pgResult).toEqual({ deletedPhotos: 2, deletedCount: 2 })
 
@@ -371,7 +388,11 @@ describe("item-move slice: move and delete items", () => {
       expect(graphResult).toEqual({ deletedPhotos: 0, deletedCount: 2 })
 
       // No orphaned photo or value nodes are left behind in the graph.
-      expect(await graphCount("MATCH (p:Photo) WHERE p.id IN $ids RETURN count(p) AS n", { ids: photos.map((photo) => photo.id) })).toBe(0)
+      expect(
+        await graphCount("MATCH (p:Photo) WHERE p.id IN $ids RETURN count(p) AS n", {
+          ids: photos.map((photo) => photo.id),
+        })
+      ).toBe(0)
       expect(await graphCount("MATCH (i:Item) WHERE i.id IN $ids RETURN count(i) AS n", { ids })).toBe(0)
       expect(await graphCount("MATCH (:User {id: $owner})-[:OWNS]->(t:Tag) RETURN count(t) AS n", { owner })).toBe(2)
     })
@@ -391,7 +412,9 @@ describe("item-move slice: move and delete items", () => {
       expect(graphResult).toEqual({ deletedPhotos: 0, deletedCount: 1 })
       expect(pgStorage.removed[0]).toHaveLength(1)
       expect(graphStorage.removed).toEqual([])
-      expect(await graphCount("MATCH (v:ValuePoint) WHERE v.id IN $ids RETURN count(v) AS n", { ids: valueIds })).toBe(0)
+      expect(await graphCount("MATCH (v:ValuePoint) WHERE v.id IN $ids RETURN count(v) AS n", { ids: valueIds })).toBe(
+        0
+      )
     })
 
     it("rejects another user's item, an unknown id and a repeated id without deleting anything", async () => {

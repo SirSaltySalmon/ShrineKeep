@@ -13,11 +13,16 @@ import { defineScenario, type BenchContext, type Scenario } from "../lib/scenari
  */
 
 /** The SQL functions answer `{ ok, data | error }`. Anything but ok is a failure of the contender, not an answer. */
-export async function callEnvelope(service: SupabaseClient, name: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {
+export async function callEnvelope(
+  service: SupabaseClient,
+  name: string,
+  args: Record<string, unknown>
+): Promise<Record<string, unknown>> {
   const { data, error } = await service.rpc(name, args)
   if (error) throw new Error(`${name}: ${error.message}`)
   const envelope = data as { ok?: boolean; data?: Record<string, unknown>; error?: { code?: string } } | null
-  if (!envelope || envelope.ok !== true || !envelope.data) throw new Error(`${name}: ${envelope?.error?.code ?? "no data"}`)
+  if (!envelope || envelope.ok !== true || !envelope.data)
+    throw new Error(`${name}: ${envelope?.error?.code ?? "no data"}`)
   return envelope.data
 }
 
@@ -29,7 +34,8 @@ export const NICKNAME_CYPHER = (alias: string) =>
   `coalesce(CASE WHEN btrim(coalesce(${alias}.name, ''), ' ') = '' THEN null ELSE btrim(${alias}.name, ' ') END, 'Collector-' + right(${alias}.id, 8))`
 
 /** A user's profile may be shown: not a sandbox, public access not disabled (`owner_is_publishable`). */
-export const PUBLISHABLE_CYPHER = (alias: string) => `(coalesce(${alias}.is_sandbox, false) = false AND ${alias}.public_access_disabled_at IS NULL)`
+export const PUBLISHABLE_CYPHER = (alias: string) =>
+  `(coalesce(${alias}.is_sandbox, false) = false AND ${alias}.public_access_disabled_at IS NULL)`
 
 const PAGE = 21
 
@@ -75,7 +81,12 @@ function friendRowsFromEnvelope(data: Record<string, unknown>): FriendRow[] {
 
 async function appFriendsHead(ctx: BenchContext) {
   return callEnvelope(ctx.service, "social_read_page", {
-    p_actor_id: ctx.focusUserId, p_surface: "friends", p_direction: null, p_query: null, p_after_key: null, p_expected_revision: null,
+    p_actor_id: ctx.focusUserId,
+    p_surface: "friends",
+    p_direction: null,
+    p_query: null,
+    p_after_key: null,
+    p_expected_revision: null,
   })
 }
 
@@ -123,8 +134,12 @@ const friendsLaterPage = defineScenario<{ after: AfterKey; revision: string }, F
     async app(ctx, { after }) {
       const head = await appFriendsHead(ctx)
       const page = await callEnvelope(ctx.service, "social_read_page", {
-        p_actor_id: ctx.focusUserId, p_surface: "friends", p_direction: null, p_query: null,
-        p_after_key: after, p_expected_revision: head.revision,
+        p_actor_id: ctx.focusUserId,
+        p_surface: "friends",
+        p_direction: null,
+        p_query: null,
+        p_after_key: after,
+        p_expected_revision: head.revision,
       })
       return friendRowsFromEnvelope(page)
     },
@@ -132,7 +147,11 @@ const friendsLaterPage = defineScenario<{ after: AfterKey; revision: string }, F
       return ctx.sql<FriendRow>(FRIENDS_SQL, [ctx.focusUserId, after.value, after.id])
     },
     async cypher(ctx, { after }) {
-      const rows = await ctx.cypher(FRIENDS_CYPHER, { userId: ctx.focusUserId, afterAt: after.value, afterId: after.id })
+      const rows = await ctx.cypher(FRIENDS_CYPHER, {
+        userId: ctx.focusUserId,
+        afterAt: after.value,
+        afterId: after.id,
+      })
       return rows.map((row) => ({ id: row.id as string, nickname: row.nickname as string }))
     },
   },
@@ -158,7 +177,12 @@ const incomingRequests = defineScenario<null, RequestRow[]>({
   contenders: {
     async app(ctx) {
       const data = await callEnvelope(ctx.service, "social_read_page", {
-        p_actor_id: ctx.focusUserId, p_surface: "requests", p_direction: "incoming", p_query: null, p_after_key: null, p_expected_revision: null,
+        p_actor_id: ctx.focusUserId,
+        p_surface: "requests",
+        p_direction: "incoming",
+        p_query: null,
+        p_after_key: null,
+        p_expected_revision: null,
       })
       const rows = data.rows as { item: { profile: { id: string }; requestId: string } }[]
       return rows.map((row) => ({ requesterId: row.item.profile.id, requestId: row.item.requestId }))
@@ -198,7 +222,11 @@ interface PairAnswer {
   blocked: boolean
 }
 
-function pairCheck(kind: string, pick: (ctx: BenchContext) => string, expected: PairAnswer): Scenario<{ viewerId: string }, PairAnswer> {
+function pairCheck(
+  kind: string,
+  pick: (ctx: BenchContext) => string,
+  expected: PairAnswer
+): Scenario<{ viewerId: string }, PairAnswer> {
   return defineScenario<{ viewerId: string }, PairAnswer>({
     name: `social-pair-${kind}`,
     title: `Is the viewer a friend of / blocked with the focus user? (viewer: ${kind})`,
@@ -258,13 +286,18 @@ const FRIEND_IDS_SQL = (param: string) => `
   UNION ALL
   SELECT f.user_low FROM public.social_friendships f WHERE f.status = 'accepted' AND f.user_high = ${param}`
 
-function friendsOfFriends(kind: string, pick: (ctx: BenchContext) => string, extraNote: string): Scenario<{ userId: string }, Suggestion[]> {
+function friendsOfFriends(
+  kind: string,
+  pick: (ctx: BenchContext) => string,
+  extraNote: string
+): Scenario<{ userId: string }, Suggestion[]> {
   return defineScenario<{ userId: string }, Suggestion[]>({
     name: `social-fof-${kind}`,
     title: `NOT AN APP FEATURE: friends-of-friends who are not yet friends, top 20 by mutual friends (user: ${kind})`,
     notes:
       "Forward-looking, not an existing app feature: friend suggestions. No app contender. Excludes the user, current friends, " +
-      "anyone blocked either way, and unpublishable users. Ranked by number of mutual friends, then id. " + extraNote,
+      "anyone blocked either way, and unpublishable users. Ranked by number of mutual friends, then id. " +
+      extraNote,
     async setup(ctx) {
       return { userId: pick(ctx) }
     },
@@ -314,13 +347,18 @@ const fof = [
     "For the focus user the answer is empty by construction (every friend-of-a-friend in the seed is already the focus user's friend), " +
       "but both engines still expand every two-hop path."
   ),
-  friendsOfFriends("friend", (ctx) => ctx.friendUserIds[0], "From friend 0, whose ring neighbours have friends it does not."),
+  friendsOfFriends(
+    "friend",
+    (ctx) => ctx.friendUserIds[0],
+    "From friend 0, whose ring neighbours have friends it does not."
+  ),
 ]
 
 const mutualFriends = defineScenario<{ otherId: string }, string[]>({
   name: "social-mutual-friends",
   title: "NOT AN APP FEATURE: mutual friends of the focus user and friend 0",
-  notes: "Forward-looking, not an existing app feature. No app contender. Intersection of both users' accepted friends, sorted by id.",
+  notes:
+    "Forward-looking, not an existing app feature. No app contender. Intersection of both users' accepted friends, sorted by id.",
   async setup(ctx) {
     return { otherId: ctx.friendUserIds[0] }
   },

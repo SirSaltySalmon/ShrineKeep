@@ -21,7 +21,9 @@ export class PublicReadError extends Error {
 }
 
 function object(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null
 }
 
 async function readJson(response: Response): Promise<unknown> {
@@ -36,9 +38,12 @@ function parseError(status: number, body: unknown): OperationError {
   const error = object(object(body)?.error) ?? object(body)
   const code = typeof error?.code === "string" ? error.code : "temporarily_unavailable"
   if (code === "rate_limited") {
-    const retryAfterSeconds = typeof error?.retryAfterSeconds === "number" && Number.isSafeInteger(error.retryAfterSeconds) && error.retryAfterSeconds > 0
-      ? error.retryAfterSeconds
-      : 1
+    const retryAfterSeconds =
+      typeof error?.retryAfterSeconds === "number" &&
+      Number.isSafeInteger(error.retryAfterSeconds) &&
+      error.retryAfterSeconds > 0
+        ? error.retryAfterSeconds
+        : 1
     return { code: "rate_limited", status: 429, retryAfterSeconds }
   }
   if (code === "cursor_reset" || code === "revision_conflict") return { code, status: 409 }
@@ -74,7 +79,12 @@ function parseMedia(value: unknown): PublicMedia | null {
 
 function parsePage<T>(body: unknown, parse: (value: unknown) => T | null): CursorPage<T> {
   const data = object(body)
-  if (!data || !Array.isArray(data.entries) || typeof data.hasMore !== "boolean" || !(data.nextCursor === null || typeof data.nextCursor === "string")) {
+  if (
+    !data ||
+    !Array.isArray(data.entries) ||
+    typeof data.hasMore !== "boolean" ||
+    !(data.nextCursor === null || typeof data.nextCursor === "string")
+  ) {
     throw new PublicReadError({ code: "temporarily_unavailable", status: 503 })
   }
   const entries: T[] = []
@@ -92,8 +102,16 @@ function parsePage<T>(body: unknown, parse: (value: unknown) => T | null): Curso
 
 function parseBox(value: unknown): PublicBox | null {
   const row = object(value)
-  if (!row || typeof row.id !== "string" || !uuid.test(row.id) || typeof row.name !== "string" || !nullableText(row.description)) return null
-  if (!(row.displayParentId === null || (typeof row.displayParentId === "string" && uuid.test(row.displayParentId)))) return null
+  if (
+    !row ||
+    typeof row.id !== "string" ||
+    !uuid.test(row.id) ||
+    typeof row.name !== "string" ||
+    !nullableText(row.description)
+  )
+    return null
+  if (!(row.displayParentId === null || (typeof row.displayParentId === "string" && uuid.test(row.displayParentId))))
+    return null
   if (typeof row.hasVisibleChildren !== "boolean") return null
   return {
     id: row.id,
@@ -106,8 +124,16 @@ function parseBox(value: unknown): PublicBox | null {
 
 function parseCollectionItem(value: unknown): PublicCollectionItem | null {
   const row = object(value)
-  if (!row || typeof row.id !== "string" || !uuid.test(row.id) || typeof row.name !== "string" || !nullableText(row.description)) return null
-  if (!nullableNumber(row.currentValue) || !nullableNumber(row.acquisitionPrice) || !nullableText(row.acquisitionDate)) return null
+  if (
+    !row ||
+    typeof row.id !== "string" ||
+    !uuid.test(row.id) ||
+    typeof row.name !== "string" ||
+    !nullableText(row.description)
+  )
+    return null
+  if (!nullableNumber(row.currentValue) || !nullableNumber(row.acquisitionPrice) || !nullableText(row.acquisitionDate))
+    return null
   if ("tags" in row) return null
   return {
     id: row.id,
@@ -122,12 +148,21 @@ function parseCollectionItem(value: unknown): PublicCollectionItem | null {
 
 function parseWishlistItem(value: unknown): PublicWishlistItem | null {
   const row = object(value)
-  if (!row || typeof row.id !== "string" || !uuid.test(row.id) || typeof row.name !== "string" || !nullableText(row.description) || !nullableNumber(row.expectedPrice)) return null
+  if (
+    !row ||
+    typeof row.id !== "string" ||
+    !uuid.test(row.id) ||
+    typeof row.name !== "string" ||
+    !nullableText(row.description) ||
+    !nullableNumber(row.expectedPrice)
+  )
+    return null
   if ("tags" in row) return null
   let visibleTarget: PublicWishlistItem["visibleTarget"] = null
   if (row.visibleTarget !== null && row.visibleTarget !== undefined) {
     const target = object(row.visibleTarget)
-    if (!target || typeof target.id !== "string" || !uuid.test(target.id) || typeof target.name !== "string") return null
+    if (!target || typeof target.id !== "string" || !uuid.test(target.id) || typeof target.name !== "string")
+      return null
     visibleTarget = { id: target.id, name: target.name }
   }
   return {
@@ -194,7 +229,10 @@ export async function fetchPublicBoxes(ownerId: string, request: { parentId?: st
 }
 
 /** Root items 404 when the collection root is not visible. That is an empty showcase, not a missing profile. */
-export function emptyRootCollectionPage(error: unknown, boxId?: string | null): CursorPage<PublicCollectionItem> | null {
+export function emptyRootCollectionPage(
+  error: unknown,
+  boxId?: string | null
+): CursorPage<PublicCollectionItem> | null {
   if (boxId) return null
   if (error instanceof PublicReadError && error.error.code === "not_found") {
     return { entries: [], nextCursor: null, hasMore: false }
@@ -214,7 +252,10 @@ export async function fetchPublicCollectionItems(ownerId: string, request: { box
 
 export async function fetchPublicCollectionDetail(ownerId: string, itemId: string, photosCursor?: string) {
   const suffix = photosCursor ? `?photosCursor=${encodeURIComponent(photosCursor)}` : ""
-  return parseDetail(await publicGet(`${ownerPath(ownerId, `/items/${encodeURIComponent(itemId)}`)}${suffix}`), parseCollectionItem)
+  return parseDetail(
+    await publicGet(`${ownerPath(ownerId, `/items/${encodeURIComponent(itemId)}`)}${suffix}`),
+    parseCollectionItem
+  )
 }
 
 export async function fetchPublicWishlist(ownerId: string, cursor?: string | null) {
@@ -224,10 +265,16 @@ export async function fetchPublicWishlist(ownerId: string, cursor?: string | nul
 
 export async function fetchPublicWishlistDetail(ownerId: string, itemId: string, photosCursor?: string) {
   const suffix = photosCursor ? `?photosCursor=${encodeURIComponent(photosCursor)}` : ""
-  return parseDetail(await publicGet(`${ownerPath(ownerId, `/wishlist/${encodeURIComponent(itemId)}`)}${suffix}`), parseWishlistItem)
+  return parseDetail(
+    await publicGet(`${ownerPath(ownerId, `/wishlist/${encodeURIComponent(itemId)}`)}${suffix}`),
+    parseWishlistItem
+  )
 }
 
-export async function fetchPublicStats(ownerId: string, request: { boxId?: string; fromDate?: string; toDate?: string }) {
+export async function fetchPublicStats(
+  ownerId: string,
+  request: { boxId?: string; fromDate?: string; toDate?: string }
+) {
   const params = new URLSearchParams()
   if (request.boxId) params.set("boxId", request.boxId)
   if (request.fromDate) params.set("fromDate", request.fromDate)

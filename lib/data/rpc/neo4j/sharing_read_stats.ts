@@ -1,7 +1,13 @@
 import neo4j from "neo4j-driver"
 import { readRows } from "@/lib/graph/tx"
 import { fail, ok, type GraphRpcHandler } from "./shared"
-import { buildStatsPayload, parseDay, utcDayOfEpochSeconds, utcToday, type StatsItem } from "./sharing_read_stats_series"
+import {
+  buildStatsPayload,
+  parseDay,
+  utcDayOfEpochSeconds,
+  utcToday,
+  type StatsItem,
+} from "./sharing_read_stats_series"
 
 /**
  * Neo4j port of `public.sharing_read_stats(p_owner_id, p_viewer_id, p_box_id, p_from, p_to)`
@@ -33,7 +39,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** What PostgREST reports when an argument does not cast to the parameter's type (before the function body runs). */
 class InvalidArgumentError extends Error {
-  constructor(readonly code: string, type: string, value: unknown) {
+  constructor(
+    readonly code: string,
+    type: string,
+    value: unknown
+  ) {
     super(`invalid input syntax for type ${type}: "${String(value)}"`)
     this.name = "InvalidArgumentError"
   }
@@ -53,14 +63,16 @@ function uuidArg(value: unknown): string | null {
  */
 function dateArg(value: unknown): number | null {
   if (value === null || value === undefined) return null
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new InvalidArgumentError("22007", "date", value)
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value))
+    throw new InvalidArgumentError("22007", "date", value)
   const day = Number(value.slice(0, 4)) === 0 ? null : parseDay(value)
   if (day === null) throw new InvalidArgumentError("22008", "date", value)
   return day
 }
 
 /** `audience_allows` for an audience-valued expression, given the row's `readable` and `friendsSee` flags. */
-const visible = (audience: string) => `(readable AND (${audience} = 'public' OR (${audience} = 'friends' AND friendsSee)))`
+const visible = (audience: string) =>
+  `(readable AND (${audience} = 'public' OR (${audience} = 'friends' AND friendsSee)))`
 
 const STATS = `
 MATCH (owner:User {id: $ownerId})

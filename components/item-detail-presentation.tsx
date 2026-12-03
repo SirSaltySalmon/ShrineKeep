@@ -1,15 +1,15 @@
 "use client"
 
-import { formatCurrency, formatDate } from "@/lib/utils"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import ThumbnailImage from "./thumbnail-image"
-import ImageGalleryCarousel from "./image-gallery-carousel"
 import { Image as ImageIcon } from "lucide-react"
 import { useState } from "react"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { formatCurrency, formatDate } from "@/lib/utils"
 import type { CollectionCapabilities } from "@/lib/sharing/presentation/capabilities"
 import { hasOwnerMutation } from "@/lib/sharing/presentation/capabilities"
 import { assertPublicCapabilities } from "@/lib/sharing/presentation/capabilities"
 import type { PresentedItemDetail } from "@/lib/sharing/presentation/models"
+import ImageGalleryCarousel from "./image-gallery-carousel"
+import ThumbnailImage from "./thumbnail-image"
 
 const VALUE_COLOR_STYLE = { color: "hsl(var(--value-color))" } as const
 const ACQUISITION_COLOR_STYLE = { color: "hsl(var(--acquisition-color))" } as const
@@ -20,11 +20,7 @@ interface ItemDetailPresentationProps {
   capabilities: CollectionCapabilities
 }
 
-export default function ItemDetailPresentation({
-  detail,
-  variant,
-  capabilities,
-}: ItemDetailPresentationProps) {
+export default function ItemDetailPresentation({ detail, variant, capabilities }: ItemDetailPresentationProps) {
   if (!hasOwnerMutation(capabilities)) assertPublicCapabilities(capabilities)
   const { item, photos } = detail
   const [galleryOpen, setGalleryOpen] = useState(false)
@@ -35,24 +31,22 @@ export default function ItemDetailPresentation({
 
   return (
     <Card>
-      <div className="relative w-full h-56 bg-muted rounded-t-lg overflow-hidden">
+      <div className="relative h-56 w-full overflow-hidden rounded-t-lg bg-muted">
         {item.thumbnailUrl ? (
           <button type="button" className="h-full w-full" onClick={() => photos.length > 0 && setGalleryOpen(true)}>
             <ThumbnailImage src={item.thumbnailUrl} alt={item.name} className="object-cover" />
           </button>
         ) : (
-          <div className="flex items-center justify-center h-full">
+          <div className="flex h-full items-center justify-center">
             <ImageIcon className="h-12 w-12 text-muted-foreground" />
           </div>
         )}
       </div>
       <CardHeader>
         <CardTitle className="text-fluid-lg">{item.name}</CardTitle>
-        {item.description ? (
-          <CardDescription>{item.description}</CardDescription>
-        ) : null}
+        {item.description ? <CardDescription>{item.description}</CardDescription> : null}
       </CardHeader>
-      <CardContent className="space-y-2 text-fluid-sm">
+      <CardContent className="text-fluid-sm space-y-2">
         {item.currentValue !== null && (
           <div className="font-medium" style={VALUE_COLOR_STYLE}>
             Value: {formatCurrency(item.currentValue)}
@@ -64,21 +58,17 @@ export default function ItemDetailPresentation({
           </div>
         )}
         {isCollection && item.acquisitionDate ? (
-          <div className="text-muted-foreground text-fluid-xs">{formatDate(item.acquisitionDate)}</div>
+          <div className="text-fluid-xs text-muted-foreground">{formatDate(item.acquisitionDate)}</div>
         ) : null}
         {!isCollection && item.visibleTargetName ? (
-          <div className="text-muted-foreground text-fluid-xs">For {item.visibleTargetName}</div>
+          <div className="text-fluid-xs text-muted-foreground">For {item.visibleTargetName}</div>
         ) : null}
         {showTags ? (
-          <p className="text-muted-foreground text-fluid-xs">{item.tags.map(tag => tag.name).join(", ")}</p>
+          <p className="text-fluid-xs text-muted-foreground">{item.tags.map((tag) => tag.name).join(", ")}</p>
         ) : null}
       </CardContent>
       {photos.length > 0 ? (
-        <ImageGalleryCarousel
-          open={galleryOpen}
-          onOpenChange={setGalleryOpen}
-          images={photos}
-        />
+        <ImageGalleryCarousel open={galleryOpen} onOpenChange={setGalleryOpen} images={photos} />
       ) : null}
     </Card>
   )

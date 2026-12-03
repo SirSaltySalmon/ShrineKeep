@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
-import { GET } from "./route"
 import { getDefaultColorScheme } from "@/lib/settings"
 import { DEFAULT_THEME_RADIUS } from "@/lib/theme-colors"
+import { GET } from "./route"
 
 const { mockCreateSupabaseServerClient } = vi.hoisted(() => ({
   mockCreateSupabaseServerClient: vi.fn(),

@@ -49,7 +49,11 @@ export async function cleanupWorlds(): Promise<void> {
   for (const world of worlds.splice(0)) await world.cleanup()
 }
 
-export async function applySettingsFixture(world: ParityWorld, userId: string, fixture: SettingsFixture): Promise<SeededCollection> {
+export async function applySettingsFixture(
+  world: ParityWorld,
+  userId: string,
+  fixture: SettingsFixture
+): Promise<SeededCollection> {
   if (fixture.root) {
     await world.pg.query(
       `UPDATE public.user_settings SET root_collection_visibility = $2, root_wishlist_visibility = $3,
@@ -65,7 +69,10 @@ export async function applySettingsFixture(world: ParityWorld, userId: string, f
     )
   }
   // createParityWorld names users "Parity <n>"; give both sides the same display name.
-  await world.pg.query("UPDATE public.users SET name = $2 WHERE id = $1", [userId, fixture.settings?.name ?? "Parity Owner"])
+  await world.pg.query("UPDATE public.users SET name = $2 WHERE id = $1", [
+    userId,
+    fixture.settings?.name ?? "Parity Owner",
+  ])
   const settings = fixture.settings
   if (settings) {
     await world.pg.query(
@@ -107,12 +114,16 @@ export async function createPair(fixture: SettingsFixture, extraUsers = 0): Prom
 }
 
 export async function postgresRevision(world: ParityWorld, userId: string): Promise<bigint> {
-  const result = await world.pg.query("SELECT sharing_revision::text AS revision FROM public.users WHERE id = $1", [userId])
+  const result = await world.pg.query("SELECT sharing_revision::text AS revision FROM public.users WHERE id = $1", [
+    userId,
+  ])
   return BigInt(result.rows[0].revision)
 }
 
 export async function graphRevision(userId: string): Promise<bigint> {
-  const [row] = await readRows("MATCH (u:User {id: $id}) RETURN toString(u.sharing_revision) AS revision", { id: userId })
+  const [row] = await readRows("MATCH (u:User {id: $id}) RETURN toString(u.sharing_revision) AS revision", {
+    id: userId,
+  })
   return BigInt(row.revision as string)
 }
 

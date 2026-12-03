@@ -28,7 +28,15 @@ const ownerItem: Item = {
   position: 0,
   created_at: "2024-01-01T00:00:00Z",
   updated_at: "2024-01-01T00:00:00Z",
-  tags: [{ id: "t1", user_id: "a0000000-0000-4000-8000-000000000001", name: "Secret", color: "blue", created_at: "2024-01-01T00:00:00Z" }],
+  tags: [
+    {
+      id: "t1",
+      user_id: "a0000000-0000-4000-8000-000000000001",
+      name: "Secret",
+      color: "blue",
+      created_at: "2024-01-01T00:00:00Z",
+    },
+  ],
 }
 
 const ownerBox: Box = {
@@ -101,10 +109,17 @@ describe("presentation adapters", () => {
   })
 
   it("public detail paginates photos without tags", () => {
-    const detail = presentPublicItemDetail({
-      item: publicItem,
-      photos: { entries: [{ referenceId: "p1", url: "https://signed.test/p1", expiresAt: null }], nextCursor: null, hasMore: false },
-    }, presentPublicCollectionItem)
+    const detail = presentPublicItemDetail(
+      {
+        item: publicItem,
+        photos: {
+          entries: [{ referenceId: "p1", url: "https://signed.test/p1", expiresAt: null }],
+          nextCursor: null,
+          hasMore: false,
+        },
+      },
+      presentPublicCollectionItem
+    )
     expect(detail.item.tags).toEqual([])
     expect(detail.photos).toEqual([{ url: "https://signed.test/p1", alt: "Figure" }])
   })

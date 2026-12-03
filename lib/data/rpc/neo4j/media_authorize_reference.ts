@@ -67,7 +67,11 @@ RETURN coalesce(owner.is_sandbox = false AND owner.public_access_disabled_at IS 
  * comes from the Postgres `users` row, which `ensureGraphUser` would copy.
  */
 async function publishableInPostgres(service: SupabaseClient, ownerId: string): Promise<boolean> {
-  const { data, error } = await service.from("users").select("is_sandbox, public_access_disabled_at").eq("id", ownerId).maybeSingle()
+  const { data, error } = await service
+    .from("users")
+    .select("is_sandbox, public_access_disabled_at")
+    .eq("id", ownerId)
+    .maybeSingle()
   if (error) throw error
   const row = data as { is_sandbox?: boolean; public_access_disabled_at?: string | null } | null
   return row !== null && row.is_sandbox === false && !row.public_access_disabled_at

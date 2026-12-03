@@ -3,12 +3,12 @@
 import { useCallback } from "react"
 import { useDraggable } from "@dnd-kit/core"
 import { CSS } from "@dnd-kit/utilities"
-import { Item } from "@/lib/types"
-import ItemCard from "./item-card"
+import type { Item } from "@/lib/types"
 import { OWNER_CAPABILITIES } from "@/lib/sharing/presentation/capabilities"
 import { presentOwnerItem } from "@/lib/sharing/presentation/adapters"
 import type { CardDensity } from "@/lib/card-density"
 import { ITEM_DRAG_ID_PREFIX } from "@/lib/dashboard-drop-targets"
+import ItemCard from "./item-card"
 
 export function getItemDragId(itemId: string) {
   return ITEM_DRAG_ID_PREFIX + itemId
@@ -34,13 +34,7 @@ export default function DraggableItemCard({
   registerCardRef,
   density,
 }: DraggableItemCardProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    isDragging,
-  } = useDraggable({
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: getItemDragId(item.id),
     data: { type: "item", item },
   })
@@ -60,12 +54,7 @@ export default function DraggableItemCard({
   }
 
   return (
-    <div
-      ref={mergedRef}
-      style={style}
-      data-item-id={item.id}
-      {...listeners}
-    >
+    <div ref={mergedRef} style={style} data-item-id={item.id} {...listeners}>
       <ItemCard
         item={presentOwnerItem(item)}
         variant="collection"

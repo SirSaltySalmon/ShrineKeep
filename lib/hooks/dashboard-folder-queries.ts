@@ -16,7 +16,7 @@ export function folderItemsQueryOptions(
   reads: DashboardBrowserReads,
   userId: string | undefined,
   boxId: string | null,
-  search: string,
+  search: string
 ) {
   return {
     queryKey: dashboardKeys.items(userId, folderScope(boxId), search),
@@ -31,7 +31,7 @@ export function folderItemsQueryOptions(
 export function folderUnacquiredQueryOptions(
   reads: DashboardBrowserReads,
   userId: string | undefined,
-  boxId: string | null,
+  boxId: string | null
 ) {
   return {
     queryKey: dashboardKeys.unacquired(userId, folderScope(boxId)),

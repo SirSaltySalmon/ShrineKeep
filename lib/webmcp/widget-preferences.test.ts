@@ -7,8 +7,14 @@ import { COACH_STORAGE_KEY, coachStorageKey, initialCoachState, parseCoachState 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
 const props = {
-  page: "dashboard" as const, status: "ready" as const, registeredToolCount: 0,
-  toolCount: 0, tools: [], activity: [], invocationCount: 0, lastInvokedAt: null,
+  page: "dashboard" as const,
+  status: "ready" as const,
+  registeredToolCount: 0,
+  toolCount: 0,
+  tools: [],
+  activity: [],
+  invocationCount: 0,
+  lastInvokedAt: null,
 }
 
 describe("AI widget preferences", () => {
@@ -17,13 +23,21 @@ describe("AI widget preferences", () => {
   })
 
   it("keeps an active tutorial visible with collapse disabled and no hide action", () => {
-    const html = renderToStaticMarkup(createElement(WebMcpStatusPanel, {
-      ...props, visible: false,
-      coach: {
-        state: initialCoachState("u1"), nameDraft: "", onNameDraft: vi.fn(),
-        onContinueName: vi.fn(), onSkipStep: vi.fn(), onSkip: vi.fn(), onSample: vi.fn(),
-      },
-    }))
+    const html = renderToStaticMarkup(
+      createElement(WebMcpStatusPanel, {
+        ...props,
+        visible: false,
+        coach: {
+          state: initialCoachState("u1"),
+          nameDraft: "",
+          onNameDraft: vi.fn(),
+          onContinueName: vi.fn(),
+          onSkipStep: vi.fn(),
+          onSkip: vi.fn(),
+          onSample: vi.fn(),
+        },
+      })
+    )
     expect(html).toContain("Use AI with ShrineKeep")
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*aria-expanded="true"[^>]*aria-controls="agent-tutorial"/)
     expect(html).not.toContain("Don&#x27;t show this widget again")

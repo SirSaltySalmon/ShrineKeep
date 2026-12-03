@@ -1,12 +1,6 @@
 "use client"
 
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-} from "recharts"
+import { LineChart, Line, XAxis, YAxis, CartesianGrid } from "recharts"
 import { format } from "date-fns"
 import { formatCurrency } from "@/lib/utils"
 import type { ValueChartPoint, AcquisitionChartPoint } from "@/lib/hooks/use-box-stats"
@@ -38,10 +32,7 @@ function formatTooltipDateLabel(value: unknown): string {
 }
 
 /** Tooltip label formatter: show date from the hovered point (payload has dateMs). */
-function tooltipLabelFormatter(
-  _value: unknown,
-  payload: Array<{ payload?: { dateMs?: number } }> | undefined
-): string {
+function tooltipLabelFormatter(_value: unknown, payload: Array<{ payload?: { dateMs?: number } }> | undefined): string {
   const ms = payload?.[0]?.payload?.dateMs
   return formatTooltipDateLabel(ms)
 }
@@ -63,10 +54,7 @@ function getSharedTimeDomain(
   valueData: ValueChartPoint[],
   acquisitionData: AcquisitionChartPoint[]
 ): [number, number] | undefined {
-  const dates = [
-    ...valueData.map((p) => p.date),
-    ...acquisitionData.map((p) => p.date),
-  ].filter(Boolean)
+  const dates = [...valueData.map((p) => p.date), ...acquisitionData.map((p) => p.date)].filter(Boolean)
   if (dates.length === 0) return undefined
   const ms = dates.map(localDayStartMs)
   return [Math.min(...ms), Math.max(...ms)]
@@ -121,8 +109,8 @@ function CurrencyLineChart<T extends { date: string }>({
   if (data.length === 0) {
     return (
       <div>
-        <h3 className="text-sm font-semibold mb-2">{title}</h3>
-        <p className="text-sm text-muted-foreground py-4">{emptyMessage}</p>
+        <h3 className="mb-2 text-sm font-semibold">{title}</h3>
+        <p className="py-4 text-sm text-muted-foreground">{emptyMessage}</p>
       </div>
     )
   }
@@ -132,7 +120,7 @@ function CurrencyLineChart<T extends { date: string }>({
   }))
   return (
     <div>
-      <h3 className="text-sm font-semibold mb-2">{title}</h3>
+      <h3 className="mb-2 text-sm font-semibold">{title}</h3>
       <ChartContainer config={chartConfig} className="w-full" style={{ height }}>
         <LineChart data={dataWithMs}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -153,13 +141,7 @@ function CurrencyLineChart<T extends { date: string }>({
             {...(tooltipProps ?? {})}
           />
           <ChartLegend content={<ChartLegendContent />} />
-          <Line
-            type="monotone"
-            dataKey={dataKey}
-            stroke={`var(--color-${dataKey})`}
-            strokeWidth={2}
-            name={lineName}
-          />
+          <Line type="monotone" dataKey={dataKey} stroke={`var(--color-${dataKey})`} strokeWidth={2} name={lineName} />
         </LineChart>
       </ChartContainer>
     </div>
@@ -194,8 +176,7 @@ export function ValueAcquisitionCharts({
     : undefined
 
   const dataDomain = getSharedTimeDomain(valueChartData, acquisitionChartData)
-  const xDomain =
-    fromDate && toDate ? dateRangeToDomain(fromDate, toDate) : dataDomain
+  const xDomain = fromDate && toDate ? dateRangeToDomain(fromDate, toDate) : dataDomain
 
   const hasValue = valueChartData.length > 0
   const hasAcquisition = acquisitionChartData.length > 0
@@ -228,13 +209,7 @@ export function ValueAcquisitionCharts({
             />
             <ChartLegend content={<ChartLegendContent />} />
             {hasValue && (
-              <Line
-                type="monotone"
-                dataKey="value"
-                stroke="var(--color-value)"
-                strokeWidth={2}
-                name="Value"
-              />
+              <Line type="monotone" dataKey="value" stroke="var(--color-value)" strokeWidth={2} name="Value" />
             )}
             {hasAcquisition && (
               <Line

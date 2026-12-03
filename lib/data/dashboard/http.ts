@@ -3,8 +3,8 @@ import { NextResponse } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { readSessionUser } from "@/lib/supabase/session"
 import { GraphProfileMissingError } from "@/lib/graph/ensure-user"
-import { getDashboardData } from "./index"
 import type { DashboardData } from "./types"
+import { getDashboardData } from "./index"
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 

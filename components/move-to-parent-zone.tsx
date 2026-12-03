@@ -25,11 +25,7 @@ export default function MoveToParentZone({ isRoot, parentBoxName }: MoveToParent
   // Everything draggable in this view can go one level up, so any drag lights the zone.
   const dragActive = active != null
 
-  const label = parentBoxName
-    ? `Move to "${parentBoxName}"`
-    : isRoot
-      ? "Move to root (no box)"
-      : "Move to parent"
+  const label = parentBoxName ? `Move to "${parentBoxName}"` : isRoot ? "Move to root (no box)" : "Move to parent"
 
   // One state at a time, so two border, fill or text colours never compete on the same element.
   const stateClass = isOver
@@ -41,11 +37,11 @@ export default function MoveToParentZone({ isRoot, parentBoxName }: MoveToParent
   return (
     <div
       ref={setNodeRef}
-      className={`flex items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-3 text-fluid-sm transition-colors layout-shrink-visible ${stateClass}`}
+      className={`text-fluid-sm layout-shrink-visible flex items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-3 transition-colors ${stateClass}`}
     >
       <ArrowUpToLine className="h-4 w-4 shrink-0" />
       {/* The label is the only part that depends on the view, so it is the only part that fades. */}
-      <FadeOnChange signal={label} className="truncate min-w-0">
+      <FadeOnChange signal={label} className="min-w-0 truncate">
         {label}
       </FadeOnChange>
     </div>

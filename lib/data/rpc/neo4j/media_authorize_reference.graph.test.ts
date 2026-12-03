@@ -2,7 +2,12 @@ import { randomUUID } from "node:crypto"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { createParityWorld, seedCollection, type ParityWorld, type SeededCollection } from "@/lib/graph/testing/world"
 import { callGraphRpc } from "@/lib/data/rpc"
-import { cleanupMediaWorld, insertAsset as insertAssetFor, insertPhoto as insertPhotoFor, setAvatar as setAvatarFor } from "./media_testing"
+import {
+  cleanupMediaWorld,
+  insertAsset as insertAssetFor,
+  insertPhoto as insertPhotoFor,
+  setAvatar as setAvatarFor,
+} from "./media_testing"
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 120_000 })
 
@@ -34,9 +39,19 @@ const setAvatar = (userId: string) => setAvatarFor(world, userId)
 async function photosFor(userId: string, label: string, itemId: string): Promise<void> {
   const legacy = await world.pg.query("SELECT id FROM public.photos WHERE item_id = $1", [itemId])
   photoIds[`${label}:legacy`] = legacy.rows[0].id
-  photoIds[`${label}:external`] = await insertPhoto(itemId, `https://images.example.com/${randomUUID()}.jpg`, null, null)
+  photoIds[`${label}:external`] = await insertPhoto(
+    itemId,
+    `https://images.example.com/${randomUUID()}.jpg`,
+    null,
+    null
+  )
   const asset = await insertAsset(userId, "item-photos")
-  photoIds[`${label}:registered`] = await insertPhoto(itemId, "https://example.invalid/registered.jpg", asset.path, asset.id)
+  photoIds[`${label}:registered`] = await insertPhoto(
+    itemId,
+    "https://example.invalid/registered.jpg",
+    asset.path,
+    asset.id
+  )
 }
 
 beforeAll(async () => {
@@ -49,9 +64,27 @@ beforeAll(async () => {
   )
   seeded = await seedCollection(world, owner, {
     boxes: [
-      { name: "Public", items: [{ name: "PubItem", photos: 1 }, { name: "PubWish", is_wishlist: true, photos: 1 }] },
-      { name: "Friends", items: [{ name: "FriendsItem", photos: 1 }, { name: "FriendsWish", is_wishlist: true, photos: 1 }] },
-      { name: "Private", items: [{ name: "PrivItem", photos: 1 }, { name: "PrivWish", is_wishlist: true, photos: 1 }] },
+      {
+        name: "Public",
+        items: [
+          { name: "PubItem", photos: 1 },
+          { name: "PubWish", is_wishlist: true, photos: 1 },
+        ],
+      },
+      {
+        name: "Friends",
+        items: [
+          { name: "FriendsItem", photos: 1 },
+          { name: "FriendsWish", is_wishlist: true, photos: 1 },
+        ],
+      },
+      {
+        name: "Private",
+        items: [
+          { name: "PrivItem", photos: 1 },
+          { name: "PrivWish", is_wishlist: true, photos: 1 },
+        ],
+      },
     ],
     rootItems: [
       { name: "RootItem", photos: 1 },
@@ -59,12 +92,14 @@ beforeAll(async () => {
       { name: "DetachedPrivWish", is_wishlist: true, photos: 1 },
     ],
   })
-  await world.pg.query("UPDATE public.boxes SET collection_visibility = 'friends', wishlist_visibility = 'friends' WHERE id = $1", [
-    seeded.boxIds.Friends,
-  ])
-  await world.pg.query("UPDATE public.boxes SET collection_visibility = 'private', wishlist_visibility = 'private' WHERE id = $1", [
-    seeded.boxIds.Private,
-  ])
+  await world.pg.query(
+    "UPDATE public.boxes SET collection_visibility = 'friends', wishlist_visibility = 'friends' WHERE id = $1",
+    [seeded.boxIds.Friends]
+  )
+  await world.pg.query(
+    "UPDATE public.boxes SET collection_visibility = 'private', wishlist_visibility = 'private' WHERE id = $1",
+    [seeded.boxIds.Private]
+  )
   await world.pg.query("UPDATE public.items SET wishlist_detached_visibility = 'private' WHERE id = $1", [
     seeded.itemIds.DetachedPrivWish,
   ])
@@ -75,13 +110,25 @@ beforeAll(async () => {
 
   // A registered asset that is being collected is never signed.
   const goingAsset = await insertAsset(owner, "item-photos")
-  photoIds["PubItem:deleting"] = await insertPhoto(seeded.itemIds.PubItem, "https://example.invalid/d.jpg", goingAsset.path, goingAsset.id)
+  photoIds["PubItem:deleting"] = await insertPhoto(
+    seeded.itemIds.PubItem,
+    "https://example.invalid/d.jpg",
+    goingAsset.path,
+    goingAsset.id
+  )
   await world.pg.query("UPDATE public.media_assets SET state = 'deleting' WHERE id = $1", [goingAsset.id])
 
   // An owner whose public access is disabled publishes nothing.
-  const other = await seedCollection(world, disabled, { boxes: [{ name: "DisabledBox", items: [{ name: "DisabledItem", photos: 0 }] }] })
+  const other = await seedCollection(world, disabled, {
+    boxes: [{ name: "DisabledBox", items: [{ name: "DisabledItem", photos: 0 }] }],
+  })
   const disabledAsset = await insertAsset(disabled, "item-photos")
-  disabledPhoto = await insertPhoto(other.itemIds.DisabledItem, "https://example.invalid/x.jpg", disabledAsset.path, disabledAsset.id)
+  disabledPhoto = await insertPhoto(
+    other.itemIds.DisabledItem,
+    "https://example.invalid/x.jpg",
+    disabledAsset.path,
+    disabledAsset.id
+  )
   await world.pg.query("UPDATE public.users SET public_access_disabled_at = now() WHERE id = $1", [disabled])
 
   await setAvatar(owner)
@@ -175,7 +222,11 @@ describe("media_authorize_reference on neo4j", () => {
     const avatars = { owner, friend, disabled, stranger, unknown: randomUUID() }
     for (const [viewerName, viewerId] of Object.entries(viewers())) {
       for (const [avatarName, avatarId] of Object.entries(avatars)) {
-        const { sql, graph } = await both("media_authorize_reference", { p_kind: "avatar", p_reference_id: avatarId, p_viewer_id: viewerId })
+        const { sql, graph } = await both("media_authorize_reference", {
+          p_kind: "avatar",
+          p_reference_id: avatarId,
+          p_viewer_id: viewerId,
+        })
         expect(graph.error).toBeNull()
         expect(graph.data, `${viewerName} ${avatarName}`).toEqual(sql.data)
         seen[`${viewerName} ${avatarName}`] = code(graph)
@@ -220,14 +271,29 @@ describe("media_authorize_reference on neo4j", () => {
     expect(code(sql)).toBe("fail:not_found")
     expect(graph.data).toEqual({
       ok: true,
-      data: { kind: "uploaded", referenceId: photoId, bucket: "item-photos", objectPath: asset.path, mime: "image/jpeg", externalUrl: null },
+      data: {
+        kind: "uploaded",
+        referenceId: photoId,
+        bucket: "item-photos",
+        objectPath: asset.path,
+        mime: "image/jpeg",
+        externalUrl: null,
+      },
     })
-    const owned = await callGraphRpc("media_authorize_owner_reference", { p_kind: "photo", p_reference_id: photoId, p_actor_id: owner })
+    const owned = await callGraphRpc("media_authorize_owner_reference", {
+      p_kind: "photo",
+      p_reference_id: photoId,
+      p_actor_id: owner,
+    })
     expect(code(owned)).toBe("ok:uploaded")
   })
 
   it("accepts upper-case ids as Postgres does", async () => {
-    const args = { p_kind: "photo", p_reference_id: photoIds["PubItem:registered"].toUpperCase(), p_viewer_id: friend.toUpperCase() }
+    const args = {
+      p_kind: "photo",
+      p_reference_id: photoIds["PubItem:registered"].toUpperCase(),
+      p_viewer_id: friend.toUpperCase(),
+    }
     const { sql, graph } = await both("media_authorize_reference", args)
     expect(graph.data).toEqual(sql.data)
     expect(code(graph)).toBe("ok:uploaded")
@@ -273,7 +339,11 @@ describe("media_authorize_owner_reference on neo4j", () => {
       const { sql, graph } = await both("media_authorize_owner_reference", args)
       expect(graph.data).toEqual(sql.data)
     }
-    const { sql, graph } = await both("media_authorize_owner_reference", { p_kind: "photo", p_reference_id: "x", p_actor_id: owner })
+    const { sql, graph } = await both("media_authorize_owner_reference", {
+      p_kind: "photo",
+      p_reference_id: "x",
+      p_actor_id: owner,
+    })
     expect(sql.error).not.toBeNull()
     expect(graph.error).not.toBeNull()
   })

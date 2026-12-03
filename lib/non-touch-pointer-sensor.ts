@@ -9,13 +9,10 @@ import type { PointerEvent as ReactPointerEvent } from "react"
  * (pointerType "pen") still use the pointer + distance path.
  */
 export class NonTouchPointerSensor extends PointerSensor {
-  static activators = [
+  static override activators = [
     {
       eventName: "onPointerDown" as const,
-      handler(
-        reactEvent: ReactPointerEvent<Element>,
-        options: PointerSensorOptions
-      ) {
+      handler(reactEvent: ReactPointerEvent<Element>, options: PointerSensorOptions) {
         if (reactEvent.nativeEvent.pointerType === "touch") {
           return false
         }

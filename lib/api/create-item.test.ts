@@ -17,9 +17,9 @@ vi.mock("@/lib/subscription", () => ({
 /** A client whose items insert answers `insertResult`, or echoes one id per inserted row. */
 function makeSupabase(insertResult?: { data: Array<{ id: string }> | null; error: unknown }) {
   const insert = vi.fn((rows: unknown[]) => ({
-    select: vi.fn().mockResolvedValue(
-      insertResult ?? { data: rows.map((_, i) => ({ id: `item-${i + 1}` })), error: null }
-    ),
+    select: vi
+      .fn()
+      .mockResolvedValue(insertResult ?? { data: rows.map((_, i) => ({ id: `item-${i + 1}` })), error: null }),
   }))
   const from = vi.fn((table: string) => {
     if (table === "items") return { insert }

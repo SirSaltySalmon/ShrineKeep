@@ -1,9 +1,6 @@
 import type { AcquisitionChartPoint, ValueChartPoint } from "@/lib/hooks/use-box-stats"
 import type { ValueHistory } from "@/lib/types"
-import {
-  DEMO_COLLECTION_ITEM_IDS,
-  DEMO_COLLECTION_ITEM_SPECS,
-} from "@/lib/demo/demo-seed-data"
+import { DEMO_COLLECTION_ITEM_IDS, DEMO_COLLECTION_ITEM_SPECS } from "@/lib/demo/demo-seed-data"
 
 export interface BoneyardBoxStatsFixture {
   currentValue: number
@@ -20,11 +17,7 @@ function toIsoDate(input: string): string {
 
 function buildValueChartData(): ValueChartPoint[] {
   const allDates = Array.from(
-    new Set(
-      DEMO_COLLECTION_ITEM_SPECS.flatMap((spec) =>
-        spec.value_history.map((h) => toIsoDate(h.recorded_at))
-      )
-    )
+    new Set(DEMO_COLLECTION_ITEM_SPECS.flatMap((spec) => spec.value_history.map((h) => toIsoDate(h.recorded_at))))
   ).sort()
 
   return allDates.map((date) => {
@@ -59,9 +52,7 @@ const valueChartData = buildValueChartData()
 const acquisitionChartData = buildAcquisitionChartData(valueChartData.map((p) => p.date))
 
 export const BONEYARD_BOX_STATS_FIXTURE: BoneyardBoxStatsFixture = {
-  currentValue: Number(
-    DEMO_COLLECTION_ITEM_SPECS.reduce((sum, spec) => sum + spec.current_value, 0).toFixed(2)
-  ),
+  currentValue: Number(DEMO_COLLECTION_ITEM_SPECS.reduce((sum, spec) => sum + spec.current_value, 0).toFixed(2)),
   totalAcquisition: Number(
     DEMO_COLLECTION_ITEM_SPECS.reduce((sum, spec) => sum + spec.acquisition_price, 0).toFixed(2)
   ),
@@ -69,10 +60,11 @@ export const BONEYARD_BOX_STATS_FIXTURE: BoneyardBoxStatsFixture = {
   acquisitionChartData,
 }
 
-export const BONEYARD_VALUE_GRAPH_HISTORY_FIXTURE: ValueHistory[] =
-  DEMO_COLLECTION_ITEM_SPECS[0]!.value_history.map((point, i) => ({
+export const BONEYARD_VALUE_GRAPH_HISTORY_FIXTURE: ValueHistory[] = DEMO_COLLECTION_ITEM_SPECS[0]!.value_history.map(
+  (point, i) => ({
     id: `77777777-7777-7777-7777-${String(i + 1).padStart(12, "0")}`,
     item_id: DEMO_COLLECTION_ITEM_IDS[0]!,
     value: point.value,
     recorded_at: point.recorded_at,
-  }))
+  })
+)

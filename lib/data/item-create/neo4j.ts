@@ -130,8 +130,9 @@ export function pgDateText(value: unknown): string | null {
 export function pgTimestampText(value: unknown): string | null {
   if (value === null || value === undefined) return null
   const text = String(value).trim()
-  const iso =
-    /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?)\s*(Z|[+-]\d{2}(?::?\d{2})?)?)?$/i.exec(text)
+  const iso = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?)\s*(Z|[+-]\d{2}(?::?\d{2})?)?)?$/i.exec(
+    text
+  )
   if (iso && isCalendarDay(iso[1])) {
     const time = iso[2] ?? "00:00:00"
     let offset = (iso[3] ?? "Z").toUpperCase()
@@ -151,7 +152,10 @@ function textOrNull(value: unknown): string | null {
 }
 
 function notNull(column: string, relation: string): PostgresLikeError {
-  return new PostgresLikeError("23502", `null value in column "${column}" of relation "${relation}" violates not-null constraint`)
+  return new PostgresLikeError(
+    "23502",
+    `null value in column "${column}" of relation "${relation}" violates not-null constraint`
+  )
 }
 
 interface GraphItemSpec {

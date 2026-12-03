@@ -4,11 +4,7 @@ import { useEffect, useMemo, useSyncExternalStore } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { STATS_SNAPSHOT_QUERY_KEY, statsSnapshotKey } from "@/lib/dashboard/query-keys"
 import { COLLECTION_GC_TIME, COLLECTION_STALE_TIME } from "@/lib/dashboard/query-defaults"
-import {
-  indexStatsSnapshot,
-  type StatsSnapshot,
-  type StatsSnapshotIndex,
-} from "@/lib/stats/stats-snapshot"
+import { indexStatsSnapshot, type StatsSnapshot, type StatsSnapshotIndex } from "@/lib/stats/stats-snapshot"
 
 export { STATS_SNAPSHOT_QUERY_KEY }
 

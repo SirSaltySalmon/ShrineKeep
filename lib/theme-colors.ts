@@ -26,7 +26,12 @@ export const THEME_COLOR_REGISTRY: ThemeColorEntry[] = [
   { key: "primary", label: "Primary (e.g. Save)", defaultLight: "222.2 47.4% 11.2%", defaultDark: "210 40% 98%" },
   { key: "primaryForeground", label: "Primary text", defaultLight: "210 40% 98%", defaultDark: "222.2 47.4% 11.2%" },
   { key: "secondary", label: "Secondary", defaultLight: "210 40% 96.1%", defaultDark: "217.2 32.6% 17.5%" },
-  { key: "secondaryForeground", label: "Secondary text", defaultLight: "222.2 47.4% 11.2%", defaultDark: "210 40% 98%" },
+  {
+    key: "secondaryForeground",
+    label: "Secondary text",
+    defaultLight: "222.2 47.4% 11.2%",
+    defaultDark: "210 40% 98%",
+  },
   { key: "muted", label: "Muted", defaultLight: "210 40% 96.1%", defaultDark: "217.2 32.6% 17.5%" },
   { key: "mutedForeground", label: "Muted text", defaultLight: "215.4 16.3% 46.9%", defaultDark: "215 20.2% 65.1%" },
   { key: "lightMuted", label: "Light muted", defaultLight: "210 25% 98.2%", defaultDark: "228 50% 7.8%" },
@@ -36,7 +41,12 @@ export const THEME_COLOR_REGISTRY: ThemeColorEntry[] = [
   { key: "border", label: "Border", defaultLight: "214.3 31.8% 91.4%", defaultDark: "217.2 32.6% 17.5%" },
   { key: "input", label: "Input border", defaultLight: "214.3 31.8% 91.4%", defaultDark: "217.2 32.6% 17.5%" },
   { key: "ring", label: "Focus ring", defaultLight: "222.2 84% 4.9%", defaultDark: "212.7 26.8% 83.9%" },
-  { key: "selectableHoverRing", label: "Selection hover ring", defaultLight: "222.2 25% 88%", defaultDark: "217 20% 28%" },
+  {
+    key: "selectableHoverRing",
+    label: "Selection hover ring",
+    defaultLight: "222.2 25% 88%",
+    defaultDark: "217 20% 28%",
+  },
   // Destructive
   { key: "destructive", label: "Destructive", defaultLight: "0 84.2% 60.2%", defaultDark: "0 62.8% 30.6%" },
   { key: "destructiveForeground", label: "Destructive text", defaultLight: "210 40% 98%", defaultDark: "210 40% 98%" },
@@ -45,11 +55,36 @@ export const THEME_COLOR_REGISTRY: ThemeColorEntry[] = [
   { key: "acquisitionColor", label: "Acquisition color", defaultLight: "0 84% 60%", defaultDark: "0 72% 65%" },
   // Graph
   { key: "graphValueColor", label: "Graph value line", defaultLight: "142 76% 36%", defaultDark: "142 70% 50%" },
-  { key: "graphAcquisitionColor", label: "Graph acquisition line", defaultLight: "0 84% 60%", defaultDark: "0 72% 65%" },
-  { key: "graphAxisColor", label: "Graph axes & labels", defaultLight: "214.3 31.8% 91.4%", defaultDark: "217.2 32.6% 17.5%" },
-  { key: "graphGridColor", label: "Graph grid lines", defaultLight: "214.3 31.8% 91.4%", defaultDark: "217.2 32.6% 22%" },
-  { key: "graphTooltipBackground", label: "Graph tooltip background", defaultLight: "0 0% 100%", defaultDark: "222.2 84% 4.9%" },
-  { key: "graphTooltipForeground", label: "Graph tooltip text", defaultLight: "222.2 84% 4.9%", defaultDark: "210 40% 98%" },
+  {
+    key: "graphAcquisitionColor",
+    label: "Graph acquisition line",
+    defaultLight: "0 84% 60%",
+    defaultDark: "0 72% 65%",
+  },
+  {
+    key: "graphAxisColor",
+    label: "Graph axes & labels",
+    defaultLight: "214.3 31.8% 91.4%",
+    defaultDark: "217.2 32.6% 17.5%",
+  },
+  {
+    key: "graphGridColor",
+    label: "Graph grid lines",
+    defaultLight: "214.3 31.8% 91.4%",
+    defaultDark: "217.2 32.6% 22%",
+  },
+  {
+    key: "graphTooltipBackground",
+    label: "Graph tooltip background",
+    defaultLight: "0 0% 100%",
+    defaultDark: "222.2 84% 4.9%",
+  },
+  {
+    key: "graphTooltipForeground",
+    label: "Graph tooltip text",
+    defaultLight: "222.2 84% 4.9%",
+    defaultDark: "210 40% 98%",
+  },
   // Thumbnail
   { key: "thumbnailColor", label: "Thumbnail fill", defaultLight: "38 92% 50%", defaultDark: "38 92% 55%" },
   { key: "thumbnailForeground", label: "Thumbnail text & icons", defaultLight: "0 0% 100%", defaultDark: "0 0% 100%" },
@@ -211,19 +246,16 @@ export function normalizeStoredTheme(colorScheme: unknown, borderRadius?: unknow
   if (!theme) return null
   return {
     ...theme,
-    radius: isThemeRadius(borderRadius) ? borderRadius : theme.radius ?? DEFAULT_THEME_RADIUS,
+    radius: isThemeRadius(borderRadius) ? borderRadius : (theme.radius ?? DEFAULT_THEME_RADIUS),
     outline: normalizeThemeOutline(theme.outline),
   }
 }
 
 /** Build a full Theme from registry defaults plus radius and outline. */
-function buildScheme(
-  getDefault: (e: ThemeColorEntry) => string,
-  overrides: Partial<Theme> = {}
-): Theme {
+function buildScheme(getDefault: (e: ThemeColorEntry) => string, overrides: Partial<Theme> = {}): Theme {
   const scheme: Theme = { ...overrides }
   for (const e of THEME_COLOR_REGISTRY) {
-    (scheme as Record<string, string>)[e.key] = getDefault(e)
+    ;(scheme as Record<string, string>)[e.key] = getDefault(e)
   }
   scheme.radius = overrides.radius ?? DEFAULT_THEME_RADIUS
   scheme.outline = overrides.outline ?? DEFAULT_THEME_OUTLINE
@@ -344,12 +376,48 @@ export interface ThemeEditorGroupConfig {
 }
 
 export const THEME_EDITOR_GROUPS: ThemeEditorGroupConfig[] = [
-  { id: "page", title: "Page & surfaces", keys: ["background", "foreground", "card", "cardForeground", "popover", "popoverForeground", "lightMuted"] },
-  { id: "buttons", title: "Buttons & actions", keys: ["primary", "primaryForeground", "secondary", "secondaryForeground", "muted", "mutedForeground", "accent", "accentForeground"] },
+  {
+    id: "page",
+    title: "Page & surfaces",
+    keys: ["background", "foreground", "card", "cardForeground", "popover", "popoverForeground", "lightMuted"],
+  },
+  {
+    id: "buttons",
+    title: "Buttons & actions",
+    keys: [
+      "primary",
+      "primaryForeground",
+      "secondary",
+      "secondaryForeground",
+      "muted",
+      "mutedForeground",
+      "accent",
+      "accentForeground",
+    ],
+  },
   { id: "borders", title: "Borders & focus", keys: ["border", "input", "ring", "selectableHoverRing"] },
   { id: "destructive", title: "Destructive", keys: ["destructive", "destructiveForeground"] },
   { id: "values", title: "Values & data", keys: ["valueColor", "acquisitionColor"] },
-  { id: "graph", title: "Graph", keys: ["graphValueColor", "graphAcquisitionColor", "graphAxisColor", "graphGridColor", "graphTooltipBackground", "graphTooltipForeground"] },
-  { id: "thumbnail", title: "Thumbnail", keys: ["thumbnailColor", "thumbnailForeground", "thumbnailHighlight", "thumbnailHover"] },
-  { id: "tags", title: "Tag colors", keys: ["tagRed", "tagOrange", "tagYellow", "tagGreen", "tagBlue", "tagIndigo", "tagViolet", "tagForeground"] },
+  {
+    id: "graph",
+    title: "Graph",
+    keys: [
+      "graphValueColor",
+      "graphAcquisitionColor",
+      "graphAxisColor",
+      "graphGridColor",
+      "graphTooltipBackground",
+      "graphTooltipForeground",
+    ],
+  },
+  {
+    id: "thumbnail",
+    title: "Thumbnail",
+    keys: ["thumbnailColor", "thumbnailForeground", "thumbnailHighlight", "thumbnailHover"],
+  },
+  {
+    id: "tags",
+    title: "Tag colors",
+    keys: ["tagRed", "tagOrange", "tagYellow", "tagGreen", "tagBlue", "tagIndigo", "tagViolet", "tagForeground"],
+  },
 ]

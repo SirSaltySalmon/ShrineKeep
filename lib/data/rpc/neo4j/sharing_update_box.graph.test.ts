@@ -2,7 +2,15 @@ import { randomUUID } from "node:crypto"
 import { afterAll, describe, expect, it, vi } from "vitest"
 import { callGraphRpc } from "@/lib/data/rpc"
 import { comparableSnapshot, snapshotGraph } from "@/lib/graph/testing/world"
-import { callBoth, cleanupWorlds, createPair, deepTree, revisions, type Pair, type Side } from "./sharing_settings_testing"
+import {
+  callBoth,
+  cleanupWorlds,
+  createPair,
+  deepTree,
+  revisions,
+  type Pair,
+  type Side,
+} from "./sharing_settings_testing"
 
 // Real databases: keep the graph config's budgets even when the default config picks this file up.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 120_000 })
@@ -58,15 +66,29 @@ async function boxes(pair: Pair): Promise<Record<string, string>> {
 describe("sharing_update_box on Neo4j matches the SQL function", () => {
   it("narrowing a mid-level box clamps every wider descendant", async () => {
     const pair = await createPair(deepTree)
-    const outcome = await update(pair, "Mid", { collection: "private", wishlist: "private", financials: true, apply: false })
+    const outcome = await update(pair, "Mid", {
+      collection: "private",
+      wishlist: "private",
+      financials: true,
+      apply: false,
+    })
     expect(outcome.graph.ok).toBe(true)
-    expect(await boxes(pair)).toMatchObject({ Mid: "private/private/$", Low: "private/private/-", Leaf: "private/private/$", Top: "public/public/$" })
+    expect(await boxes(pair)).toMatchObject({
+      Mid: "private/private/$",
+      Low: "private/private/-",
+      Leaf: "private/private/$",
+      Top: "public/public/$",
+    })
   })
 
   it("narrowing one dimension clamps only that dimension", async () => {
     const pair = await createPair(deepTree)
     await update(pair, "Top", { collection: "friends", wishlist: "public", financials: true, apply: false })
-    expect(await boxes(pair)).toMatchObject({ Top: "friends/public/$", Mid: "friends/friends/$", Sibling: "friends/public/-" })
+    expect(await boxes(pair)).toMatchObject({
+      Top: "friends/public/$",
+      Mid: "friends/friends/$",
+      Sibling: "friends/public/-",
+    })
   })
 
   it("widening within the container is accepted, and does not widen descendants", async () => {
@@ -77,13 +99,30 @@ describe("sharing_update_box on Neo4j matches the SQL function", () => {
 
   it("widening a box beyond its parent is a privacy conflict and changes nothing", async () => {
     const pair = await createPair(deepTree)
-    const outcome = await update(pair, "Low", { collection: "friends", wishlist: "public", financials: false, apply: false })
+    const outcome = await update(pair, "Low", {
+      collection: "friends",
+      wishlist: "public",
+      financials: false,
+      apply: false,
+    })
     expect(outcome.graph).toEqual({ ok: false, error: { code: "privacy_conflict", status: 409 } })
   })
 
   it("widening a top-level box beyond the root values is a privacy conflict", async () => {
-    const pair = await createPair({ ...deepTree, root: { collection: "friends", wishlist: "public" }, audiences: [["Top", "friends", "public"], ["Other", "friends", "friends"]] })
-    const outcome = await update(pair, "Other", { collection: "public", wishlist: "public", financials: false, apply: false })
+    const pair = await createPair({
+      ...deepTree,
+      root: { collection: "friends", wishlist: "public" },
+      audiences: [
+        ["Top", "friends", "public"],
+        ["Other", "friends", "friends"],
+      ],
+    })
+    const outcome = await update(pair, "Other", {
+      collection: "public",
+      wishlist: "public",
+      financials: false,
+      apply: false,
+    })
     expect(outcome.graph).toEqual({ ok: false, error: { code: "privacy_conflict", status: 409 } })
     await update(pair, "Other", { collection: "friends", wishlist: "public", financials: true, apply: false })
   })
@@ -91,15 +130,31 @@ describe("sharing_update_box on Neo4j matches the SQL function", () => {
   it("changing only financials, without and then with apply-to-descendants", async () => {
     const pair = await createPair(deepTree)
     await update(pair, "Top", { collection: "public", wishlist: "public", financials: false, apply: false })
-    expect(await boxes(pair)).toMatchObject({ Top: "public/public/-", Mid: "public/friends/$", Sibling: "public/public/-" })
+    expect(await boxes(pair)).toMatchObject({
+      Top: "public/public/-",
+      Mid: "public/friends/$",
+      Sibling: "public/public/-",
+    })
     await update(pair, "Top", { collection: "public", wishlist: "public", financials: true, apply: true })
-    expect(await boxes(pair)).toMatchObject({ Top: "public/public/$", Mid: "public/friends/$", Low: "friends/friends/$", Leaf: "friends/private/$", Sibling: "public/public/$" })
+    expect(await boxes(pair)).toMatchObject({
+      Top: "public/public/$",
+      Mid: "public/friends/$",
+      Low: "friends/friends/$",
+      Leaf: "friends/private/$",
+      Sibling: "public/public/$",
+    })
   })
 
   it("narrowing and applying financials together", async () => {
     const pair = await createPair(deepTree)
     await update(pair, "Top", { collection: "friends", wishlist: "private", financials: false, apply: true })
-    expect(await boxes(pair)).toMatchObject({ Top: "friends/private/-", Mid: "friends/private/-", Low: "friends/private/-", Sibling: "friends/private/-", Other: "friends/public/-" })
+    expect(await boxes(pair)).toMatchObject({
+      Top: "friends/private/-",
+      Mid: "friends/private/-",
+      Low: "friends/private/-",
+      Sibling: "friends/private/-",
+      Other: "friends/public/-",
+    })
   })
 
   it("a sequence of edits keeps both stores in step", async () => {
@@ -126,13 +181,25 @@ describe("sharing_update_box on Neo4j: refusals match the SQL function and chang
 
   it("a changed descendant count is a revision conflict", async () => {
     const pair = await createPair(deepTree)
-    const outcome = await update(pair, "Top", { collection: "private", wishlist: "private", financials: false, apply: false, descendants: 3 })
+    const outcome = await update(pair, "Top", {
+      collection: "private",
+      wishlist: "private",
+      financials: false,
+      apply: false,
+      descendants: 3,
+    })
     expect(outcome.graph).toEqual({ ok: false, error: { code: "revision_conflict", status: 409 } })
   })
 
   it("another user's box and an unknown box are not found", async () => {
     const pair = await createPair(deepTree)
-    const outcome = await update(pair, "Top", { collection: "private", wishlist: "private", financials: false, apply: false, foreign: true })
+    const outcome = await update(pair, "Top", {
+      collection: "private",
+      wishlist: "private",
+      financials: false,
+      apply: false,
+      foreign: true,
+    })
     expect(outcome.graph).toEqual({ ok: false, error: { code: "not_found", status: 404 } })
     const current = await revisions(pair)
     await callBoth(pair, "sharing_update_box", (side) => ({
@@ -150,7 +217,12 @@ describe("sharing_update_box on Neo4j: refusals match the SQL function and chang
   it("an owner who cannot publish is forbidden, even when narrowing", async () => {
     for (const unpublishable of ["sandbox", "disabled"] as const) {
       const pair = await createPair({ ...deepTree, unpublishable })
-      const outcome = await update(pair, "Mid", { collection: "private", wishlist: "private", financials: false, apply: false })
+      const outcome = await update(pair, "Mid", {
+        collection: "private",
+        wishlist: "private",
+        financials: false,
+        apply: false,
+      })
       expect(outcome.graph).toEqual({ ok: false, error: { code: "mutation_forbidden", status: 403 } })
     }
   })

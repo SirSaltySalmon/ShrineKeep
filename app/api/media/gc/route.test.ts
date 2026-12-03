@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { GET, POST, maxDuration } from "./route"
 import { drainMediaGc } from "@/lib/media/server/gc-worker"
 import { createMediaGcDependencies } from "@/lib/media/server/gc-deps"
 import { reconcileMediaAssets, ReconcileBreakerError } from "@/lib/media/server/reconcile"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
+import { GET, POST, maxDuration } from "./route"
 
 const order = vi.hoisted(() => [] as string[])
 
@@ -82,7 +82,13 @@ describe("GET/POST /api/media/gc", () => {
       vi.stubEnv("GRAPH_OWNS_STORAGE", "false")
       const response = await GET(authorized("GET"))
       expect(response.status).toBe(200)
-      expect(await response.json()).toEqual({ claimed: 0, deleted: 0, retry: 0, deferred: 0, skipped: "graph_does_not_own_storage" })
+      expect(await response.json()).toEqual({
+        claimed: 0,
+        deleted: 0,
+        retry: 0,
+        deferred: 0,
+        skipped: "graph_does_not_own_storage",
+      })
       expect(createSupabaseServiceClient).not.toHaveBeenCalled()
       expect(drainMediaGc).not.toHaveBeenCalled()
     })
@@ -100,7 +106,10 @@ describe("GET/POST /api/media/gc", () => {
       expect(response.status).toBe(200)
       expect(order).toEqual(["reconcile", "drain"])
       expect(await response.json()).toEqual({
-        claimed: 2, deleted: 2, retry: 0, deferred: 0,
+        claimed: 2,
+        deleted: 2,
+        retry: 0,
+        deferred: 0,
         reconcile: { scanned: 10, referenced: 9, queued: 1, complete: true },
       })
     })

@@ -23,9 +23,7 @@ const css = readFileSync(fileURLToPath(new URL("../app/globals.css", import.meta
 
 const layer = postcss
   .parse(css)
-  .nodes.find(
-    (node): node is AtRule => node.type === "atrule" && node.name === "layer" && node.params === "components"
-  )
+  .nodes.find((node): node is AtRule => node.type === "atrule" && node.name === "layer" && node.params === "components")
 if (!layer) throw new Error("app/globals.css has no `@layer components` block")
 
 const rules: OutlineRule[] = []

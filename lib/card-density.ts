@@ -166,11 +166,7 @@ export const BOX_GRID_LAYOUT: Record<CardDensity, CardGridLayout> = {
  * grid is already the height the loaded one will be. Without it, one row (the caller then
  * hides the surplus per breakpoint with `loadingCardVisibility`). The fixture list wraps around.
  */
-export function takeLoadingFixtures<T>(
-  fixtures: readonly T[],
-  layout: CardGridLayout,
-  expectedCount?: number
-): T[] {
+export function takeLoadingFixtures<T>(fixtures: readonly T[], layout: CardGridLayout, expectedCount?: number): T[] {
   if (fixtures.length === 0) return []
   const count = isKnownCardCount(expectedCount) ? expectedCount : layout.loadingCardVisibility.length
   return Array.from({ length: count }, (_, index) => fixtures[index % fixtures.length]!)
@@ -188,11 +184,7 @@ export function isKnownCardCount(expectedCount: number | undefined): expectedCou
  * Class for the wrapper of the skeleton card at `index`. A one-row skeleton hides the cards
  * that would wrap at the current breakpoint; a sized skeleton shows every card.
  */
-export function getLoadingCardClass(
-  layout: CardGridLayout,
-  index: number,
-  expectedCount?: number
-): string {
+export function getLoadingCardClass(layout: CardGridLayout, index: number, expectedCount?: number): string {
   if (isKnownCardCount(expectedCount)) return ""
   return layout.loadingCardVisibility[index] ?? "hidden"
 }

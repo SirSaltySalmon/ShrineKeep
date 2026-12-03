@@ -19,7 +19,7 @@ describe("sharingSettingsFromBoxRow", () => {
         collection_visibility: "friends",
         wishlist_visibility: "public",
         share_financials: true,
-      }),
+      })
     ).toEqual({
       collectionVisibility: "friends",
       wishlistVisibility: "public",
@@ -39,7 +39,7 @@ describe("countDescendantsById", () => {
         { id: "root", parent_box_id: null },
         { id: "child", parent_box_id: "root" },
         { id: "grand", parent_box_id: "child" },
-      ]),
+      ])
     ).toEqual({ root: 2, child: 1, grand: 0 })
   })
 
@@ -62,7 +62,7 @@ describe("countChildBoxesByParent", () => {
         { id: "a1", parent_box_id: "a" },
         { id: "a2", parent_box_id: "a" },
         { id: "a1x", parent_box_id: "a1" },
-      ]),
+      ])
     ).toEqual({ [ROOT_BOX_SCOPE]: 2, a: 2, a1: 1 })
   })
 
@@ -83,7 +83,7 @@ describe("normalizeBox", () => {
         wishlist_visibility: "private",
         share_financials: false,
       },
-      { child: 3 },
+      { child: 3 }
     )
     expect(box.sharing).toEqual({
       collectionVisibility: "public",
@@ -175,7 +175,7 @@ describe("overlayOwnerSharingSnapshot", () => {
 
   it("keeps the extra boxes-write bump when the follow-up GET is still on the PUT revision", () => {
     expect(
-      overlayOwnerSharingSnapshot(snapshot, revisionAfterDirectBoxWrite("7"), { ...snapshot, revision: "7" }).revision,
+      overlayOwnerSharingSnapshot(snapshot, revisionAfterDirectBoxWrite("7"), { ...snapshot, revision: "7" }).revision
     ).toBe("8")
   })
 })

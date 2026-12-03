@@ -29,7 +29,8 @@ export async function callGraphRpc(name: string, args: Record<string, unknown>):
     const handler = (await load()).default
     return { data: await handler(args), error: null }
   } catch (error) {
-    const code = typeof error === "object" && error !== null && "code" in error ? (error as { code: unknown }).code : undefined
+    const code =
+      typeof error === "object" && error !== null && "code" in error ? (error as { code: unknown }).code : undefined
     return { data: null, error: { message: error instanceof Error ? error.message : String(error), code } }
   }
 }

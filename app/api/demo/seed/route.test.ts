@@ -63,7 +63,9 @@ describe("POST /api/demo/seed", () => {
       from: vi.fn().mockReturnValue({
         select: vi.fn().mockReturnValue({
           eq: vi.fn().mockReturnValue({
-            maybeSingle: vi.fn().mockResolvedValue({ data: { is_sandbox: false, sandbox_expires_at: null }, error: null }),
+            maybeSingle: vi
+              .fn()
+              .mockResolvedValue({ data: { is_sandbox: false, sandbox_expires_at: null }, error: null }),
           }),
         }),
       }),

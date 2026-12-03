@@ -1,4 +1,4 @@
-import { Theme } from "./types"
+import type { Theme } from "./types"
 import {
   DEFAULT_COLOR_SCHEME,
   DARK_COLOR_SCHEME,
@@ -162,16 +162,10 @@ export function parseImportedColorScheme(jsonString: string): ParsedThemeImport 
 
     let headerFontFamily: FontFamilyId | undefined
     let bodyFontFamily: FontFamilyId | undefined
-    if (
-      typeof file.header_font_family === "string" &&
-      VALID_FONT_IDS.has(file.header_font_family as FontFamilyId)
-    ) {
+    if (typeof file.header_font_family === "string" && VALID_FONT_IDS.has(file.header_font_family as FontFamilyId)) {
       headerFontFamily = file.header_font_family as FontFamilyId
     }
-    if (
-      typeof file.body_font_family === "string" &&
-      VALID_FONT_IDS.has(file.body_font_family as FontFamilyId)
-    ) {
+    if (typeof file.body_font_family === "string" && VALID_FONT_IDS.has(file.body_font_family as FontFamilyId)) {
       bodyFontFamily = file.body_font_family as FontFamilyId
     }
 
@@ -194,10 +188,7 @@ export interface ThemeExportFonts {
 /**
  * Build the theme export object (colors, radius, outline, header_font_family, body_font_family). Omits graph_overlay.
  */
-export function buildThemeExport(
-  theme: Theme,
-  fonts: ThemeExportFonts
-): Record<string, unknown> {
+export function buildThemeExport(theme: Theme, fonts: ThemeExportFonts): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   for (const key of THEME_COLOR_KEYS) {
     const v = theme[key]
@@ -358,10 +349,7 @@ export interface ApplyColorSchemeOptions {
  * Always includes the `--outline-*` variables for the scheme's outline style, so the same
  * keys are set for every theme and can be cleared by key (see ThemeProvider).
  */
-export function applyColorScheme(
-  colors: Theme,
-  options?: ApplyColorSchemeOptions
-): Record<string, string> {
+export function applyColorScheme(colors: Theme, options?: ApplyColorSchemeOptions): Record<string, string> {
   const merged = mergeColorScheme(colors)
   const cssVars: Record<string, string> = {}
 

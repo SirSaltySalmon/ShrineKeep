@@ -1,6 +1,4 @@
 import { describe, expect, it, vi } from "vitest"
-import { loadBoxStatsSeries, loadStatsSnapshot, ROOT_STATS_SCOPE } from "./load-box-stats"
-import { loadBoxSparklines } from "./load-box-sparklines"
 import {
   indexStatsSnapshot,
   snapshotEntryCount,
@@ -20,11 +18,9 @@ import {
   OWNER,
   STRANGER,
 } from "@/lib/stats/testing/collection-fixture"
-import {
-  createFakeSupabase,
-  type FakeSupabaseOptions,
-  type FakeTables,
-} from "@/lib/stats/testing/fake-supabase"
+import { createFakeSupabase, type FakeSupabaseOptions, type FakeTables } from "@/lib/stats/testing/fake-supabase"
+import { loadBoxSparklines } from "./load-box-sparklines"
+import { loadBoxStatsSeries, loadStatsSnapshot, ROOT_STATS_SCOPE } from "./load-box-stats"
 
 type Supabase = Parameters<typeof loadBoxStatsSeries>[0]
 
@@ -36,7 +32,11 @@ function client(tables: FakeTables, userId: string, options: FakeSupabaseOptions
   return { supabase: fake.client as unknown as Supabase, calls: fake.calls }
 }
 
-async function snapshotOf(tables: FakeTables, userId = OWNER, options: FakeSupabaseOptions = {}): Promise<StatsSnapshot> {
+async function snapshotOf(
+  tables: FakeTables,
+  userId = OWNER,
+  options: FakeSupabaseOptions = {}
+): Promise<StatsSnapshot> {
   const { supabase } = client(tables, userId, options)
   const result = await loadStatsSnapshot(supabase, userId, { today: FIXTURE_TODAY })
   if (result.status !== "ok") throw new Error(`expected a snapshot, got ${result.status}`)
@@ -209,7 +209,17 @@ describe("loadStatsSnapshot", () => {
         { id: BOX.shelf, parent_box_id: null },
       ],
       aggregates: {
-        [BOX.shelf]: [1, 10000, 8000, 0, [["2026-01-10", 8000], ["2026-03-01", 1000]], [["2026-01-10", 8000]]],
+        [BOX.shelf]: [
+          1,
+          10000,
+          8000,
+          0,
+          [
+            ["2026-01-10", 8000],
+            ["2026-03-01", 1000],
+          ],
+          [["2026-01-10", 8000]],
+        ],
         [BOX.drawer]: [1, 5050, 6025, 0, [["2026-02-01", 6025]], []],
         [STATS_SNAPSHOT_LOOSE]: [1, 700, 700, 700, [], []],
       },

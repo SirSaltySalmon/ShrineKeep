@@ -2,25 +2,33 @@
 
 import { useState, useEffect, useCallback, useRef } from "react"
 import * as Sentry from "@sentry/nextjs"
+import { Upload, Search as SearchIcon, Trash2, LayoutGrid, Plus, X, Link as LinkIcon } from "lucide-react"
 import { createSupabaseClient } from "@/lib/supabase/client"
-import { Item, Photo, Tag, TAG_COLORS, type TagColor } from "@/lib/types"
+import type { Item, Photo, Tag } from "@/lib/types"
+import { TAG_COLORS, type TagColor } from "@/lib/types"
 import { sortTagsByColorThenName, getTagChipStyle } from "@/lib/utils"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Upload, Search as SearchIcon, Trash2, LayoutGrid, Plus, X, Link as LinkIcon } from "lucide-react"
-import ThumbnailImage from "./thumbnail-image"
 import { ownerPhotoSource } from "@/lib/media/presentation"
 import { uploadOwnedMedia, discardOwnedMedia } from "@/lib/media/upload-client"
+import { buildItemFormSnapshot, diffItemPatch, type ItemFormSnapshot } from "@/lib/item-patch"
+import { createTagInline, loadUserTags, loadWishlistTargetBoxName } from "@/lib/data/item-edit/client"
+import { useCollectionInvalidation } from "@/lib/dashboard/invalidate"
+import ThumbnailImage from "./thumbnail-image"
 import { ThumbnailBadge, ThumbnailActionButtons } from "./thumbnail-content"
 import ImageSearch from "./image-search"
 import ImageGalleryCarousel from "./image-gallery-carousel"
 import ValueGraph from "./value-graph"
 import BoxPickerDialog from "./box-picker-dialog"
-import { buildItemFormSnapshot, diffItemPatch, type ItemFormSnapshot } from "@/lib/item-patch"
-import { createTagInline, loadUserTags, loadWishlistTargetBoxName } from "@/lib/data/item-edit/client"
-import { useCollectionInvalidation } from "@/lib/dashboard/invalidate"
 
 const MAX_PHOTOS = 10
 
@@ -38,9 +46,7 @@ function toLocalPhotos(item: Item | null): LocalPhoto[] {
   if (!item) return []
   const photos = item.photos as Photo[] | undefined
   if (photos?.length) {
-    const sorted = [...photos].sort(
-      (a, b) => new Date(a.uploaded_at).getTime() - new Date(b.uploaded_at).getTime()
-    )
+    const sorted = [...photos].sort((a, b) => new Date(a.uploaded_at).getTime() - new Date(b.uploaded_at).getTime())
     const hasThumb = sorted.some((p) => p.is_thumbnail)
     return sorted.map((p) => ({
       id: p.id,
@@ -76,12 +82,16 @@ function snapshotFromEditor(args: {
     name: args.name.trim(),
     description: args.description.trim() || null,
     current_value: currentValueNum && !Number.isNaN(currentValueNum) ? currentValueNum : null,
-    acquisition_date: args.isWishlist ? null : (args.acquisitionDate || null),
+    acquisition_date: args.isWishlist ? null : args.acquisitionDate || null,
     acquisition_price: args.isWishlist
       ? null
-      : (acquisitionPriceNum != null && !Number.isNaN(acquisitionPriceNum) ? acquisitionPriceNum : null),
+      : acquisitionPriceNum != null && !Number.isNaN(acquisitionPriceNum)
+        ? acquisitionPriceNum
+        : null,
     expected_price: args.isWishlist
-      ? (expectedPriceNum && !Number.isNaN(expectedPriceNum) ? expectedPriceNum : null)
+      ? expectedPriceNum && !Number.isNaN(expectedPriceNum)
+        ? expectedPriceNum
+        : null
       : null,
     thumbnail_url: args.photos.find((p) => p.is_thumbnail)?.url ?? null,
     box_id: args.isWishlist ? null : args.boxId,
@@ -125,8 +135,7 @@ export default function ItemDialog({
   const canSwitchNewItemMode = isNew && !isWishlist
   const [newItemMode, setNewItemMode] = useState<"collection" | "wishlist">(() => defaultNewItemMode)
   const editingWishlistItem = !isNew && !!item?.is_wishlist
-  const effectiveIsWishlist =
-    isWishlist || editingWishlistItem || (canSwitchNewItemMode && newItemMode === "wishlist")
+  const effectiveIsWishlist = isWishlist || editingWishlistItem || (canSwitchNewItemMode && newItemMode === "wishlist")
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [currentValue, setCurrentValue] = useState("")
@@ -162,7 +171,7 @@ export default function ItemDialog({
   useEffect(() => {
     const previews = uploadPreviewUrls.current
     return () => {
-      previews.forEach(url => URL.revokeObjectURL(url))
+      previews.forEach((url) => URL.revokeObjectURL(url))
       previews.clear()
     }
   }, [open])
@@ -243,9 +252,7 @@ export default function ItemDialog({
       setExpectedPrice("")
       setPhotos([])
       setSelectedTagIds([])
-      setWishlistTargetBoxId(
-        !isWishlist && defaultNewItemMode === "wishlist" && boxId ? boxId : null
-      )
+      setWishlistTargetBoxId(!isWishlist && defaultNewItemMode === "wishlist" && boxId ? boxId : null)
       setUnsavedUploadedPhotos(new Set())
       unsavedUploadsRef.current = new Set()
       baselineRef.current = null
@@ -366,19 +373,17 @@ export default function ItemDialog({
   }
 
   const setThumbnailIndex = (index: number) => {
-    setPhotos((prev) =>
-      prev.map((p, i) => ({ ...p, is_thumbnail: i === index }))
-    )
+    setPhotos((prev) => prev.map((p, i) => ({ ...p, is_thumbnail: i === index })))
   }
 
   const removePhoto = async (index: number) => {
     const photoToRemove = photos[index]
-    
+
     // Handle deletion based on photo type:
     // 1. Saved photo (has id and storage_path) -> delete from database and storage
     // 2. Unsaved photo (no id but has storage_path) -> delete from storage only
     // 3. External URL (no storage_path) -> just remove from UI
-    
+
     if (photoToRemove.storage_path) {
       try {
         if (photoToRemove.id) {
@@ -430,7 +435,7 @@ export default function ItemDialog({
         // For unsaved photos, continue with removal from UI
       }
     }
-    
+
     // Remove photo from UI
     setPhotos((prev) => {
       const next = prev.filter((_, i) => i !== index)
@@ -453,7 +458,9 @@ export default function ItemDialog({
     }
 
     // Get current user ID
-    const { data: { user } } = await supabase.auth.getUser()
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
     if (!user) {
       alert("You must be logged in to upload images.")
       return
@@ -504,9 +511,9 @@ export default function ItemDialog({
       const needThumb = next.length === 0
       newPhotos.forEach((photo, i) => {
         if (next.length >= MAX_PHOTOS) return
-        next.push({ 
-          ...photo, 
-          is_thumbnail: needThumb && i === 0 
+        next.push({
+          ...photo,
+          is_thumbnail: needThumb && i === 0,
         })
       })
       return next
@@ -690,26 +697,28 @@ export default function ItemDialog({
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
-          className="max-w-2xl max-h-[90vh] overflow-y-auto min-w-0"
+          className="max-h-[90vh] min-w-0 max-w-2xl overflow-y-auto"
           onInteractOutside={(e) => {
             if (galleryOpen || showImageSearch) e.preventDefault()
           }}
         >
           <DialogHeader className="min-w-0">
-            <DialogTitle>{isNew ? (effectiveIsWishlist ? "Add to Wishlist" : "Add New Item") : "Edit Item"}</DialogTitle>
+            <DialogTitle>
+              {isNew ? (effectiveIsWishlist ? "Add to Wishlist" : "Add New Item") : "Edit Item"}
+            </DialogTitle>
             <DialogDescription>
               {isNew
-                ? (effectiveIsWishlist
-                    ? "Add a wishlist item that can be linked to a box."
-                    : "Add a new item to your collection.")
+                ? effectiveIsWishlist
+                  ? "Add a wishlist item that can be linked to a box."
+                  : "Add a new item to your collection."
                 : "Update item details"}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4 layout-shrink-visible">
+          <div className="layout-shrink-visible space-y-4 py-4">
             {canSwitchNewItemMode && (
-              <div className="justify-between items-center flex space-y-2">
+              <div className="flex items-center justify-between space-y-2">
                 <Label>Item Type</Label>
-                <div className="inline-flex rounded-md sk-outline bg-muted p-1">
+                <div className="sk-outline inline-flex rounded-md bg-muted p-1">
                   <Button
                     type="button"
                     size="sm"
@@ -731,11 +740,7 @@ export default function ItemDialog({
             )}
             <div className="min-w-0">
               <Label>Name *</Label>
-              <Input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Item name"
-              />
+              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Item name" />
             </div>
             <div className="min-w-0">
               <Label>Description</Label>
@@ -747,7 +752,7 @@ export default function ItemDialog({
             </div>
             {effectiveIsWishlist ? (
               <>
-                <div className="grid grid-cols-2 gap-4 min-w-0">
+                <div className="grid min-w-0 grid-cols-2 gap-4">
                   <div className="layout-shrink-visible">
                     <Label>Current Value</Label>
                     <Input
@@ -772,15 +777,10 @@ export default function ItemDialog({
                 <div className="min-w-0 space-y-2">
                   <Label>Associated Collection Box</Label>
                   <div className="flex flex-wrap items-center gap-2">
-                    <div className="rounded-md sk-outline bg-muted/40 px-3 py-2 text-fluid-sm">
+                    <div className="sk-outline text-fluid-sm rounded-md bg-muted/40 px-3 py-2">
                       Selected: {wishlistTargetBoxName ?? (wishlistTargetBoxId ? "Selected box" : "None")}
                     </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setShowBoxPicker(true)}
-                    >
+                    <Button type="button" variant="outline" size="sm" onClick={() => setShowBoxPicker(true)}>
                       Choose box
                     </Button>
                   </div>
@@ -788,7 +788,7 @@ export default function ItemDialog({
               </>
             ) : (
               <>
-                <div className="grid grid-cols-2 gap-4 min-w-0">
+                <div className="grid min-w-0 grid-cols-2 gap-4">
                   <div className="layout-shrink-visible">
                     <Label>Current Value</Label>
                     <Input
@@ -812,32 +812,28 @@ export default function ItemDialog({
                 </div>
                 <div className="min-w-0">
                   <Label>Acquisition Date</Label>
-                  <Input
-                    type="date"
-                    value={acquisitionDate}
-                    onChange={(e) => setAcquisitionDate(e.target.value)}
-                  />
+                  <Input type="date" value={acquisitionDate} onChange={(e) => setAcquisitionDate(e.target.value)} />
                 </div>
               </>
             )}
 
             <div className="min-w-0">
               <Label>Tags</Label>
-              <div className="flex flex-wrap gap-2 mt-1">
+              <div className="mt-1 flex flex-wrap gap-2">
                 {selectedTagIds.map((tagId) => {
                   const tag = userTags.find((t) => t.id === tagId)
                   if (!tag) return null
                   return (
                     <span
                       key={tagId}
-                      className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-fluid-xs font-medium"
+                      className="text-fluid-xs inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-medium"
                       style={getTagChipStyle(tag.color)}
                     >
                       {tag.name}
                       <button
                         type="button"
                         onClick={() => setSelectedTagIds((prev) => prev.filter((id) => id !== tagId))}
-                        className="hover:opacity-80 rounded p-0.5"
+                        className="rounded p-0.5 hover:opacity-80"
                         aria-label={`Remove ${tag.name}`}
                       >
                         <X className="h-3 w-3" />
@@ -850,38 +846,38 @@ export default function ItemDialog({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-7 text-fluid-xs"
+                    className="text-fluid-xs h-7"
                     onClick={() => setTagsDropdownOpen((o) => !o)}
                   >
-                    <Plus className="h-3 w-3 mr-1" />
+                    <Plus className="mr-1 h-3 w-3" />
                     Add tag
                   </Button>
                 )}
               </div>
               {tagsDropdownOpen && !showCreateTag && (
-                <div className="mt-2 p-2 sk-outline rounded-md bg-light-muted space-y-1 max-h-40 overflow-y-auto">
+                <div className="sk-outline mt-2 max-h-40 space-y-1 overflow-y-auto rounded-md bg-light-muted p-2">
                   {userTags
                     .filter((t) => !selectedTagIds.includes(t.id))
                     .map((t) => (
                       <button
                         key={t.id}
                         type="button"
-                        className="w-full text-left px-2 py-1.5 rounded text-fluid-sm hover:bg-muted flex items-center gap-2"
+                        className="text-fluid-sm flex w-full items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-muted"
                         onClick={() => {
                           setSelectedTagIds((prev) => [...prev, t.id])
                           setTagsDropdownOpen(false)
                         }}
                       >
-                        <span className="w-3 h-3 rounded-full shrink-0" style={getTagChipStyle(t.color)} />
+                        <span className="h-3 w-3 shrink-0 rounded-full" style={getTagChipStyle(t.color)} />
                         {t.name}
                       </button>
                     ))}
                   {userTags.filter((t) => !selectedTagIds.includes(t.id)).length === 0 && (
-                    <p className="text-fluid-xs text-muted-foreground px-2">No other tags. Create one below.</p>
+                    <p className="text-fluid-xs px-2 text-muted-foreground">No other tags. Create one below.</p>
                   )}
                   <button
                     type="button"
-                    className="w-full text-left px-2 py-1.5 rounded text-fluid-sm hover:bg-muted font-medium sk-rule-t mt-1 pt-2"
+                    className="text-fluid-sm sk-rule-t mt-1 w-full rounded px-2 py-1.5 pt-2 text-left font-medium hover:bg-muted"
                     onClick={() => {
                       setShowCreateTag(true)
                       setTagsDropdownOpen(false)
@@ -892,8 +888,8 @@ export default function ItemDialog({
                 </div>
               )}
               {showCreateTag && (
-                <div className="mt-2 p-3 sk-outline rounded-md bg-light-muted space-y-2">
-                  <div className="flex gap-2 flex-wrap items-end">
+                <div className="sk-outline mt-2 space-y-2 rounded-md bg-light-muted p-3">
+                  <div className="flex flex-wrap items-end gap-2">
                     <div className="min-w-0 flex-1">
                       <Label className="text-fluid-xs">Tag name</Label>
                       <Input
@@ -908,7 +904,7 @@ export default function ItemDialog({
                       <select
                         value={newTagColor}
                         onChange={(e) => setNewTagColor(e.target.value as TagColor)}
-                        className="mt-0.5 h-9 w-full rounded-md sk-outline-control bg-background px-3 py-1 text-fluid-sm"
+                        className="sk-outline-control text-fluid-sm mt-0.5 h-9 w-full rounded-md bg-background px-3 py-1"
                       >
                         {TAG_COLORS.map((c) => (
                           <option key={c} value={c}>
@@ -941,7 +937,16 @@ export default function ItemDialog({
                     >
                       Create
                     </Button>
-                    <Button type="button" variant="ghost" size="sm" onClick={() => { setShowCreateTag(false); setNewTagName(""); setNewTagColor("blue") }}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setShowCreateTag(false)
+                        setNewTagName("")
+                        setNewTagColor("blue")
+                      }}
+                    >
                       Cancel
                     </Button>
                   </div>
@@ -950,33 +955,25 @@ export default function ItemDialog({
             </div>
 
             <div className="layout-shrink-visible">
-              <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="mb-2 flex items-center justify-between gap-2">
                 <Label>Images (up to {MAX_PHOTOS})</Label>
                 {photos.length > 0 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => openGallery(0)}
-                  >
-                    <LayoutGrid className="h-4 w-4 mr-1" />
+                  <Button type="button" variant="ghost" size="sm" onClick={() => openGallery(0)}>
+                    <LayoutGrid className="mr-1 h-4 w-4" />
                     View gallery
                   </Button>
                 )}
               </div>
-              <p className="text-fluid-xs text-muted-foreground mb-2">
+              <p className="text-fluid-xs mb-2 text-muted-foreground">
                 Thumbnail is used on cards. Select one image as thumbnail; search and upload add images.
               </p>
-              <div className="flex flex-wrap gap-3 mb-2">
+              <div className="mb-2 flex flex-wrap gap-3">
                 {photos.map((p, i) => (
-                  <div
-                    key={i}
-                    className="relative w-24 h-24 rounded-lg sk-outline overflow-hidden bg-muted group"
-                  >
+                  <div key={i} className="sk-outline group relative h-24 w-24 overflow-hidden rounded-lg bg-muted">
                     <div
                       role="button"
                       tabIndex={0}
-                      className="absolute inset-0 block w-full h-full cursor-pointer"
+                      className="absolute inset-0 block h-full w-full cursor-pointer"
                       onClick={() => openGallery(i)}
                       onKeyDown={(e) => e.key === "Enter" && openGallery(i)}
                       aria-label="View full screen"
@@ -988,7 +985,7 @@ export default function ItemDialog({
                       />
                     </div>
                     <div
-                      className="absolute inset-0 flex items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-black/50"
+                      className="absolute inset-0 flex items-center justify-center gap-1 bg-black/50 opacity-0 transition-opacity group-hover:opacity-100"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <ThumbnailActionButtons
@@ -1002,19 +999,19 @@ export default function ItemDialog({
                       />
                     </div>
                     {p.is_thumbnail && (
-                      <ThumbnailBadge className="absolute bottom-0 left-0 right-0 opacity-90 text-center py-0.5" />
+                      <ThumbnailBadge className="absolute bottom-0 left-0 right-0 py-0.5 text-center opacity-90" />
                     )}
                   </div>
                 ))}
               </div>
               {photos.length < MAX_PHOTOS && (
-                <div className="flex flex-wrap gap-2 items-center">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button type="button" variant="outline" onClick={() => setShowImageSearch(true)} className="shrink-0">
-                    <SearchIcon className="h-4 w-4 mr-2" />
+                    <SearchIcon className="mr-2 h-4 w-4" />
                     Search Images
                   </Button>
                   <Button type="button" variant="outline" onClick={() => setShowUrlInput(true)} className="shrink-0">
-                    <LinkIcon className="h-4 w-4 mr-2" />
+                    <LinkIcon className="mr-2 h-4 w-4" />
                     Add Link
                   </Button>
                   <>
@@ -1036,7 +1033,7 @@ export default function ItemDialog({
                       disabled={uploading}
                       className="shrink-0"
                     >
-                      <Upload className="h-4 w-4 mr-2" />
+                      <Upload className="mr-2 h-4 w-4" />
                       {uploading ? "Uploading…" : "Upload"}
                     </Button>
                   </>
@@ -1046,19 +1043,18 @@ export default function ItemDialog({
 
             {!isNew && item && !effectiveIsWishlist && (
               <div className="sk-rule-t pt-4">
-                <ValueGraph itemId={item.id} acquisitionDate={acquisitionDate.trim() || null} currentValue={currentValue} />
+                <ValueGraph
+                  itemId={item.id}
+                  acquisitionDate={acquisitionDate.trim() || null}
+                  currentValue={currentValue}
+                />
               </div>
             )}
           </div>
           <DialogFooter>
             {!isNew && item && (
-              <Button
-                variant="destructive"
-                onClick={handleDelete}
-                disabled={deleting || saving}
-                className="mr-auto"
-              >
-                <Trash2 className="h-4 w-4 mr-2" />
+              <Button variant="destructive" onClick={handleDelete} disabled={deleting || saving} className="mr-auto">
+                <Trash2 className="mr-2 h-4 w-4" />
                 {deleting ? "Deleting..." : "Delete"}
               </Button>
             )}
@@ -1096,9 +1092,7 @@ export default function ItemDialog({
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Add Image URL</DialogTitle>
-              <DialogDescription>
-                Paste or enter an image URL to add it to your item
-              </DialogDescription>
+              <DialogDescription>Paste or enter an image URL to add it to your item</DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
               <div>
@@ -1120,15 +1114,16 @@ export default function ItemDialog({
               </div>
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => {
-                setUrlInputValue("")
-                setShowUrlInput(false)
-              }}>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setUrlInputValue("")
+                  setShowUrlInput(false)
+                }}
+              >
                 Cancel
               </Button>
-              <Button onClick={handleAddUrl}>
-                Add
-              </Button>
+              <Button onClick={handleAddUrl}>Add</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

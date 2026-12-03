@@ -26,15 +26,17 @@ function registry(rows: { id: string; owner_id: string; bucket: string; object_p
         in: (column: string, values: unknown[]) => {
           filters[column] = values
           queries.push({ ...filters })
-          const data = rows.filter(
-            (row) =>
-              Object.keys(filters).every((key) => {
-                const wanted = filters[key]
-                const value = (row as Record<string, unknown>)[key]
-                return Array.isArray(wanted) ? wanted.indexOf(value) >= 0 : wanted === value
-              })
+          const data = rows.filter((row) =>
+            Object.keys(filters).every((key) => {
+              const wanted = filters[key]
+              const value = (row as Record<string, unknown>)[key]
+              return Array.isArray(wanted) ? wanted.indexOf(value) >= 0 : wanted === value
+            })
           )
-          return Promise.resolve({ data: data.map((row) => ({ id: row.id, object_path: row.object_path })), error: null })
+          return Promise.resolve({
+            data: data.map((row) => ({ id: row.id, object_path: row.object_path })),
+            error: null,
+          })
         },
       }
       return builder

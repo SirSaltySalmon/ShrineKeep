@@ -17,7 +17,9 @@ async function main() {
   if (target !== "env") pointGraphAtLocalStack()
   const driver = getGraphDriver()
   await applyGraphSchema(driver, getGraphDatabase())
-  console.log(`Applied ${GRAPH_SCHEMA_STATEMENTS.length} schema statements to the ${target === "env" ? "configured" : "local"} Neo4j.`)
+  console.log(
+    `Applied ${GRAPH_SCHEMA_STATEMENTS.length} schema statements to the ${target === "env" ? "configured" : "local"} Neo4j.`
+  )
 }
 
 main()

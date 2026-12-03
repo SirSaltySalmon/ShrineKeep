@@ -4,10 +4,7 @@ import { parseMoveBoxesRequest } from "@/lib/services/boxes/move-boxes"
 import { parseDeleteBoxesRequest } from "@/lib/services/boxes/delete-boxes"
 import { parseDeleteItemsRequest } from "@/lib/services/items/delete-items"
 import { parseCreateBoxesRequest } from "@/lib/services/boxes/create-boxes"
-import {
-  ensurePasteTreesPresent,
-  parsePasteBoxesRequest,
-} from "@/lib/services/boxes/paste-boxes"
+import { ensurePasteTreesPresent, parsePasteBoxesRequest } from "@/lib/services/boxes/paste-boxes"
 
 describe("service request parsing", () => {
   describe("parseMoveItemsRequest", () => {
@@ -25,9 +22,7 @@ describe("service request parsing", () => {
 
   describe("parseMoveBoxesRequest", () => {
     it("normalizes multi-box request", () => {
-      expect(
-        parseMoveBoxesRequest({ boxIds: ["box-a", "box-b"], targetParentBoxId: "box-root" })
-      ).toEqual({
+      expect(parseMoveBoxesRequest({ boxIds: ["box-a", "box-b"], targetParentBoxId: "box-root" })).toEqual({
         boxIds: ["box-a", "box-b"],
         targetParentBoxId: "box-root",
       })
@@ -77,9 +72,7 @@ describe("service request parsing", () => {
     })
 
     it("throws on empty batch", () => {
-      expect(() => parseCreateBoxesRequest({ boxes: [] })).toThrow(
-        "boxes array must not be empty"
-      )
+      expect(() => parseCreateBoxesRequest({ boxes: [] })).toThrow("boxes array must not be empty")
     })
   })
 
@@ -93,9 +86,7 @@ describe("service request parsing", () => {
     })
 
     it("throws when no trees or source ids are provided", () => {
-      expect(() => ensurePasteTreesPresent([], [])).toThrow(
-        "trees array or sourceRootBoxIds array is required"
-      )
+      expect(() => ensurePasteTreesPresent([], [])).toThrow("trees array or sourceRootBoxIds array is required")
     })
   })
 })

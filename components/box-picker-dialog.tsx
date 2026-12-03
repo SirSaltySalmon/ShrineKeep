@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { createSupabaseClient } from "@/lib/supabase/client"
 import { loadBoxPickerLevel } from "@/lib/data/boxes/client"
-import { Box } from "@/lib/types"
+import type { Box } from "@/lib/types"
 import Breadcrumbs from "@/components/breadcrumbs"
 import {
   Dialog,
@@ -23,12 +23,7 @@ interface BoxPickerDialogProps {
   onConfirm: (boxId: string | null) => void
 }
 
-export default function BoxPickerDialog({
-  open,
-  onOpenChange,
-  initialBoxId,
-  onConfirm,
-}: BoxPickerDialogProps) {
+export default function BoxPickerDialog({ open, onOpenChange, initialBoxId, onConfirm }: BoxPickerDialogProps) {
   const supabase = createSupabaseClient()
   const [currentBoxId, setCurrentBoxId] = useState<string | null>(initialBoxId)
   const [currentBox, setCurrentBox] = useState<Box | null>(null)
@@ -64,29 +59,22 @@ export default function BoxPickerDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[720px] min-w-0">
+      <DialogContent className="min-w-0 sm:max-w-[720px]">
         <DialogHeader className="min-w-0">
           <DialogTitle>Select Collection Box</DialogTitle>
           <DialogDescription>
             Navigate boxes like the dashboard. The selected box is the folder you are currently in.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-2 layout-shrink-visible">
-          <Breadcrumbs
-            currentBoxId={currentBoxId}
-            onBoxClick={(box) => setCurrentBoxId(box?.id ?? null)}
-          />
-          <div className="rounded-md sk-outline bg-muted/40 p-3 text-fluid-sm">
+        <div className="layout-shrink-visible space-y-4 py-2">
+          <Breadcrumbs currentBoxId={currentBoxId} onBoxClick={(box) => setCurrentBoxId(box?.id ?? null)} />
+          <div className="sk-outline text-fluid-sm rounded-md bg-muted/40 p-3">
             Selected box: <span className="font-medium">{currentBox?.name ?? "None (root wishlist)"}</span>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[360px] overflow-y-auto pr-1">
-            {loading && (
-              <div className="text-fluid-sm text-muted-foreground col-span-full">Loading boxes...</div>
-            )}
+          <div className="grid max-h-[360px] grid-cols-1 gap-3 overflow-y-auto pr-1 md:grid-cols-2">
+            {loading && <div className="text-fluid-sm col-span-full text-muted-foreground">Loading boxes...</div>}
             {!loading && childBoxes.length === 0 && (
-              <div className="text-fluid-sm text-muted-foreground col-span-full">
-                No child boxes here.
-              </div>
+              <div className="text-fluid-sm col-span-full text-muted-foreground">No child boxes here.</div>
             )}
             {!loading &&
               childBoxes.map((box) => (
@@ -94,7 +82,7 @@ export default function BoxPickerDialog({
                   key={box.id}
                   role="button"
                   tabIndex={0}
-                  className="cursor-pointer hover:border-primary/50 transition-colors"
+                  className="cursor-pointer transition-colors hover:border-primary/50"
                   onClick={() => setCurrentBoxId(box.id)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") setCurrentBoxId(box.id)
@@ -104,7 +92,7 @@ export default function BoxPickerDialog({
                     <CardTitle className="text-fluid-base truncate">{box.name}</CardTitle>
                   </CardHeader>
                   {box.description && (
-                    <CardContent className="pt-0 text-fluid-sm text-muted-foreground line-clamp-2">
+                    <CardContent className="text-fluid-sm line-clamp-2 pt-0 text-muted-foreground">
                       {box.description}
                     </CardContent>
                   )}

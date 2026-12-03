@@ -39,47 +39,39 @@ export const BOX_SKELETON_FIXTURES: Box[] = DEMO_BOX_ROWS.map((row) => ({
   updated_at: nowIso,
 }))
 
-export const COLLECTION_ITEM_SKELETON_FIXTURES: Item[] = DEMO_COLLECTION_ITEM_SPECS.map(
-  (spec, i) => ({
-    id: DEMO_COLLECTION_ITEM_IDS[i]!,
-    box_id: spec.skeletonBoxId,
-    wishlist_target_box_id: null,
-    user_id: DEMO_SKELETON_USER_ID,
-    name: spec.name,
-    description: spec.description,
-    thumbnail_url: DEMO_PLACEHOLDER_PRIMARY,
-    current_value: spec.current_value,
-    acquisition_date: spec.acquisition_date,
-    acquisition_price: spec.acquisition_price,
-    is_wishlist: false,
-    position: spec.position,
-    created_at: nowIso,
-    updated_at: nowIso,
-    tags: spec.tagNames
-      .map((n) => tagByName.get(n))
-      .filter((t): t is Tag => t != null),
-  })
-)
+export const COLLECTION_ITEM_SKELETON_FIXTURES: Item[] = DEMO_COLLECTION_ITEM_SPECS.map((spec, i) => ({
+  id: DEMO_COLLECTION_ITEM_IDS[i]!,
+  box_id: spec.skeletonBoxId,
+  wishlist_target_box_id: null,
+  user_id: DEMO_SKELETON_USER_ID,
+  name: spec.name,
+  description: spec.description,
+  thumbnail_url: DEMO_PLACEHOLDER_PRIMARY,
+  current_value: spec.current_value,
+  acquisition_date: spec.acquisition_date,
+  acquisition_price: spec.acquisition_price,
+  is_wishlist: false,
+  position: spec.position,
+  created_at: nowIso,
+  updated_at: nowIso,
+  tags: spec.tagNames.map((n) => tagByName.get(n)).filter((t): t is Tag => t != null),
+}))
 
-export const WISHLIST_ITEM_SKELETON_FIXTURES: Item[] = DEMO_WISHLIST_ITEM_SPECS.map(
-  (spec, i) => ({
-    id: DEMO_WISHLIST_ITEM_IDS[i]!,
-    box_id: null,
-    wishlist_target_box_id: spec.skeletonTargetBoxId,
-    user_id: DEMO_SKELETON_USER_ID,
-    name: spec.name,
-    description: spec.description,
-    thumbnail_url: DEMO_PLACEHOLDER_PRIMARY,
-    current_value: undefined,
-    acquisition_date: undefined,
-    acquisition_price: undefined,
-    is_wishlist: true,
-    expected_price: spec.expected_price,
-    position: spec.position,
-    created_at: nowIso,
-    updated_at: nowIso,
-    tags: spec.tagNames
-      .map((n) => tagByName.get(n))
-      .filter((t): t is Tag => t != null),
-  })
-)
+export const WISHLIST_ITEM_SKELETON_FIXTURES: Item[] = DEMO_WISHLIST_ITEM_SPECS.map((spec, i) => ({
+  id: DEMO_WISHLIST_ITEM_IDS[i]!,
+  box_id: null,
+  wishlist_target_box_id: spec.skeletonTargetBoxId,
+  user_id: DEMO_SKELETON_USER_ID,
+  name: spec.name,
+  description: spec.description,
+  thumbnail_url: DEMO_PLACEHOLDER_PRIMARY,
+  current_value: undefined,
+  acquisition_date: undefined,
+  acquisition_price: undefined,
+  is_wishlist: true,
+  expected_price: spec.expected_price,
+  position: spec.position,
+  created_at: nowIso,
+  updated_at: nowIso,
+  tags: spec.tagNames.map((n) => tagByName.get(n)).filter((t): t is Tag => t != null),
+}))

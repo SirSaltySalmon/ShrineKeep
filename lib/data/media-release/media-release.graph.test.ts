@@ -75,7 +75,11 @@ beforeAll(async () => {
   other = world.users[1].id
   seeded = await seedCollection(world, owner, {
     boxes: [
-      { name: "Doomed", items: [{ name: "Doomed item" }], children: [{ name: "Doomed inner", items: [{ name: "Inner item" }] }] },
+      {
+        name: "Doomed",
+        items: [{ name: "Doomed item" }],
+        children: [{ name: "Doomed inner", items: [{ name: "Inner item" }] }],
+      },
     ],
     rootItems: [
       { name: "Delete me" },
@@ -143,7 +147,9 @@ describe("releasing graph photos queues their assets", () => {
     await graphPhoto(seeded.itemIds["Doomed item"], top.path, top.id)
     await graphPhoto(seeded.itemIds["Inner item"], inner.path, inner.id)
     await graphPhoto(seeded.itemIds["Inner item"], pathOnly.path, null)
-    await expect(deleteBoxes(world.owner.supabase as never, owner, [seeded.boxIds["Doomed"]], "delete-all")).resolves.toEqual({
+    await expect(
+      deleteBoxes(world.owner.supabase as never, owner, [seeded.boxIds["Doomed"]], "delete-all")
+    ).resolves.toEqual({
       deletedCount: 1,
     })
     await flush()
@@ -181,7 +187,10 @@ describe("releasing graph photos queues their assets", () => {
     await applyItemPatch({
       supabase: world.owner.supabase as never,
       userId: owner,
-      patch: { id: seeded.itemIds["Edit swap"], photos: { update: [{ id: photoId, asset_id: b.id, storage_path: b.path }] } },
+      patch: {
+        id: seeded.itemIds["Edit swap"],
+        photos: { update: [{ id: photoId, asset_id: b.id, storage_path: b.path }] },
+      },
       graphDeps: { service: () => world.service },
     })
     await flush()

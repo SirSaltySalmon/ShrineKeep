@@ -19,12 +19,7 @@ import {
 import { indexStatsSnapshot, snapshotScopeStats, STATS_SNAPSHOT_ROOT } from "@/lib/stats/stats-snapshot"
 import { loadBoxSparklines } from "@/lib/services/boxes/load-box-sparklines"
 import type { BoxStatsSeries } from "@/lib/stats/box-stats-series"
-import {
-  addGraphValuePoint,
-  deleteGraphValuePoint,
-  listGraphValueHistory,
-  updateGraphValuePointDate,
-} from "./neo4j"
+import { addGraphValuePoint, deleteGraphValuePoint, listGraphValueHistory, updateGraphValuePointDate } from "./neo4j"
 import {
   addSupabaseValuePoint,
   deleteSupabaseValuePoint,
@@ -240,7 +235,12 @@ describe("stats slice: owner stats and value history", () => {
     })
 
     it("several boxes, including a box and its own descendant", async () => {
-      const entries = await bothStats([seeded.boxIds.Drawer, seeded.boxIds.Shelf, seeded.boxIds.Cabinet, seeded.boxIds.Tin])
+      const entries = await bothStats([
+        seeded.boxIds.Drawer,
+        seeded.boxIds.Shelf,
+        seeded.boxIds.Cabinet,
+        seeded.boxIds.Tin,
+      ])
       expect(entries).toHaveLength(4)
     })
 
@@ -290,9 +290,19 @@ describe("stats slice: owner stats and value history", () => {
     })
 
     it("sparklines", async () => {
-      const ids = [seeded.boxIds.Shelf, seeded.boxIds.Empty, seeded.boxIds.Cabinet, seeded.boxIds.Drawer, strangerSeeded.boxIds.Vault]
-      const pg = await onBackend("supabase", () => loadBoxSparklines(pgClient(), owner, ids, { today: TODAY, maxPoints: 3 }))
-      const graph = await onBackend("neo4j", () => loadBoxSparklines(pgClient(), owner, ids, { today: TODAY, maxPoints: 3 }))
+      const ids = [
+        seeded.boxIds.Shelf,
+        seeded.boxIds.Empty,
+        seeded.boxIds.Cabinet,
+        seeded.boxIds.Drawer,
+        strangerSeeded.boxIds.Vault,
+      ]
+      const pg = await onBackend("supabase", () =>
+        loadBoxSparklines(pgClient(), owner, ids, { today: TODAY, maxPoints: 3 })
+      )
+      const graph = await onBackend("neo4j", () =>
+        loadBoxSparklines(pgClient(), owner, ids, { today: TODAY, maxPoints: 3 })
+      )
       expect(graph).toEqual(pg)
       expect(Object.keys(graph).sort()).toEqual(
         [seeded.boxIds.Shelf, seeded.boxIds.Empty, seeded.boxIds.Cabinet, seeded.boxIds.Drawer].sort()
@@ -388,12 +398,18 @@ describe("stats slice: owner stats and value history", () => {
       expect(graph.snapshot.revision).toBe(String(now.graph))
 
       const pgOptions = { today: TODAY, haveRevision: String(now.pg) }
-      expect(await onBackend("supabase", () => loadStatsSnapshot(pgClient(), owner, pgOptions))).toEqual({ status: "unchanged" })
-      expect(await onBackend("supabase", () => loadStatsSnapshot(pgClient(), owner, { ...pgOptions, rpc: false }))).toEqual({
+      expect(await onBackend("supabase", () => loadStatsSnapshot(pgClient(), owner, pgOptions))).toEqual({
         status: "unchanged",
       })
       expect(
-        await onBackend("neo4j", () => loadStatsSnapshot(pgClient(), owner, { today: TODAY, haveRevision: String(now.graph) }))
+        await onBackend("supabase", () => loadStatsSnapshot(pgClient(), owner, { ...pgOptions, rpc: false }))
+      ).toEqual({
+        status: "unchanged",
+      })
+      expect(
+        await onBackend("neo4j", () =>
+          loadStatsSnapshot(pgClient(), owner, { today: TODAY, haveRevision: String(now.graph) })
+        )
       ).toEqual({ status: "unchanged" })
 
       const stale = { today: TODAY, haveRevision: "0" }
@@ -412,7 +428,15 @@ describe("stats slice: owner stats and value history", () => {
       rows
         .slice()
         .sort((a, b) =>
-          a.recorded_at < b.recorded_at ? -1 : a.recorded_at > b.recorded_at ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+          a.recorded_at < b.recorded_at
+            ? -1
+            : a.recorded_at > b.recorded_at
+              ? 1
+              : a.id < b.id
+                ? -1
+                : a.id > b.id
+                  ? 1
+                  : 0
         )
 
     it("returns the same rows for the owner's item", async () => {
@@ -434,7 +458,9 @@ describe("stats slice: owner stats and value history", () => {
 
     it("accepts an upper-case item id", async () => {
       const itemId = seeded.itemIds["Drawer ring"]
-      expect(await listGraphValueHistory(owner, itemId.toUpperCase())).toEqual(await listGraphValueHistory(owner, itemId))
+      expect(await listGraphValueHistory(owner, itemId.toUpperCase())).toEqual(
+        await listGraphValueHistory(owner, itemId)
+      )
     })
   })
 
@@ -442,7 +468,8 @@ describe("stats slice: owner stats and value history", () => {
     it("adds a value point with a date", async () => {
       const itemId = seeded.itemIds["Cabinet bowl"]
       const snapshot = await bothWrite(async (side) => {
-        if (side === "pg") return addSupabaseValuePoint(world.owner.supabase, itemId, 12.345, "2026-06-01T09:15:00.000Z")
+        if (side === "pg")
+          return addSupabaseValuePoint(world.owner.supabase, itemId, 12.345, "2026-06-01T09:15:00.000Z")
         return addGraphValuePoint(owner, itemId, toStoredValue(12.345) as number, "2026-06-01T09:15:00.000Z")
       })
       expect(snapshot.valuePoints).toContain("Cabinet bowl | 12.35 | 2026-06-01T09:15:00.000Z")
@@ -475,7 +502,8 @@ describe("stats slice: owner stats and value history", () => {
     it("changes a value point's date", async () => {
       const [point] = await pointIds(seeded.itemIds["Drawer ring"])
       const snapshot = await bothWrite(async (side) => {
-        if (side === "pg") return updateSupabaseValuePointDate(world.owner.supabase, point.id, "2026-07-04T18:00:00.000Z")
+        if (side === "pg")
+          return updateSupabaseValuePointDate(world.owner.supabase, point.id, "2026-07-04T18:00:00.000Z")
         return updateGraphValuePointDate(owner, point.id, "2026-07-04T18:00:00.000Z")
       })
       expect(snapshot.valuePoints).toContain("Drawer ring | 0.1 | 2026-07-04T18:00:00.000Z")
@@ -498,7 +526,9 @@ describe("stats slice: owner stats and value history", () => {
           : updateGraphValuePointDate(owner, foreign.id, "2020-01-01T00:00:00.000Z")
       )
       await bothNoop((side) =>
-        side === "pg" ? deleteSupabaseValuePoint(world.owner.supabase, foreign.id) : deleteGraphValuePoint(owner, foreign.id)
+        side === "pg"
+          ? deleteSupabaseValuePoint(world.owner.supabase, foreign.id)
+          : deleteGraphValuePoint(owner, foreign.id)
       )
     })
 
@@ -523,7 +553,13 @@ describe("stats slice: owner stats and value history", () => {
       await bothNoop((side) =>
         side === "pg" ? deleteSupabaseValuePoint(world.owner.supabase, unknown) : deleteGraphValuePoint(owner, unknown)
       )
-      await bothNoop((side) => (side === "pg" ? addSupabaseValuePoint(world.owner.supabase, unknown, 1) : addGraphValuePoint(owner, unknown, 1, null)), true)
+      await bothNoop(
+        (side) =>
+          side === "pg"
+            ? addSupabaseValuePoint(world.owner.supabase, unknown, 1)
+            : addGraphValuePoint(owner, unknown, 1, null),
+        true
+      )
     })
 
     it("refuses a box id given as an item id", async () => {

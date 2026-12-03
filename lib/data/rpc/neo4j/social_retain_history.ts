@@ -49,15 +49,41 @@ const UNITS: Record<string, { months?: number; days?: number; micros?: number }>
   millennium: { months: 12_000 },
 }
 const ALIASES: Record<string, string> = {
-  us: "microsecond", usec: "microsecond", usecs: "microsecond", microseconds: "microsecond",
-  ms: "millisecond", msec: "millisecond", msecs: "millisecond", milliseconds: "millisecond",
-  s: "second", sec: "second", secs: "second", seconds: "second",
-  m: "minute", min: "minute", mins: "minute", minutes: "minute",
-  h: "hour", hr: "hour", hrs: "hour", hours: "hour",
-  d: "day", days: "day", w: "week", weeks: "week",
-  mon: "month", mons: "month", months: "month",
-  y: "year", yr: "year", yrs: "year", years: "year",
-  decades: "decade", centuries: "century", millennia: "millennium", millenniums: "millennium",
+  us: "microsecond",
+  usec: "microsecond",
+  usecs: "microsecond",
+  microseconds: "microsecond",
+  ms: "millisecond",
+  msec: "millisecond",
+  msecs: "millisecond",
+  milliseconds: "millisecond",
+  s: "second",
+  sec: "second",
+  secs: "second",
+  seconds: "second",
+  m: "minute",
+  min: "minute",
+  mins: "minute",
+  minutes: "minute",
+  h: "hour",
+  hr: "hour",
+  hrs: "hour",
+  hours: "hour",
+  d: "day",
+  days: "day",
+  w: "week",
+  weeks: "week",
+  mon: "month",
+  mons: "month",
+  months: "month",
+  y: "year",
+  yr: "year",
+  yrs: "year",
+  years: "year",
+  decades: "decade",
+  centuries: "century",
+  millennia: "millennium",
+  millenniums: "millennium",
 }
 
 /**
@@ -84,7 +110,10 @@ export function parseInterval(text: string): Interval | null {
     return true
   }
 
-  const iso = /^p(?:(-?\d+(?:\.\d+)?)y)?(?:(-?\d+(?:\.\d+)?)m)?(?:(-?\d+(?:\.\d+)?)w)?(?:(-?\d+(?:\.\d+)?)d)?(?:t(?:(-?\d+(?:\.\d+)?)h)?(?:(-?\d+(?:\.\d+)?)m)?(?:(-?\d+(?:\.\d+)?)s)?)?$/.exec(source)
+  const iso =
+    /^p(?:(-?\d+(?:\.\d+)?)y)?(?:(-?\d+(?:\.\d+)?)m)?(?:(-?\d+(?:\.\d+)?)w)?(?:(-?\d+(?:\.\d+)?)d)?(?:t(?:(-?\d+(?:\.\d+)?)h)?(?:(-?\d+(?:\.\d+)?)m)?(?:(-?\d+(?:\.\d+)?)s)?)?$/.exec(
+      source
+    )
   if (iso) {
     if (source === "p" || source.endsWith("t")) return null
     const units = ["year", "month", "week", "day", "hour", "minute", "second"]

@@ -1,7 +1,7 @@
-import { createSupabaseServerClient } from "@/lib/supabase/server"
-import { requireMutableUser } from "@/lib/judge/require-mutable-user"
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
+import { createSupabaseServerClient } from "@/lib/supabase/server"
+import { requireMutableUser } from "@/lib/judge/require-mutable-user"
 import { flattenBoxCopyTreesForAtomicPaste } from "@/lib/api/copy-expand"
 import { itemCapResponse } from "@/lib/api/item-cap-error"
 import { buildDemoBoxCopyPayloads } from "@/lib/demo/build-demo-paste-trees"
@@ -56,8 +56,7 @@ export async function POST(_request: NextRequest) {
 
     return NextResponse.json({ success: true, createdBoxIds })
   } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : "Failed to seed demo data"
+    const message = error instanceof Error ? error.message : "Failed to seed demo data"
     console.error("demo seed:", error)
     return NextResponse.json({ error: message }, { status: 500 })
   }

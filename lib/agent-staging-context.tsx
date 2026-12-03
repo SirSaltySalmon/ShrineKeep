@@ -39,9 +39,7 @@ export function AgentStagingProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <AgentStagingContext.Provider
-      value={{ batches, expanded, addBatch, removeBatch, updateBatch, setExpanded }}
-    >
+    <AgentStagingContext.Provider value={{ batches, expanded, addBatch, removeBatch, updateBatch, setExpanded }}>
       {children}
     </AgentStagingContext.Provider>
   )

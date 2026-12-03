@@ -152,10 +152,17 @@ export function isJsonObject(value: unknown): value is Record<string, unknown> {
  */
 export function parseTimestamptz(value: string): string | null {
   const match =
-    /^\s*(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?)?\s*(Z|[+-]\d{2}(?::?\d{2})?)?\s*$/i.exec(value)
+    /^\s*(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?)?\s*(Z|[+-]\d{2}(?::?\d{2})?)?\s*$/i.exec(
+      value
+    )
   if (!match) return null
   const [, y, mo, d, h = "0", mi = "0", s = "0", fraction = "", zone] = match
-  const year = Number(y), month = Number(mo), day = Number(d), hour = Number(h), minute = Number(mi), second = Number(s)
+  const year = Number(y),
+    month = Number(mo),
+    day = Number(d),
+    hour = Number(h),
+    minute = Number(mi),
+    second = Number(s)
   if (month < 1 || month > 12 || day < 1 || hour > 23 || minute > 59 || second > 59) return null
   const base = Date.UTC(year, month - 1, day, hour, minute, second)
   const check = new Date(Date.UTC(year, month - 1, day))

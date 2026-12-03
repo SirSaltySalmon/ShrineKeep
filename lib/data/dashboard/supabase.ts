@@ -92,11 +92,7 @@ export function createSupabaseDashboard(supabase: SupabaseClient): DashboardData
     },
 
     async listFolderItems(userId, boxId, search) {
-      let query = supabase
-        .from("items")
-        .select(ITEM_WITH_EMBEDS_SELECT)
-        .eq("user_id", userId)
-        .eq("is_wishlist", false)
+      let query = supabase.from("items").select(ITEM_WITH_EMBEDS_SELECT).eq("user_id", userId).eq("is_wishlist", false)
       if (boxId) {
         query = query.eq("box_id", boxId)
       } else {
@@ -153,11 +149,7 @@ export async function loadBoxPathFromSupabase(
   let currentId: string | null = boxId
 
   while (currentId) {
-    const { data } = (await supabase
-      .from("boxes")
-      .select("*")
-      .eq("id", currentId)
-      .single()) as { data: Box | null }
+    const { data } = (await supabase.from("boxes").select("*").eq("id", currentId).single()) as { data: Box | null }
     if (shouldStop()) return null
 
     if (data) {
@@ -289,11 +281,7 @@ interface BoxTreePages {
 }
 
 /** The box rows of `loadSupabaseBoxTreeInTwoSteps`, and how many requests they took. */
-async function readBoxTreePages(
-  supabase: SupabaseClient,
-  userId: string,
-  maxBoxes: number
-): Promise<BoxTreePages> {
+async function readBoxTreePages(supabase: SupabaseClient, userId: string, maxBoxes: number): Promise<BoxTreePages> {
   const page = (from: number, to: number, count?: "exact") =>
     supabase
       .from("boxes")
@@ -322,7 +310,7 @@ async function readBoxTreePages(
     })
   } else {
     // No count came back: read on until a short page.
-    for (let last = rows.length; last > 0 && rows.length <= maxBoxes; ) {
+    for (let last = rows.length; last > 0 && rows.length <= maxBoxes;) {
       const next = await page(rows.length, rows.length + last - 1)
       pages++
       if (next.error) throw next.error

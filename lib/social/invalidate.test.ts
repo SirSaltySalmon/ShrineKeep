@@ -24,7 +24,12 @@ describe("applySocialMutation", () => {
     const queryClient = new QueryClient()
     const publicKey = sharingKeys.public(blocked, { kind: "authenticated", userId: actor }, { surface: "profile" })
     queryClient.setQueryData(publicKey, { id: blocked, nickname: "Ada", bio: "secret", relationship: "friends" })
-    queryClient.setQueryData(publicProfileKey(blocked), { id: blocked, nickname: "Ada", bio: "secret", relationship: "friends" })
+    queryClient.setQueryData(publicProfileKey(blocked), {
+      id: blocked,
+      nickname: "Ada",
+      bio: "secret",
+      relationship: "friends",
+    })
     queryClient.setQueryData(publicOwnerKey(blocked).concat("wishlist"), { entries: [{ id: "wish-1" }] })
     queryClient.setQueryData(socialFriendsKey(actor, "", null), {
       entries: [
@@ -44,7 +49,9 @@ describe("applySocialMutation", () => {
     expect(queryClient.getQueryData(publicKey)).toBeUndefined()
     expect(queryClient.getQueryData(publicProfileKey(blocked))).toBeUndefined()
     expect(queryClient.getQueryData(publicOwnerKey(blocked).concat("wishlist"))).toBeUndefined()
-    const friends = queryClient.getQueryData(socialFriendsKey(actor, "", null)) as { entries: Array<{ profile: { id: string } }> }
+    const friends = queryClient.getQueryData(socialFriendsKey(actor, "", null)) as {
+      entries: Array<{ profile: { id: string } }>
+    }
     expect(friends.entries.map((entry) => entry.profile.id)).toEqual([other])
   })
 
@@ -53,7 +60,11 @@ describe("applySocialMutation", () => {
     const publicKey = sharingKeys.public(blocked, { kind: "guest" }, { surface: "profile" })
     queryClient.setQueryData(publicKey, { id: blocked, nickname: "Ada" })
     queryClient.setQueryData(publicProfileKey(blocked), { id: blocked, nickname: "Ada" })
-    applySocialMutation(queryClient, { revision: "5", invalidated: ["friends"] }, { actorId: actor, targetUserId: blocked })
+    applySocialMutation(
+      queryClient,
+      { revision: "5", invalidated: ["friends"] },
+      { actorId: actor, targetUserId: blocked }
+    )
     expect(queryClient.getQueryData(publicKey)).toEqual({ id: blocked, nickname: "Ada" })
     expect(queryClient.getQueryData(publicProfileKey(blocked))).toEqual({ id: blocked, nickname: "Ada" })
   })

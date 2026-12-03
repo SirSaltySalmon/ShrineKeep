@@ -59,7 +59,12 @@ export function booleanArg(value: unknown): boolean | null {
 /** `bigint` argument, returned as a canonical decimal string (so `"007"` compares equal to `"7"`). */
 export function bigintArg(value: unknown): string | null {
   if (absent(value)) return null
-  const text = typeof value === "number" && Number.isInteger(value) ? String(value) : typeof value === "string" ? value.trim() : null
+  const text =
+    typeof value === "number" && Number.isInteger(value)
+      ? String(value)
+      : typeof value === "string"
+        ? value.trim()
+        : null
   if (text === null || !/^[+-]?\d+$/.test(text)) {
     throw new ArgumentCastError("22P02", `invalid input syntax for type bigint: "${String(value)}"`)
   }

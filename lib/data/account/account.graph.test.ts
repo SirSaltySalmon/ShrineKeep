@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { randomUUID } from "node:crypto"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import {
   createParityWorld,
   seedCollection,
@@ -110,12 +110,10 @@ describe("deleteGraphAccount", () => {
       friend,
     ])
     const notify = (recipient: string, actor: string, kind: string) =>
-      db.query("INSERT INTO public.social_notifications (recipient_id, actor_id, kind, event_id) VALUES ($1, $2, $3, $4)", [
-        recipient,
-        actor,
-        kind,
-        randomUUID(),
-      ])
+      db.query(
+        "INSERT INTO public.social_notifications (recipient_id, actor_id, kind, event_id) VALUES ($1, $2, $3, $4)",
+        [recipient, actor, kind, randomUUID()]
+      )
     await notify(victim, other, "request")
     await notify(friend, victim, "acceptance")
     await notify(friend, other, "acceptance")
@@ -203,7 +201,10 @@ describe("clearGraphAvatar", () => {
         [user.id, `${user.id}/avatar.png`]
       )
       assetIds.push(asset.rows[0].id as string)
-      await world.pg.query("INSERT INTO public.public_profiles (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING", [user.id])
+      await world.pg.query(
+        "INSERT INTO public.public_profiles (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING",
+        [user.id]
+      )
       await world.pg.query("UPDATE public.public_profiles SET avatar_asset_id = $2 WHERE user_id = $1", [
         user.id,
         asset.rows[0].id,

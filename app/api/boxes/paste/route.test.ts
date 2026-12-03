@@ -65,7 +65,10 @@ describe("POST /api/boxes/paste", () => {
     mockGetOwnedBoxIdSet.mockResolvedValue(new Set<string>())
 
     const response = await POST(
-      makeRequest({ trees: [{ name: "Root", children: [], items: [], wishlist_items: [] }], targetParentBoxId: "box-1" }) as any
+      makeRequest({
+        trees: [{ name: "Root", children: [], items: [], wishlist_items: [] }],
+        targetParentBoxId: "box-1",
+      }) as any
     )
     expect(response.status).toBe(400)
     await expect(response.json()).resolves.toEqual({

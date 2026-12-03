@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { deletePhotoRowsAndUnreferencedStorage } from "./photo-storage"
 
-function makeSupabase(opts: {
-  remainingRefs: Array<{ id: string; storage_path: string }>
-}) {
+function makeSupabase(opts: { remainingRefs: Array<{ id: string; storage_path: string }> }) {
   const remove = vi.fn().mockResolvedValue({ error: null })
   const photosDeleteIn = vi.fn().mockResolvedValue({ error: null })
   const photosDelete = vi.fn().mockReturnValue({ in: photosDeleteIn })

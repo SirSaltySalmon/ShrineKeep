@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Box, Item } from "@/lib/types"
+import { Copy, ClipboardPaste, Trash2, X } from "lucide-react"
+import type { Box, Item } from "@/lib/types"
 import { useCopiedItem } from "@/lib/copied-item-context"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -14,7 +15,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Copy, ClipboardPaste, Trash2, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export interface PasteTarget {
@@ -75,13 +75,7 @@ export function SelectionActionBar({
   isPro = true,
   className,
 }: SelectionActionBarProps) {
-  const {
-    copiedItemRefs,
-    setCopiedItemRefs,
-    copiedBoxRefs,
-    setCopiedBoxRefs,
-    clearClipboard,
-  } = useCopiedItem()
+  const { copiedItemRefs, setCopiedItemRefs, copiedBoxRefs, setCopiedBoxRefs, clearClipboard } = useCopiedItem()
   const [pasting, setPasting] = useState(false)
   const [copying, setCopying] = useState(false)
   const [copiedDone, setCopiedDone] = useState(false)
@@ -100,10 +94,7 @@ export function SelectionActionBar({
   const selectedBoxNames = selectedBoxes.map((b) => b.name)
   const deleteBoxNamesMatch =
     selectedBoxes.length === 0 ||
-    selectedBoxNames
-      .slice()
-      .sort()
-      .join(", ") ===
+    selectedBoxNames.slice().sort().join(", ") ===
       deleteBoxConfirmNames
         .split(/,\s*/)
         .map((s) => s.trim())
@@ -178,10 +169,7 @@ export function SelectionActionBar({
       onItemCapReached
     ) {
       let fromTreeRefs = copiedBoxRefs?.estimatedCreateCount ?? 0
-      if (
-        copiedBoxRefs?.estimatedCreateCount == null &&
-        copiedBoxRefs?.rootBoxIds?.length
-      ) {
+      if (copiedBoxRefs?.estimatedCreateCount == null && copiedBoxRefs?.rootBoxIds?.length) {
         const countRes = await fetch("/api/boxes/subtree/count", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -218,7 +206,7 @@ export function SelectionActionBar({
             targetParentBoxId: pasteTarget.boxId,
           }),
         })
-        const data = await res.json().catch(() => ({} as { error?: string }))
+        const data = await res.json().catch(() => ({}) as { error?: string })
         if (res.status === 403 && data.error === "item_limit_reached") {
           onItemCapReached?.()
           return
@@ -240,7 +228,7 @@ export function SelectionActionBar({
             },
           }),
         })
-        const data = await res.json().catch(() => ({} as { error?: string }))
+        const data = await res.json().catch(() => ({}) as { error?: string })
         if (res.status === 403 && data.error === "item_limit_reached") {
           onItemCapReached?.()
           return
@@ -336,12 +324,12 @@ export function SelectionActionBar({
     <>
       <div
         className={cn(
-          "fixed bottom-0 left-0 right-0 z-40 flex items-center justify-between gap-4 sk-rule-t bg-card/95 backdrop-blur px-4 py-3.5 sk-flat-bar rounded-t-2xl",
-          "animate-in slide-in-from-bottom duration-200",
+          "sk-rule-t sk-flat-bar fixed bottom-0 left-0 right-0 z-40 flex items-center justify-between gap-4 rounded-t-2xl bg-card/95 px-4 py-3.5 backdrop-blur",
+          "duration-200 animate-in slide-in-from-bottom",
           className
         )}
       >
-        <p className="text-sm text-muted-foreground truncate min-w-0">{summaryText}</p>
+        <p className="min-w-0 truncate text-sm text-muted-foreground">{summaryText}</p>
         <div className="flex items-center gap-2">
           <Button
             type="button"
@@ -351,7 +339,7 @@ export function SelectionActionBar({
             disabled={!hasSelection || copying}
             className="rounded-lg"
           >
-            <Copy className="h-4 w-4 mr-1.5" />
+            <Copy className="mr-1.5 h-4 w-4" />
             {copying ? "Copying…" : copiedDone ? "Copied!" : "Copy"}
           </Button>
           {canPaste && (
@@ -363,7 +351,7 @@ export function SelectionActionBar({
               disabled={pasting}
               className="rounded-lg"
             >
-              <ClipboardPaste className="h-4 w-4 mr-1.5" />
+              <ClipboardPaste className="mr-1.5 h-4 w-4" />
               {pasting ? "Pasting…" : pastedDone ? "Pasted!" : "Paste"}
             </Button>
           )}
@@ -375,7 +363,7 @@ export function SelectionActionBar({
             disabled={deleting || !hasSelection}
             className="rounded-lg"
           >
-            <Trash2 className="h-4 w-4 mr-1.5" />
+            <Trash2 className="mr-1.5 h-4 w-4" />
             {deleting ? "Deleting…" : "Delete"}
           </Button>
           <Button
@@ -386,14 +374,14 @@ export function SelectionActionBar({
             className="rounded-lg"
             aria-label={hasSelection ? "Clear selection" : "Dismiss and clear clipboard"}
           >
-            <X className="h-4 w-4 mr-1.5" />
+            <X className="mr-1.5 h-4 w-4" />
             {hasSelection ? "Clear" : "Dismiss"}
           </Button>
         </div>
       </div>
 
       <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[500px]">
           <DialogHeader>
             <DialogTitle>Delete selection</DialogTitle>
             <DialogDescription>
@@ -403,8 +391,8 @@ export function SelectionActionBar({
           <div className="space-y-4 py-2">
             {selectedItems.length > 0 && (
               <div>
-                <p className="text-sm font-medium mb-1">Items ({selectedItems.length})</p>
-                <ul className="text-sm text-muted-foreground list-disc list-inside">
+                <p className="mb-1 text-sm font-medium">Items ({selectedItems.length})</p>
+                <ul className="list-inside list-disc text-sm text-muted-foreground">
                   {selectedItems.slice(0, 10).map((i) => (
                     <li key={i.id}>{i.name}</li>
                   ))}
@@ -414,8 +402,8 @@ export function SelectionActionBar({
             )}
             {selectedBoxes.length > 0 && (
               <div>
-                <p className="text-sm font-medium mb-1">Boxes ({selectedBoxes.length})</p>
-                <ul className="text-sm text-muted-foreground list-disc list-inside mb-2">
+                <p className="mb-1 text-sm font-medium">Boxes ({selectedBoxes.length})</p>
+                <ul className="mb-2 list-inside list-disc text-sm text-muted-foreground">
                   {selectedBoxes.map((b) => (
                     <li key={b.id}>{b.name}</li>
                   ))}
@@ -423,7 +411,7 @@ export function SelectionActionBar({
                 <div className="space-y-2">
                   <Label className="text-sm">
                     Type the box names to confirm (comma-separated):{" "}
-                    <span className="font-normal text-muted-foreground layout-shrink-visible">
+                    <span className="layout-shrink-visible font-normal text-muted-foreground">
                       {selectedBoxNames.join(", ")}
                     </span>
                   </Label>
@@ -432,10 +420,10 @@ export function SelectionActionBar({
                   value={deleteBoxConfirmNames}
                   onChange={(e) => setDeleteBoxConfirmNames(e.target.value)}
                   placeholder="Box name, Box name 2, ..."
-                  className="font-mono text-sm layout-shrink-visible"
+                  className="layout-shrink-visible font-mono text-sm"
                 />
-                <div className="flex flex-col gap-2 mt-2">
-                  <label className="flex items-start gap-2 text-sm cursor-pointer">
+                <div className="mt-2 flex flex-col gap-2">
+                  <label className="flex cursor-pointer items-start gap-2 text-sm">
                     <input
                       type="radio"
                       name="delete-mode"
@@ -445,7 +433,7 @@ export function SelectionActionBar({
                     />
                     <span>Delete all contents</span>
                   </label>
-                  <label className="flex items-start gap-2 text-sm cursor-pointer">
+                  <label className="flex cursor-pointer items-start gap-2 text-sm">
                     <input
                       type="radio"
                       name="delete-mode"
@@ -455,11 +443,9 @@ export function SelectionActionBar({
                     />
                     <span>
                       <strong>Move contents up:</strong> Move this box&apos;s items and sub-boxes{" "}
-                      {selectedBoxes.every((box) => !box.parent_box_id)
-                        ? "to the top level"
-                        : "into the box above it"}
-                      , then delete this box. Anything inside will follow the parent&apos;s sharing
-                      settings, which may make it visible to more people.
+                      {selectedBoxes.every((box) => !box.parent_box_id) ? "to the top level" : "into the box above it"},
+                      then delete this box. Anything inside will follow the parent&apos;s sharing settings, which may
+                      make it visible to more people.
                     </span>
                   </label>
                 </div>
@@ -473,9 +459,7 @@ export function SelectionActionBar({
             <Button
               variant="destructive"
               onClick={handleDeleteConfirm}
-              disabled={
-                (selectedBoxes.length > 0 && !deleteBoxNamesMatch) || deleting
-              }
+              disabled={(selectedBoxes.length > 0 && !deleteBoxNamesMatch) || deleting}
             >
               Delete
             </Button>

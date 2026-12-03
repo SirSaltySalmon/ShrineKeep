@@ -65,17 +65,10 @@ describe("POST /api/boxes/move", () => {
     })
     mockMoveBoxes.mockResolvedValue({ movedCount: 1 })
 
-    const response = await POST(
-      makeRequest({ boxIds: ["box-a"], targetParentBoxId: "box-parent" }) as any
-    )
+    const response = await POST(makeRequest({ boxIds: ["box-a"], targetParentBoxId: "box-parent" }) as any)
 
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({ success: true, movedCount: 1 })
-    expect(mockMoveBoxes).toHaveBeenCalledWith(
-      expect.anything(),
-      "user-1",
-      ["box-a"],
-      "box-parent"
-    )
+    expect(mockMoveBoxes).toHaveBeenCalledWith(expect.anything(), "user-1", ["box-a"], "box-parent")
   })
 })

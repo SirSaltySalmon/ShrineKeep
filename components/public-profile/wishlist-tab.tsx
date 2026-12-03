@@ -8,11 +8,7 @@ import ItemCard from "@/components/item-card"
 import { PublicItemDetailDialog } from "@/components/public-profile/item-detail-dialog"
 import { ListState } from "@/components/social/list-state"
 import { sharingKeys } from "@/lib/sharing/cache-keys"
-import {
-  fetchPublicWishlist,
-  fetchPublicWishlistDetail,
-  publicErrorMessage,
-} from "@/lib/sharing/client/public-reads"
+import { fetchPublicWishlist, fetchPublicWishlistDetail, publicErrorMessage } from "@/lib/sharing/client/public-reads"
 import { presentPublicItemDetail, presentPublicWishlistItem } from "@/lib/sharing/presentation/adapters"
 import { publishedCapabilities, assertPublicCapabilities } from "@/lib/sharing/presentation/capabilities"
 import { PUBLIC_EMPTY_COPY } from "@/lib/sharing/presentation/copy"
@@ -65,7 +61,7 @@ export function WishlistTab({
 
   return (
     <div className="space-y-4">
-      <h2 className="text-fluid-lg font-semibold flex items-center gap-2">
+      <h2 className="text-fluid-lg flex items-center gap-2 font-semibold">
         <Sparkle className="h-4 w-4" />
         Wishlist
       </h2>
@@ -77,7 +73,7 @@ export function WishlistTab({
         formatError={publicErrorMessage}
         onRetry={() => void list.refetch()}
       >
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {entries.map((item) => (
             <ItemCard
               key={item.id}
@@ -109,7 +105,9 @@ export function WishlistTab({
       ) : null}
       <PublicItemDetailDialog
         open={detail !== null}
-        onOpenChange={(open) => { if (!open) setDetail(null) }}
+        onOpenChange={(open) => {
+          if (!open) setDetail(null)
+        }}
         detail={detail}
         variant="wishlist"
         loadingMore={loadingPhotos}

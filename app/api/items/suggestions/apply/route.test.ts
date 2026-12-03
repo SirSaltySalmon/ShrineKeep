@@ -70,9 +70,7 @@ describe("POST /api/items/suggestions/apply", () => {
   })
 
   it("applies approved metadata and valuation fields through the existing item patch path", async () => {
-    mockCreateSupabaseServerClient.mockResolvedValue(
-      authenticatedSupabase([{ id: "item-1", updated_at: "v1" }])
-    )
+    mockCreateSupabaseServerClient.mockResolvedValue(authenticatedSupabase([{ id: "item-1", updated_at: "v1" }]))
     mockApplyItemPatch.mockResolvedValue({ itemId: "item-1", operations: [] })
 
     const response = await POST(
@@ -109,9 +107,7 @@ describe("POST /api/items/suggestions/apply", () => {
   })
 
   it("accepts a metadata-only edit", async () => {
-    mockCreateSupabaseServerClient.mockResolvedValue(
-      authenticatedSupabase([{ id: "item-1", updated_at: "v1" }])
-    )
+    mockCreateSupabaseServerClient.mockResolvedValue(authenticatedSupabase([{ id: "item-1", updated_at: "v1" }]))
     mockApplyItemPatch.mockResolvedValue({ itemId: "item-1", operations: [] })
 
     const response = await POST(

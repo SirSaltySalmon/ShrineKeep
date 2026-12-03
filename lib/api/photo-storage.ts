@@ -27,9 +27,7 @@ export async function getStoragePathsUnreferencedAfterPhotoDelete(
 ): Promise<string[]> {
   if (storagePaths.length === 0) return []
 
-  const validPaths = Array.from(
-    new Set(storagePaths.filter((path) => path && isUserOwnedStoragePath(path, userId)))
-  )
+  const validPaths = Array.from(new Set(storagePaths.filter((path) => path && isUserOwnedStoragePath(path, userId))))
   if (validPaths.length === 0) return []
 
   const deleteIdSet = new Set(photoIdsToDelete)
@@ -55,11 +53,7 @@ export async function getStoragePathsUnreferencedAfterPhotoDelete(
   return validPaths.filter((path) => !stillReferenced.has(path))
 }
 
-async function removeUnregisteredBlobs(
-  supabase: Supabase,
-  userId: string,
-  photos: PhotoStorageRow[]
-): Promise<number> {
+async function removeUnregisteredBlobs(supabase: Supabase, userId: string, photos: PhotoStorageRow[]): Promise<number> {
   const unregistered = photos.filter((photo) => !photo.asset_id)
   const storagePaths = unregistered
     .map((photo) => photo.storage_path)

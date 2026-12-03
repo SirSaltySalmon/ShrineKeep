@@ -9,8 +9,14 @@ const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 assert.ok(anon && serviceKey)
 const service = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
-const check = (response) => { assert.equal(response.error, null, response.error?.message); return response.data }
-const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5ZkAAAAASUVORK5CYII=", "base64")
+const check = (response) => {
+  assert.equal(response.error, null, response.error?.message)
+  return response.data
+}
+const png = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5ZkAAAAASUVORK5CYII=",
+  "base64"
+)
 
 let owner
 const assets = []
@@ -31,14 +37,16 @@ try {
 
   const objectPath = `${owner}/items/${randomUUID()}.png`
   paths.push(objectPath)
-  const registered = check(await service.rpc("media_register_asset", {
-    p_owner_id: owner,
-    p_bucket: "item-photos",
-    p_object_path: objectPath,
-    p_mime: "image/png",
-    p_byte_size: png.length,
-    p_state: "pending",
-  }))
+  const registered = check(
+    await service.rpc("media_register_asset", {
+      p_owner_id: owner,
+      p_bucket: "item-photos",
+      p_object_path: objectPath,
+      p_mime: "image/png",
+      p_byte_size: png.length,
+      p_state: "pending",
+    })
+  )
   assert.equal(registered.ok, true)
   const assetId = registered.data.assetId
   assets.push(assetId)
@@ -56,17 +64,27 @@ try {
 
   const box = check(await service.from("boxes").insert({ user_id: owner, name: "w2 write path" }).select("id").single())
   boxId = box.id
-  const item = check(await service.from("items").insert({
-    user_id: owner, name: "w2 photo item", box_id: boxId,
-  }).select("id").single())
+  const item = check(
+    await service
+      .from("items")
+      .insert({
+        user_id: owner,
+        name: "w2 photo item",
+        box_id: boxId,
+      })
+      .select("id")
+      .single()
+  )
   itemId = item.id
-  check(await service.from("photos").insert({
-    item_id: itemId,
-    url: objectPath,
-    storage_path: objectPath,
-    asset_id: assetId,
-    is_thumbnail: true,
-  }))
+  check(
+    await service.from("photos").insert({
+      item_id: itemId,
+      url: objectPath,
+      storage_path: objectPath,
+      asset_id: assetId,
+      is_thumbnail: true,
+    })
+  )
   const photo = check(await service.from("photos").select("asset_id").eq("item_id", itemId).single())
   assert.equal(photo.asset_id, assetId)
   console.log("PASS write path: authenticated item-photos denied; ready asset_id exists before any read")

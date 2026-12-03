@@ -363,7 +363,7 @@
 
   /* Inline error message for forms (auth, captcha, etc.): wraps long text, no horizontal overflow. */
   .form-error-message {
-    @apply text-fluid-sm text-destructive bg-destructive/10 p-3 rounded-md break-words;
+    @apply text-fluid-sm break-words rounded-md bg-destructive/10 p-3 text-destructive;
     min-width: 0;
     overflow: hidden;
   }

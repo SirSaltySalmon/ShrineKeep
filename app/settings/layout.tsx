@@ -5,11 +5,7 @@ import { redirectIfAccountGone } from "@/lib/auth/account-gone"
 import { publicNickname } from "@/lib/sharing/identity"
 import AppNav from "@/components/app-nav"
 
-export default async function SettingsLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createSupabaseServerClient()
   const {
     data: { user: authUser },

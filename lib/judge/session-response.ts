@@ -23,11 +23,9 @@ function cookieMethods(request: NextRequest, response: NextResponse): CookieMeth
 }
 
 export function supabaseOnResponse(request: NextRequest, response: NextResponse) {
-  return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { cookies: cookieMethods(request, response) }
-  )
+  return createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    cookies: cookieMethods(request, response),
+  })
 }
 
 export function redirectWithCookies(request: NextRequest, pathname: string) {

@@ -1,13 +1,9 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
-import Stripe from "stripe"
+import type Stripe from "stripe"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 import { getStripeWebhookSecret, stripe } from "@/lib/stripe/server"
-import {
-  captureRouteException,
-  captureRouteMessage,
-  startRouteSpan,
-} from "@/lib/monitoring/sentry"
+import { captureRouteException, captureRouteMessage, startRouteSpan } from "@/lib/monitoring/sentry"
 
 export const runtime = "nodejs"
 
@@ -51,12 +47,7 @@ function stripeSubscriptionStatusToDb(status: Stripe.Subscription.Status): DbSub
 function invoiceSubscriptionId(invoice: Stripe.Invoice): string | null {
   const fromParent = invoice.parent?.subscription_details?.subscription
   if (typeof fromParent === "string") return fromParent
-  if (
-    fromParent &&
-    typeof fromParent === "object" &&
-    "id" in fromParent &&
-    typeof fromParent.id === "string"
-  ) {
+  if (fromParent && typeof fromParent === "object" && "id" in fromParent && typeof fromParent.id === "string") {
     return fromParent.id
   }
   return null
@@ -192,243 +183,243 @@ export async function POST(request: NextRequest) {
 
       try {
         switch (event.type) {
-      case "checkout.session.completed": {
-        const session = event.data.object as Stripe.Checkout.Session
-        if (session.mode !== "subscription") break
+          case "checkout.session.completed": {
+            const session = event.data.object as Stripe.Checkout.Session
+            if (session.mode !== "subscription") break
 
-        const customerId = typeof session.customer === "string" ? session.customer : null
-        const subscriptionId = typeof session.subscription === "string" ? session.subscription : null
-        if (!customerId || !subscriptionId) {
-          console.error("[stripe/webhook] checkout.session.completed missing customer/subscription id")
-          captureRouteMessage("checkout.session.completed missing customer/subscription id", {
-            area: "stripe",
-            route: "/api/stripe/webhook",
-            tags: {
-              operation: "webhook_checkout_session_completed",
-              event_type: event.type,
-            },
-          })
-          break
-        }
+            const customerId = typeof session.customer === "string" ? session.customer : null
+            const subscriptionId = typeof session.subscription === "string" ? session.subscription : null
+            if (!customerId || !subscriptionId) {
+              console.error("[stripe/webhook] checkout.session.completed missing customer/subscription id")
+              captureRouteMessage("checkout.session.completed missing customer/subscription id", {
+                area: "stripe",
+                route: "/api/stripe/webhook",
+                tags: {
+                  operation: "webhook_checkout_session_completed",
+                  event_type: event.type,
+                },
+              })
+              break
+            }
 
-        // Fetch subscription to get metadata (supabase_user_id) and billing period
-        const stripeSub = await stripe.subscriptions.retrieve(subscriptionId)
-        const userId = stripeSub.metadata.supabase_user_id
+            // Fetch subscription to get metadata (supabase_user_id) and billing period
+            const stripeSub = await stripe.subscriptions.retrieve(subscriptionId)
+            const userId = stripeSub.metadata.supabase_user_id
 
-        if (!userId) {
-          console.error("[stripe/webhook] Missing supabase_user_id in subscription metadata")
-          captureRouteMessage("Stripe subscription metadata missing supabase_user_id", {
-            area: "stripe",
-            route: "/api/stripe/webhook",
-            tags: {
-              operation: "webhook_checkout_session_completed",
-              event_type: event.type,
-            },
-            extra: {
-              stripe_subscription_id: subscriptionId,
-              stripe_customer_id: customerId,
-            },
-          })
-          break
-        }
+            if (!userId) {
+              console.error("[stripe/webhook] Missing supabase_user_id in subscription metadata")
+              captureRouteMessage("Stripe subscription metadata missing supabase_user_id", {
+                area: "stripe",
+                route: "/api/stripe/webhook",
+                tags: {
+                  operation: "webhook_checkout_session_completed",
+                  event_type: event.type,
+                },
+                extra: {
+                  stripe_subscription_id: subscriptionId,
+                  stripe_customer_id: customerId,
+                },
+              })
+              break
+            }
 
-        const periodEnd = subscriptionPeriodEndToIso(stripeSub)
+            const periodEnd = subscriptionPeriodEndToIso(stripeSub)
 
-        const dbStatus = stripeSubscriptionStatusToDb(stripeSub.status)
+            const dbStatus = stripeSubscriptionStatusToDb(stripeSub.status)
 
-        const { error } = await supabase.from("subscriptions").upsert(
-          {
-            user_id: userId,
-            stripe_customer_id: customerId,
-            stripe_subscription_id: subscriptionId,
-            status: dbStatus,
-            current_period_end: periodEnd,
-          },
-          { onConflict: "user_id" }
-        )
-
-        if (error) {
-          console.error("[stripe/webhook] checkout.session.completed upsert error:", error)
-          captureRouteException(error, {
-            area: "stripe",
-            route: "/api/stripe/webhook",
-            userId,
-            tags: {
-              operation: "webhook_checkout_session_completed",
-              event_type: event.type,
-            },
-            extra: {
-              stripe_subscription_id: subscriptionId,
-              stripe_customer_id: customerId,
-            },
-          })
-          return NextResponse.json({ error: "DB upsert failed" }, { status: 500 })
-        }
-
-        console.log(`[stripe/webhook] User ${userId} subscribed (${subscriptionId})`)
-        break
-      }
-
-      case "customer.subscription.updated": {
-        const sub = event.data.object as Stripe.Subscription
-        const customerId = subscriptionCustomerId(sub)
-        const status = stripeSubscriptionStatusToDb(sub.status)
-
-        const periodEnd2 = subscriptionPeriodEndToIso(sub)
-
-        const patch: SubscriptionRowPatch = {
-          stripe_subscription_id: sub.id,
-          status,
-        }
-        if (periodEnd2 != null) patch.current_period_end = periodEnd2
-
-        const { error } = await updateSubscriptionByStripeRefs(supabase, patch, {
-          customerId,
-          subscriptionId: sub.id,
-        })
-
-        if (error) {
-          console.error("[stripe/webhook] customer.subscription.updated error:", error)
-          captureRouteException(error, {
-            area: "stripe",
-            route: "/api/stripe/webhook",
-            tags: {
-              operation: "webhook_subscription_updated",
-              event_type: event.type,
-            },
-            extra: {
-              stripe_subscription_id: sub.id,
-              stripe_customer_id: customerId,
-            },
-          })
-          return NextResponse.json({ error: "DB update failed" }, { status: 500 })
-        }
-        break
-      }
-
-      case "customer.subscription.deleted": {
-        const sub = event.data.object as Stripe.Subscription
-        const customerId = subscriptionCustomerId(sub)
-
-        const { error } = await updateSubscriptionByStripeRefs(
-          supabase,
-          { status: "canceled" },
-          { customerId, subscriptionId: sub.id }
-        )
-
-        if (error) {
-          console.error("[stripe/webhook] customer.subscription.deleted error:", error)
-          captureRouteException(error, {
-            area: "stripe",
-            route: "/api/stripe/webhook",
-            tags: {
-              operation: "webhook_subscription_deleted",
-              event_type: event.type,
-            },
-            extra: {
-              stripe_subscription_id: sub.id,
-              stripe_customer_id: customerId,
-            },
-          })
-          return NextResponse.json({ error: "DB update failed" }, { status: 500 })
-        }
-        break
-      }
-
-      case "invoice.payment_failed": {
-        const invoice = event.data.object as Stripe.Invoice
-        const subId = invoiceSubscriptionId(invoice)
-        if (!subId) {
-          console.error("[stripe/webhook] invoice.payment_failed missing subscription id")
-          captureRouteMessage("invoice.payment_failed missing subscription id", {
-            area: "stripe",
-            route: "/api/stripe/webhook",
-            tags: {
-              operation: "webhook_invoice_payment_failed",
-              event_type: event.type,
-            },
-          })
-          break
-        }
-
-        try {
-          const stripeSub = await stripe.subscriptions.retrieve(subId)
-          const { error } = await syncSubscriptionRowFromStripe(supabase, stripeSub)
-          if (error) {
-            console.error("[stripe/webhook] invoice.payment_failed sync error:", error)
-            captureRouteException(error, {
-              area: "stripe",
-              route: "/api/stripe/webhook",
-              tags: {
-                operation: "webhook_invoice_payment_failed",
-                event_type: event.type,
+            const { error } = await supabase.from("subscriptions").upsert(
+              {
+                user_id: userId,
+                stripe_customer_id: customerId,
+                stripe_subscription_id: subscriptionId,
+                status: dbStatus,
+                current_period_end: periodEnd,
               },
-              extra: {
-                stripe_subscription_id: subId,
-              },
-            })
-            return NextResponse.json({ error: "DB update failed" }, { status: 500 })
+              { onConflict: "user_id" }
+            )
+
+            if (error) {
+              console.error("[stripe/webhook] checkout.session.completed upsert error:", error)
+              captureRouteException(error, {
+                area: "stripe",
+                route: "/api/stripe/webhook",
+                userId,
+                tags: {
+                  operation: "webhook_checkout_session_completed",
+                  event_type: event.type,
+                },
+                extra: {
+                  stripe_subscription_id: subscriptionId,
+                  stripe_customer_id: customerId,
+                },
+              })
+              return NextResponse.json({ error: "DB upsert failed" }, { status: 500 })
+            }
+
+            console.log(`[stripe/webhook] User ${userId} subscribed (${subscriptionId})`)
+            break
           }
-        } catch (err) {
-          console.error("[stripe/webhook] invoice.payment_failed retrieve error:", err)
-          captureRouteException(err, {
-            area: "stripe",
-            route: "/api/stripe/webhook",
-            tags: {
-              operation: "webhook_invoice_payment_failed_retrieve",
-              event_type: event.type,
-            },
-            extra: {
-              stripe_subscription_id: subId,
-            },
-          })
-        }
-        break
-      }
 
-      case "invoice.paid": {
-        const invoice = event.data.object as Stripe.Invoice
-        const subId = invoiceSubscriptionId(invoice)
-        if (subId == null) break
+          case "customer.subscription.updated": {
+            const sub = event.data.object as Stripe.Subscription
+            const customerId = subscriptionCustomerId(sub)
+            const status = stripeSubscriptionStatusToDb(sub.status)
 
-        try {
-          const stripeSub = await stripe.subscriptions.retrieve(subId)
-          const { error } = await syncSubscriptionRowFromStripe(supabase, stripeSub)
-          if (error) {
-            console.error("[stripe/webhook] invoice.paid sync error:", error)
-            captureRouteException(error, {
-              area: "stripe",
-              route: "/api/stripe/webhook",
-              tags: {
-                operation: "webhook_invoice_paid",
-                event_type: event.type,
-              },
-              extra: {
-                stripe_subscription_id: subId,
-              },
+            const periodEnd2 = subscriptionPeriodEndToIso(sub)
+
+            const patch: SubscriptionRowPatch = {
+              stripe_subscription_id: sub.id,
+              status,
+            }
+            if (periodEnd2 != null) patch.current_period_end = periodEnd2
+
+            const { error } = await updateSubscriptionByStripeRefs(supabase, patch, {
+              customerId,
+              subscriptionId: sub.id,
             })
-            return NextResponse.json({ error: "DB update failed" }, { status: 500 })
-          }
-        } catch (err) {
-          console.error("[stripe/webhook] invoice.paid retrieve error:", err)
-          captureRouteException(err, {
-            area: "stripe",
-            route: "/api/stripe/webhook",
-            tags: {
-              operation: "webhook_invoice_paid_retrieve",
-              event_type: event.type,
-            },
-            extra: {
-              stripe_subscription_id: subId,
-            },
-          })
-        }
-        break
-      }
 
-      default:
-        // Unhandled event type — ignore
-        break
+            if (error) {
+              console.error("[stripe/webhook] customer.subscription.updated error:", error)
+              captureRouteException(error, {
+                area: "stripe",
+                route: "/api/stripe/webhook",
+                tags: {
+                  operation: "webhook_subscription_updated",
+                  event_type: event.type,
+                },
+                extra: {
+                  stripe_subscription_id: sub.id,
+                  stripe_customer_id: customerId,
+                },
+              })
+              return NextResponse.json({ error: "DB update failed" }, { status: 500 })
+            }
+            break
+          }
+
+          case "customer.subscription.deleted": {
+            const sub = event.data.object as Stripe.Subscription
+            const customerId = subscriptionCustomerId(sub)
+
+            const { error } = await updateSubscriptionByStripeRefs(
+              supabase,
+              { status: "canceled" },
+              { customerId, subscriptionId: sub.id }
+            )
+
+            if (error) {
+              console.error("[stripe/webhook] customer.subscription.deleted error:", error)
+              captureRouteException(error, {
+                area: "stripe",
+                route: "/api/stripe/webhook",
+                tags: {
+                  operation: "webhook_subscription_deleted",
+                  event_type: event.type,
+                },
+                extra: {
+                  stripe_subscription_id: sub.id,
+                  stripe_customer_id: customerId,
+                },
+              })
+              return NextResponse.json({ error: "DB update failed" }, { status: 500 })
+            }
+            break
+          }
+
+          case "invoice.payment_failed": {
+            const invoice = event.data.object as Stripe.Invoice
+            const subId = invoiceSubscriptionId(invoice)
+            if (!subId) {
+              console.error("[stripe/webhook] invoice.payment_failed missing subscription id")
+              captureRouteMessage("invoice.payment_failed missing subscription id", {
+                area: "stripe",
+                route: "/api/stripe/webhook",
+                tags: {
+                  operation: "webhook_invoice_payment_failed",
+                  event_type: event.type,
+                },
+              })
+              break
+            }
+
+            try {
+              const stripeSub = await stripe.subscriptions.retrieve(subId)
+              const { error } = await syncSubscriptionRowFromStripe(supabase, stripeSub)
+              if (error) {
+                console.error("[stripe/webhook] invoice.payment_failed sync error:", error)
+                captureRouteException(error, {
+                  area: "stripe",
+                  route: "/api/stripe/webhook",
+                  tags: {
+                    operation: "webhook_invoice_payment_failed",
+                    event_type: event.type,
+                  },
+                  extra: {
+                    stripe_subscription_id: subId,
+                  },
+                })
+                return NextResponse.json({ error: "DB update failed" }, { status: 500 })
+              }
+            } catch (err) {
+              console.error("[stripe/webhook] invoice.payment_failed retrieve error:", err)
+              captureRouteException(err, {
+                area: "stripe",
+                route: "/api/stripe/webhook",
+                tags: {
+                  operation: "webhook_invoice_payment_failed_retrieve",
+                  event_type: event.type,
+                },
+                extra: {
+                  stripe_subscription_id: subId,
+                },
+              })
+            }
+            break
+          }
+
+          case "invoice.paid": {
+            const invoice = event.data.object as Stripe.Invoice
+            const subId = invoiceSubscriptionId(invoice)
+            if (subId == null) break
+
+            try {
+              const stripeSub = await stripe.subscriptions.retrieve(subId)
+              const { error } = await syncSubscriptionRowFromStripe(supabase, stripeSub)
+              if (error) {
+                console.error("[stripe/webhook] invoice.paid sync error:", error)
+                captureRouteException(error, {
+                  area: "stripe",
+                  route: "/api/stripe/webhook",
+                  tags: {
+                    operation: "webhook_invoice_paid",
+                    event_type: event.type,
+                  },
+                  extra: {
+                    stripe_subscription_id: subId,
+                  },
+                })
+                return NextResponse.json({ error: "DB update failed" }, { status: 500 })
+              }
+            } catch (err) {
+              console.error("[stripe/webhook] invoice.paid retrieve error:", err)
+              captureRouteException(err, {
+                area: "stripe",
+                route: "/api/stripe/webhook",
+                tags: {
+                  operation: "webhook_invoice_paid_retrieve",
+                  event_type: event.type,
+                },
+                extra: {
+                  stripe_subscription_id: subId,
+                },
+              })
+            }
+            break
+          }
+
+          default:
+            // Unhandled event type — ignore
+            break
         }
       } catch (err) {
         const message = err instanceof Error ? err.message : "Webhook handler error"

@@ -10,7 +10,14 @@ import { reconcileMediaAssets, ReconcileBreakerError } from "@/lib/media/server/
 import { deleteUserStorage, detachGraphPhotos } from "@/lib/moderation/delete-user-storage"
 import { QUARANTINE_SECONDS } from "./media_claim_gc"
 import { queueAssetsIfUnreferencedInGraph, setCutoverMarkerCheckForTesting } from "./media_gc_graph"
-import { backdateAsset, cleanupMediaWorld, insertAsset, insertGraphPhoto, insertPhoto, setAvatar } from "./media_testing"
+import {
+  backdateAsset,
+  cleanupMediaWorld,
+  insertAsset,
+  insertGraphPhoto,
+  insertPhoto,
+  setAvatar,
+} from "./media_testing"
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 120_000 })
 
@@ -64,12 +71,21 @@ function worker() {
 }
 
 const stateOf = async (id: string) =>
-  (await world.pg.query("SELECT state FROM public.media_assets WHERE id = $1", [id])).rows[0]?.state as string | undefined
+  (await world.pg.query("SELECT state FROM public.media_assets WHERE id = $1", [id])).rows[0]?.state as
+    string | undefined
 const queueOf = async (id: string) =>
-  (await world.pg.query("SELECT claim_token, next_attempt_at, last_error, restore_state FROM public.media_gc_queue WHERE asset_id = $1", [id]))
-    .rows[0] as { claim_token: string | null; next_attempt_at: Date; last_error: string | null; restore_state: string | null } | undefined
-const makeDue = (id: string) => world.pg.query("UPDATE public.media_gc_queue SET next_attempt_at = now() WHERE asset_id = $1", [id])
-const enqueue = (id: string) => world.pg.query("INSERT INTO public.media_gc_queue (asset_id) VALUES ($1) ON CONFLICT DO NOTHING", [id])
+  (
+    await world.pg.query(
+      "SELECT claim_token, next_attempt_at, last_error, restore_state FROM public.media_gc_queue WHERE asset_id = $1",
+      [id]
+    )
+  ).rows[0] as
+    | { claim_token: string | null; next_attempt_at: Date; last_error: string | null; restore_state: string | null }
+    | undefined
+const makeDue = (id: string) =>
+  world.pg.query("UPDATE public.media_gc_queue SET next_attempt_at = now() WHERE asset_id = $1", [id])
+const enqueue = (id: string) =>
+  world.pg.query("INSERT INTO public.media_gc_queue (asset_id) VALUES ($1) ON CONFLICT DO NOTHING", [id])
 
 /** An asset only a graph photo references (the Postgres row is gone), unqueued. */
 async function graphOnlyPhotoAsset(): Promise<{ id: string; path: string }> {
@@ -225,7 +241,13 @@ describe("neo4j media claim: the graph is the authority", () => {
     expect(counts.skipped).toBeUndefined()
 
     const removed = remove.mock.calls.map((call) => call[0][0]).sort()
-    expect(removed).toEqual([own.path, (await world.pg.query("SELECT object_path FROM public.media_assets WHERE id = $1", [avatarId])).rows[0].object_path].sort())
+    expect(removed).toEqual(
+      [
+        own.path,
+        (await world.pg.query("SELECT object_path FROM public.media_assets WHERE id = $1", [avatarId])).rows[0]
+          .object_path,
+      ].sort()
+    )
     expect(await stateOf(own.id)).toBe("deleted")
     expect(await stateOf(avatarId)).toBe("deleted")
     expect(await stateOf(shared.id)).toBe("ready")
@@ -269,7 +291,10 @@ describe("neo4j media claim: the graph is the authority", () => {
     // A claim that never reached the graph check (the function stopped), then expired.
     const raw = await service.rpc("media_claim_gc_queued", { p_limit: 50, p_only_owner: owner })
     expect(raw.data.data.assets).toHaveLength(1)
-    await world.pg.query("UPDATE public.media_gc_queue SET claim_expires_at = now() - interval '1 second' WHERE asset_id = $1", [asset.id])
+    await world.pg.query(
+      "UPDATE public.media_gc_queue SET claim_expires_at = now() - interval '1 second' WHERE asset_id = $1",
+      [asset.id]
+    )
     expect(await stateOf(asset.id)).toBe("deleting")
 
     expect(await claim()).toEqual({ assets: [], examined: 1 })
@@ -306,7 +331,10 @@ describe("reconcile", () => {
     // Starting mid-way, the pass wraps around and still sees every asset once.
     const middle = [stale.id, used.id, pathOnly.id].sort()[1]
     expect(await reconcileMediaAssets(service, { onlyOwner: owner, pageSize: 1, startAfter: middle })).toEqual({
-      scanned: 3, referenced: 2, queued: 1, complete: true,
+      scanned: 3,
+      referenced: 2,
+      queued: 1,
+      complete: true,
     })
   })
 
@@ -317,15 +345,17 @@ describe("reconcile", () => {
     await insertGraphPhoto(ownerItem, { assetId: used.id, storagePath: used.path })
 
     setCutoverMarkerCheckForTesting(async () => false)
-    expect(await reconcileMediaAssets(service, { onlyOwner: owner })).toMatchObject({ skipped: "graph_does_not_own_storage" })
+    expect(await reconcileMediaAssets(service, { onlyOwner: owner })).toMatchObject({
+      skipped: "graph_does_not_own_storage",
+    })
     expect(await claim()).toEqual({ assets: [], examined: 0 })
     expect(await queueAssetsIfUnreferencedInGraph([stale.id])).toEqual({ [stale.id]: "storage_not_owned_by_graph" })
     expect(await queueOf(stale.id)).toBeUndefined()
 
     setCutoverMarkerCheckForTesting(async () => true)
-    await expect(reconcileMediaAssets(service, { onlyOwner: owner, maxRatio: 0.1, minCount: 0 })).rejects.toBeInstanceOf(
-      ReconcileBreakerError
-    )
+    await expect(
+      reconcileMediaAssets(service, { onlyOwner: owner, maxRatio: 0.1, minCount: 0 })
+    ).rejects.toBeInstanceOf(ReconcileBreakerError)
     expect(await queueOf(stale.id)).toBeUndefined()
   })
 })
@@ -337,7 +367,11 @@ describe("without GRAPH_OWNS_STORAGE", () => {
     expect(await claim()).toEqual({ assets: [], examined: 0 })
     expect(await stateOf(asset.id)).toBe("deleting")
     expect(await queueAssetsIfUnreferencedInGraph([asset.id])).toEqual({ [asset.id]: "storage_not_owned_by_graph" })
-    const completed = await callGraphRpc("media_complete_gc", { p_asset_id: asset.id, p_claim_token: asset.id, p_success: true })
+    const completed = await callGraphRpc("media_complete_gc", {
+      p_asset_id: asset.id,
+      p_claim_token: asset.id,
+      p_success: true,
+    })
     expect(completed.data).toEqual({ ok: false, error: { code: "conflict", status: 409 } })
   })
 })
@@ -350,7 +384,13 @@ describe("queueAssetsIfUnreferencedInGraph", () => {
     await insertPhoto(world, ownerItem, "https://example.invalid/q.jpg", inPostgres.path, inPostgres.id)
     const missing = "00000000-0000-4000-8000-00000000abcd"
 
-    const outcome = await queueAssetsIfUnreferencedInGraph([inGraph.id, unreferenced.id.toUpperCase(), inPostgres.id, missing, "nope"])
+    const outcome = await queueAssetsIfUnreferencedInGraph([
+      inGraph.id,
+      unreferenced.id.toUpperCase(),
+      inPostgres.id,
+      missing,
+      "nope",
+    ])
     expect(outcome).toEqual({
       [inGraph.id]: "graph_referenced",
       [unreferenced.id]: "queued",

@@ -21,21 +21,21 @@ export function ProfileHeader({
           <img
             src={profile.avatar.url}
             alt=""
-            className="h-16 w-16 shrink-0 rounded-md object-cover bg-light-muted"
+            className="h-16 w-16 shrink-0 rounded-md bg-light-muted object-cover"
             referrerPolicy="no-referrer"
           />
         ) : (
           <span
-            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md bg-light-muted text-fluid-xl text-foreground"
+            className="text-fluid-xl flex h-16 w-16 shrink-0 items-center justify-center rounded-md bg-light-muted text-foreground"
             aria-hidden
           >
             {Array.from(profile.nickname.trim() || "?")[0]?.toUpperCase() ?? "?"}
           </span>
         )}
         <div className="min-w-0 space-y-1">
-          <h1 className="text-fluid-2xl font-heading font-semibold text-foreground truncate">{profile.nickname}</h1>
+          <h1 className="text-fluid-2xl truncate font-heading font-semibold text-foreground">{profile.nickname}</h1>
           {profile.bio.trim() ? (
-            <p className="text-fluid-sm text-muted-foreground whitespace-pre-wrap break-words">{profile.bio}</p>
+            <p className="text-fluid-sm whitespace-pre-wrap break-words text-muted-foreground">{profile.bio}</p>
           ) : null}
         </div>
       </div>

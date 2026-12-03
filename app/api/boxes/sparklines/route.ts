@@ -1,9 +1,9 @@
+import { NextResponse } from "next/server"
+import type { NextRequest } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { readSessionUser } from "@/lib/supabase/session"
-import { NextResponse } from "next/server"
 import { getDataBackend } from "@/lib/data/backend"
 import { ensureGraphUser } from "@/lib/graph/ensure-user"
-import type { NextRequest } from "next/server"
 import { loadBoxSparklines } from "@/lib/services/boxes/load-box-sparklines"
 import { parseSparklineRequest, type BoxSparklinesResponse } from "@/lib/stats/box-sparkline"
 

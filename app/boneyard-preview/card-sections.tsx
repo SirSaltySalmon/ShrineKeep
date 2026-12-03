@@ -1,11 +1,11 @@
 "use client"
 
+import { Skeleton } from "boneyard-js/react"
 import BoxGrid from "@/components/box-grid"
 import ItemGrid from "@/components/item-grid"
 import ItemCard from "@/components/item-card"
 import { OWNER_CAPABILITIES } from "@/lib/sharing/presentation/capabilities"
 import { presentOwnerItem } from "@/lib/sharing/presentation/adapters"
-import { Skeleton } from "boneyard-js/react"
 import {
   BOX_SKELETON_FIXTURES,
   COLLECTION_ITEM_SKELETON_FIXTURES,

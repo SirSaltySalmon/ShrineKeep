@@ -1,9 +1,10 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { Sparkle } from "lucide-react"
 import { createSupabaseClient } from "@/lib/supabase/client"
 import { loadWishlistItemRows } from "@/lib/data/wishlist/client"
-import { Item } from "@/lib/types"
+import type { Item } from "@/lib/types"
 import { normalizeItem } from "@/lib/utils"
 import { useMarqueeSelection } from "@/lib/hooks/use-marquee-selection"
 import { SelectionModeToggle } from "@/components/selection-mode-toggle"
@@ -18,7 +19,6 @@ import MarkAcquiredDialog from "@/components/mark-acquired-dialog"
 import UpsellModal from "@/components/upsell-modal"
 import { markItemAcquired } from "@/lib/items/mark-acquired"
 import { useCollectionInvalidation } from "@/lib/dashboard/invalidate"
-import { Sparkle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useAgentSuggestions } from "@/lib/hooks/use-agent-suggestions"
 import AgentSuggestionReviewDialog from "@/components/agent-suggestion-review-dialog"
@@ -91,7 +91,15 @@ export default function WishlistClient({
     setSharingRevision(initialSharingRevision)
     setVisibleCount(initialVisibleCount)
     setTotalCount(initialTotalCount)
-  }, [initialWishlistLinkEnabled, initialWishlistShareToken, initialWishlistApplyColors, initialRoot, initialSharingRevision, initialVisibleCount, initialTotalCount])
+  }, [
+    initialWishlistLinkEnabled,
+    initialWishlistShareToken,
+    initialWishlistApplyColors,
+    initialRoot,
+    initialSharingRevision,
+    initialVisibleCount,
+    initialTotalCount,
+  ])
 
   const restoreSharing = () => {
     setWishlistLinkEnabled(initialWishlistLinkEnabled)
@@ -116,9 +124,12 @@ export default function WishlistClient({
         }),
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error((data as { error?: { code?: string } })?.error?.code === "revision_conflict"
-        ? "Sharing settings changed in another tab. Reload and try again."
-        : "Failed to save sharing settings")
+      if (!res.ok)
+        throw new Error(
+          (data as { error?: { code?: string } })?.error?.code === "revision_conflict"
+            ? "Sharing settings changed in another tab. Reload and try again."
+            : "Failed to save sharing settings"
+        )
       const next = data as {
         revision?: string
         wishlistShareToken?: string | null
@@ -171,19 +182,12 @@ export default function WishlistClient({
     onApplied: reloadAfterChange,
   })
   const wishlistActionBarVisible =
-    !previewing && (
-      selectedItems.length > 0 ||
-      !!copiedItemRefs?.itemIds?.length ||
-      !!copiedBoxRefs?.rootBoxIds?.length
-    )
+    !previewing &&
+    (selectedItems.length > 0 || !!copiedItemRefs?.itemIds?.length || !!copiedBoxRefs?.rootBoxIds?.length)
   const hasUnsavedSharingDraft =
-    wishlistLinkEnabled !== initialWishlistLinkEnabled ||
-    JSON.stringify(root) !== JSON.stringify(initialRoot)
+    wishlistLinkEnabled !== initialWishlistLinkEnabled || JSON.stringify(root) !== JSON.stringify(initialRoot)
 
-  const handleMarkAsAcquiredConfirm = async (payload: {
-    acquisitionDate: string
-    acquisitionPrice: number | null
-  }) => {
+  const handleMarkAsAcquiredConfirm = async (payload: { acquisitionDate: string; acquisitionPrice: number | null }) => {
     if (!itemToMark) return
     setMarking(true)
     try {
@@ -208,9 +212,9 @@ export default function WishlistClient({
   }
 
   return (
-    <div className="min-h-screen bg-background min-w-0 overflow-hidden">
+    <div className="min-h-screen min-w-0 overflow-hidden bg-background">
       <main
-        className="container mx-auto px-4 py-8 min-w-0 overflow-hidden layout-shrink-visible"
+        className="layout-shrink-visible container mx-auto min-w-0 overflow-hidden px-4 py-8"
         onMouseDown={previewing ? undefined : handleGridMouseDown}
       >
         <h1 className="sr-only">Wishlist</h1>
@@ -221,7 +225,11 @@ export default function WishlistClient({
           <div className="flex flex-wrap items-center gap-2">
             {/* The public preview is laid out for visitors, so density does not apply to it. */}
             {!previewing && <CardDensityToggle />}
-            <Button type="button" variant={previewing ? "secondary" : "outline"} onClick={() => setPreviewing((current) => !current)}>
+            <Button
+              type="button"
+              variant={previewing ? "secondary" : "outline"}
+              onClick={() => setPreviewing((current) => !current)}
+            >
               {previewing ? "Exit preview" : "Preview public wishlist"}
             </Button>
           </div>
@@ -291,11 +299,7 @@ export default function WishlistClient({
                 onConfirm={handleMarkAsAcquiredConfirm}
               />
             )}
-            <UpsellModal
-              open={showItemCapUpsell}
-              onOpenChange={setShowItemCapUpsell}
-              reason="cap_hit"
-            />
+            <UpsellModal open={showItemCapUpsell} onOpenChange={setShowItemCapUpsell} reason="cap_hit" />
             <AgentSuggestionReviewDialog
               key={agentSuggestions.batch?.id ?? "no-agent-suggestions"}
               batch={agentSuggestions.batch}
@@ -322,8 +326,8 @@ export default function WishlistClient({
         )}
 
         {!loading && (
-          <div className="mt-8 w-full flex justify-center">
-            <div className="mt-8 w-full max-w-2xl mx-auto">
+          <div className="mt-8 flex w-full justify-center">
+            <div className="mx-auto mt-8 w-full max-w-2xl">
               <WishlistSharingPanel
                 layout="card"
                 wishlistLinkEnabled={wishlistLinkEnabled}

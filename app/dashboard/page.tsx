@@ -4,9 +4,9 @@ import { createSupabaseServiceClient } from "@/lib/supabase/service"
 import { getBackendRpc } from "@/lib/data/rpc"
 import { createSharingMutationCore } from "@/lib/sharing/server/mutation-core"
 import type { DashboardOwnerSharing } from "@/lib/sharing/box-editor"
-import DashboardClient from "./dashboard-client"
 import { getSubscriptionStatus, getItemCount, getEffectiveCap } from "@/lib/subscription"
 import { loadDashboardRootData } from "@/lib/services/dashboard/load-dashboard-root"
+import DashboardClient from "./dashboard-client"
 
 async function loadOwnerSharing(userId: string): Promise<DashboardOwnerSharing | undefined> {
   if (process.env.SOCIAL_SHARING_EDITS_ENABLED !== "true") return { available: false }
@@ -31,18 +31,15 @@ export default async function DashboardPage() {
     redirect("/auth/login")
   }
 
-  const [{ data: user }, { data: settings }, rootData, subscription, itemCount, initialOwnerSharing] = await Promise.all([
-    supabase.from("users").select("*").eq("id", authUser.id).single(),
-    supabase
-      .from("user_settings")
-      .select("*")
-      .eq("user_id", authUser.id)
-      .maybeSingle(),
-    loadDashboardRootData(supabase, authUser.id),
-    getSubscriptionStatus(supabase, authUser.id),
-    getItemCount(supabase, authUser.id),
-    loadOwnerSharing(authUser.id),
-  ])
+  const [{ data: user }, { data: settings }, rootData, subscription, itemCount, initialOwnerSharing] =
+    await Promise.all([
+      supabase.from("users").select("*").eq("id", authUser.id).single(),
+      supabase.from("user_settings").select("*").eq("user_id", authUser.id).maybeSingle(),
+      loadDashboardRootData(supabase, authUser.id),
+      getSubscriptionStatus(supabase, authUser.id),
+      getItemCount(supabase, authUser.id),
+      loadOwnerSharing(authUser.id),
+    ])
 
   const cap = await getEffectiveCap(supabase, authUser.id, subscription.isPro)
 

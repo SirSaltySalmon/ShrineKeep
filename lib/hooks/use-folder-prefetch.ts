@@ -26,7 +26,7 @@ export function prefetchFolderData(
   reads: DashboardBrowserReads,
   userId: string | undefined,
   boxId: string | null,
-  search: string,
+  search: string
 ): Promise<void> {
   if (!userId) return Promise.resolve()
   const pending: Array<Promise<void>> = [
@@ -60,6 +60,6 @@ export function useFolderPrefetch({ userId, supabase, searchQuery, currentBoxId 
       if (boxId === latest.current.currentBoxId) return
       void prefetchFolderData(queryClient, reads, userId, boxId, latest.current.trimmedSearch)
     },
-    [queryClient, reads, userId],
+    [queryClient, reads, userId]
   )
 }

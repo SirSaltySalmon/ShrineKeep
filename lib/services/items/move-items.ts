@@ -23,11 +23,7 @@ export function parseMoveItemsRequest(body: MoveItemsRequestBody): {
   return { itemIds, targetBoxId }
 }
 
-export async function moveItemsForUser(
-  supabase: Supabase,
-  userId: string,
-  body: MoveItemsRequestBody
-) {
+export async function moveItemsForUser(supabase: Supabase, userId: string, body: MoveItemsRequestBody) {
   const { itemIds, targetBoxId } = parseMoveItemsRequest(body)
   return moveItems(supabase, userId, itemIds, targetBoxId)
 }

@@ -65,9 +65,7 @@ function buildRelatedData(items: ItemWithId[], validTagIds: Set<string>): Relate
 
   for (const item of items) {
     result.photos.push(...buildPhotosInsertData(item.itemId, item.photos ?? []))
-    result.valueHistory.push(
-      ...buildValueHistoryInsertData(item.itemId, item.valueHistory, item.currentValue)
-    )
+    result.valueHistory.push(...buildValueHistoryInsertData(item.itemId, item.valueHistory, item.currentValue))
     result.tags.push(...buildItemTagsInsertData(item.itemId, item.tagIds ?? [], validTagIds))
   }
 
@@ -77,11 +75,7 @@ function buildRelatedData(items: ItemWithId[], validTagIds: Set<string>): Relate
 /**
  * Insert related data (photos, value_history, tags).
  */
-async function insertRelatedData(
-  supabase: Supabase,
-  data: RelatedData,
-  operations: string[]
-): Promise<void> {
+async function insertRelatedData(supabase: Supabase, data: RelatedData, operations: string[]): Promise<void> {
   if (data.photos.length > 0) {
     const { error: photosError } = await supabase.from("photos").insert(data.photos)
     if (photosError) throw photosError
@@ -118,10 +112,7 @@ export async function createSupabaseItems(
 
   // Insert items
   const itemDataArray = creates.map((item) => item.itemData)
-  const { data: newItems, error: itemsError } = await supabase
-    .from("items")
-    .insert(itemDataArray)
-    .select("id")
+  const { data: newItems, error: itemsError } = await supabase.from("items").insert(itemDataArray).select("id")
 
   if (itemsError) throw itemCapErrorFromDb(itemsError) ?? itemsError
   if (!newItems || newItems.length !== creates.length) {
@@ -147,14 +138,8 @@ export async function createSupabaseItems(
 }
 
 /** `app/api/wishlist/import` preview: every item's name and kind. */
-export async function listSupabaseImportMatches(
-  supabase: Supabase,
-  userId: string
-): Promise<ExistingItemMatchRow[]> {
-  const { data, error } = await supabase
-    .from("items")
-    .select("name, is_wishlist")
-    .eq("user_id", userId)
+export async function listSupabaseImportMatches(supabase: Supabase, userId: string): Promise<ExistingItemMatchRow[]> {
+  const { data, error } = await supabase.from("items").select("name, is_wishlist").eq("user_id", userId)
   if (error) throw error
   return (data ?? []) as ExistingItemMatchRow[]
 }
@@ -173,10 +158,6 @@ export async function listSupabaseSuggestionMatches(
 }
 
 /** `app/api/items/suggestions/create` rollback: remove the box created for a failed apply. */
-export async function deleteSupabaseCreatedBox(
-  supabase: Supabase,
-  userId: string,
-  boxId: string
-): Promise<void> {
+export async function deleteSupabaseCreatedBox(supabase: Supabase, userId: string, boxId: string): Promise<void> {
   await supabase.from("boxes").delete().eq("id", boxId).eq("user_id", userId)
 }

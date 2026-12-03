@@ -6,8 +6,8 @@ import { SiteLogo } from "@/components/site-logo"
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen min-w-[360px] bg-background flex flex-col items-center justify-center px-4">
-      <div className="max-w-lg w-full text-center space-y-6">
+    <div className="flex min-h-screen min-w-[360px] flex-col items-center justify-center bg-background px-4">
+      <div className="w-full max-w-lg space-y-6 text-center">
         <div className="flex justify-center">
           <SiteLogo
             href="/landing"
@@ -18,27 +18,20 @@ export default function NotFound() {
         </div>
         <div className="space-y-2">
           <EmptyStateKeeper />
-          <h1 className="text-6xl sm:text-7xl font-bold text-foreground tracking-tight">
-            404
-          </h1>
+          <h1 className="text-6xl font-bold tracking-tight text-foreground sm:text-7xl">404</h1>
         </div>
-        <p className="text-lg text-muted-foreground">
-          This page doesn&apos;t exist or has been moved.
-        </p>
+        <p className="text-lg text-muted-foreground">This page doesn&apos;t exist or has been moved.</p>
 
-        <div className="rounded-lg sk-outline bg-light-muted p-4 text-left">
-          <p className="text-sm font-medium text-muted-foreground mb-1">
-            Path / code from URL
-          </p>
+        <div className="sk-outline rounded-lg bg-light-muted p-4 text-left">
+          <p className="mb-1 text-sm font-medium text-muted-foreground">Path / code from URL</p>
           <NotFoundCode />
         </div>
 
         <p className="text-sm text-muted-foreground">
-          If you expected something else here, you can report this path to
-          support so we can fix it.
+          If you expected something else here, you can report this path to support so we can fix it.
         </p>
 
-        <div className="flex flex-wrap gap-3 justify-center pt-2">
+        <div className="flex flex-wrap justify-center gap-3 pt-2">
           <Button asChild>
             <Link href="/">Go home</Link>
           </Button>

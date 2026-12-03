@@ -88,7 +88,9 @@ const wholeCollection = defineScenario<{ today: string }, BoxStatsSeries>({
   },
   contenders: {
     async app(ctx, { today }) {
-      const series = await loadBoxStatsSeries(ctx.supabase as unknown as Supabase, ctx.focusUserId, ROOT_STATS_SCOPE, { today })
+      const series = await loadBoxStatsSeries(ctx.supabase as unknown as Supabase, ctx.focusUserId, ROOT_STATS_SCOPE, {
+        today,
+      })
       const stats = series.get(ROOT_STATS_SCOPE)
       if (!stats) throw new Error("root missing from the stats result")
       return stats
@@ -119,7 +121,11 @@ interface SparkParams {
 }
 
 /** One sparkline per top-level box from rows tagged with their top-level box: what the route returns for each id. */
-function sparklinesFromRows(boxIds: readonly string[], rows: readonly StatsItemRow[], today: string): Record<string, BoxSparklineSeries> {
+function sparklinesFromRows(
+  boxIds: readonly string[],
+  rows: readonly StatsItemRow[],
+  today: string
+): Record<string, BoxSparklineSeries> {
   const byRoot: Record<string, StatsItemRow[]> = {}
   boxIds.forEach((id) => (byRoot[id] = []))
   rows.forEach((row) => {
@@ -160,9 +166,12 @@ const sparklines = defineScenario<SparkParams, Record<string, BoxSparklineSeries
   contenders: {
     async app(ctx, { boxIds, today }) {
       const batches: string[][] = []
-      for (let i = 0; i < boxIds.length; i += BOX_SPARKLINE_MAX_BOXES) batches.push(boxIds.slice(i, i + BOX_SPARKLINE_MAX_BOXES))
+      for (let i = 0; i < boxIds.length; i += BOX_SPARKLINE_MAX_BOXES)
+        batches.push(boxIds.slice(i, i + BOX_SPARKLINE_MAX_BOXES))
       const pages = await Promise.all(
-        batches.map((batch) => loadBoxSparklines(ctx.supabase as unknown as Supabase, ctx.focusUserId, batch, { today }))
+        batches.map((batch) =>
+          loadBoxSparklines(ctx.supabase as unknown as Supabase, ctx.focusUserId, batch, { today })
+        )
       )
       const out: Record<string, BoxSparklineSeries> = {}
       pages.forEach((page) => Object.keys(page).forEach((id) => (out[id] = page[id])))
@@ -256,14 +265,21 @@ async function visitPerScope(ctx: BenchContext, { boxId, topIds, childIds, today
   const user = ctx.focusUserId
   const cards = async (boxIds: string[]) => {
     const batches: string[][] = []
-    for (let i = 0; i < boxIds.length; i += BOX_SPARKLINE_MAX_BOXES) batches.push(boxIds.slice(i, i + BOX_SPARKLINE_MAX_BOXES))
+    for (let i = 0; i < boxIds.length; i += BOX_SPARKLINE_MAX_BOXES)
+      batches.push(boxIds.slice(i, i + BOX_SPARKLINE_MAX_BOXES))
     const pages = await Promise.all(batches.map((batch) => loadBoxSparklines(supabase, user, batch, { today })))
     const out: Record<string, BoxSparklineSeries> = {}
     pages.forEach((page) => Object.keys(page).forEach((id) => (out[id] = page[id])))
     return out
   }
-  const [rootSeries, top] = await Promise.all([loadBoxStatsSeries(supabase, user, ROOT_STATS_SCOPE, { today }), cards(topIds)])
-  const [boxSeries, children] = await Promise.all([loadBoxStatsSeries(supabase, user, [boxId], { today }), cards(childIds)])
+  const [rootSeries, top] = await Promise.all([
+    loadBoxStatsSeries(supabase, user, ROOT_STATS_SCOPE, { today }),
+    cards(topIds),
+  ])
+  const [boxSeries, children] = await Promise.all([
+    loadBoxStatsSeries(supabase, user, [boxId], { today }),
+    cards(childIds),
+  ])
   const root = rootSeries.get(ROOT_STATS_SCOPE)
   const box = boxSeries.get(boxId)
   if (!root || !box) throw new Error("a scope is missing from the stats result")
@@ -309,13 +325,19 @@ const visitSnapshotScenario = defineScenario<VisitParams, VisitResult>({
       visitFromSnapshot(
         loaded(
           await onBackend("supabase", () =>
-            loadStatsSnapshot(ctx.supabase as unknown as Supabase, ctx.focusUserId, { today: params.today, maxRows: Infinity })
+            loadStatsSnapshot(ctx.supabase as unknown as Supabase, ctx.focusUserId, {
+              today: params.today,
+              maxRows: Infinity,
+            })
           )
         ),
         params
       ),
     async sql(ctx, params) {
-      const rows = await ctx.sql<{ boxes: StatsSnapshot["boxes"]; items: (StatsItemRow & { box_id: string | null })[] }>(
+      const rows = await ctx.sql<{
+        boxes: StatsSnapshot["boxes"]
+        items: (StatsItemRow & { box_id: string | null })[]
+      }>(
         `SELECT
            (SELECT coalesce(json_agg(json_build_object('id', b.id, 'parent_box_id', b.parent_box_id) ORDER BY b.id), '[]'::json)
             FROM public.boxes b WHERE b.user_id = $1) AS boxes,
@@ -326,7 +348,9 @@ const visitSnapshotScenario = defineScenario<VisitParams, VisitResult>({
       )
       const records: BoxStatsValueRecord[] = []
       rows[0].items.forEach((item) =>
-        item.records.forEach(([value, recordedAt]) => records.push({ item_id: item.id, value, recorded_at: recordedAt }))
+        item.records.forEach(([value, recordedAt]) =>
+          records.push({ item_id: item.id, value, recorded_at: recordedAt })
+        )
       )
       return visitFromSnapshot(buildStatsSnapshot(rows[0].boxes, rows[0].items, records, params.today, null), params)
     },
@@ -334,7 +358,10 @@ const visitSnapshotScenario = defineScenario<VisitParams, VisitResult>({
       visitFromSnapshot(
         loaded(
           await onBackend("neo4j", () =>
-            loadStatsSnapshot(ctx.supabase as unknown as Supabase, ctx.focusUserId, { today: params.today, maxRows: Infinity })
+            loadStatsSnapshot(ctx.supabase as unknown as Supabase, ctx.focusUserId, {
+              today: params.today,
+              maxRows: Infinity,
+            })
           )
         ),
         params
@@ -380,20 +407,28 @@ const revisitScenario = defineScenario<RevisitParams, string>({
   async setup(ctx) {
     const today = fixedToday()
     const supabase = ctx.supabase as unknown as Supabase
-    const pg = loaded(await onBackend("supabase", () => loadStatsSnapshot(supabase, ctx.focusUserId, { today, maxRows: Infinity })))
-    const graph = loaded(await onBackend("neo4j", () => loadStatsSnapshot(supabase, ctx.focusUserId, { today, maxRows: Infinity })))
+    const pg = loaded(
+      await onBackend("supabase", () => loadStatsSnapshot(supabase, ctx.focusUserId, { today, maxRows: Infinity }))
+    )
+    const graph = loaded(
+      await onBackend("neo4j", () => loadStatsSnapshot(supabase, ctx.focusUserId, { today, maxRows: Infinity }))
+    )
     if (!pg.revision || !graph.revision) throw new Error("setup: a snapshot has no revision")
     return { today, pg: pg.revision, graph: graph.revision }
   },
   contenders: {
     app: async (ctx, { today, pg }) =>
-      (await onBackend("supabase", () =>
-        loadStatsSnapshot(ctx.supabase as unknown as Supabase, ctx.focusUserId, { today, haveRevision: pg })
-      )).status,
+      (
+        await onBackend("supabase", () =>
+          loadStatsSnapshot(ctx.supabase as unknown as Supabase, ctx.focusUserId, { today, haveRevision: pg })
+        )
+      ).status,
     cypher: async (ctx, { today, graph }) =>
-      (await onBackend("neo4j", () =>
-        loadStatsSnapshot(ctx.supabase as unknown as Supabase, ctx.focusUserId, { today, haveRevision: graph })
-      )).status,
+      (
+        await onBackend("neo4j", () =>
+          loadStatsSnapshot(ctx.supabase as unknown as Supabase, ctx.focusUserId, { today, haveRevision: graph })
+        )
+      ).status,
   },
   normalize: (status) => status,
 })

@@ -1,6 +1,13 @@
 import { randomUUID } from "node:crypto"
 import { expect } from "vitest"
-import { createParityWorld, seedCollection, type BoxSpec, type ItemSpec, type ParityWorld, type SeededCollection } from "@/lib/graph/testing/world"
+import {
+  createParityWorld,
+  seedCollection,
+  type BoxSpec,
+  type ItemSpec,
+  type ParityWorld,
+  type SeededCollection,
+} from "@/lib/graph/testing/world"
 import { callGraphRpc } from "@/lib/data/rpc"
 
 /**
@@ -78,7 +85,10 @@ const OWNER_SPEC: { boxes: BoxSpec[]; rootItems: ItemSpec[] } = {
         items: index === 0 ? ownedItems("Child item", 3, 1) : index === 1 ? wishItems("Child wish", 1) : [],
         children:
           index === 0
-            ? [{ name: "Deep friends", children: [{ name: "Deeper friends" }, { name: "Deeper private" }] }, { name: "Deep private" }]
+            ? [
+                { name: "Deep friends", children: [{ name: "Deeper friends" }, { name: "Deeper private" }] },
+                { name: "Deep private" },
+              ]
             : index === 1
               ? [{ name: "Under friends" }]
               : [],
@@ -133,7 +143,11 @@ async function setRoot(world: ParityWorld, userId: string, collection: Audience,
   )
 }
 
-async function applyAudiences(world: ParityWorld, seeded: SeededCollection, list: [string, Audience, Audience, boolean][]) {
+async function applyAudiences(
+  world: ParityWorld,
+  seeded: SeededCollection,
+  list: [string, Audience, Audience, boolean][]
+) {
   for (const [box, collection, wishlist, share] of list) {
     await world.pg.query(
       "UPDATE public.boxes SET collection_visibility = $2, wishlist_visibility = $3, share_financials = $4 WHERE id = $1",
@@ -180,7 +194,9 @@ export async function buildPublicFixture(): Promise<PublicFixture> {
   await db.query("UPDATE public.items SET wishlist_detached_visibility = 'friends' WHERE id = ANY($1::uuid[])", [
     [item("Root wish 0"), item("Root wish 3")],
   ])
-  await db.query("UPDATE public.items SET wishlist_detached_visibility = 'private' WHERE id = $1", [item("Root wish 1")])
+  await db.query("UPDATE public.items SET wishlist_detached_visibility = 'private' WHERE id = $1", [
+    item("Root wish 1"),
+  ])
   await db.query("UPDATE public.items SET wishlist_detached_visibility = 'public' WHERE id = $1", [item("Root wish 2")])
   // Ties and nulls in every sort key, so the id tie-breaks matter.
   await db.query("UPDATE public.items SET position = 7 WHERE id = ANY($1::uuid[])", [
@@ -189,21 +205,24 @@ export async function buildPublicFixture(): Promise<PublicFixture> {
   await db.query("UPDATE public.items SET position = NULL WHERE id = ANY($1::uuid[])", [
     [item("Root item 4"), item("Root item 9"), item("Shelf item 1")],
   ])
-  await db.query("UPDATE public.items SET position = 0 WHERE id = ANY($1::uuid[])", [[item("Root item 5"), item("Root item 6")]])
+  await db.query("UPDATE public.items SET position = 0 WHERE id = ANY($1::uuid[])", [
+    [item("Root item 5"), item("Root item 6")],
+  ])
   await db.query("UPDATE public.boxes SET position = 3 WHERE id = ANY($1::uuid[])", [
     range(6).map((index) => seeded.boxIds[`Shelf child ${index * 4}`]),
   ])
   await db.query("UPDATE public.boxes SET position = NULL WHERE id = $1", [seeded.boxIds["Shelf child 22"]])
-  await db.query(
-    "UPDATE public.items SET created_at = '2026-06-01T12:00:00.123456Z' WHERE id = ANY($1::uuid[])",
-    [range(8).map((index) => item(`Root wish ${index + 10}`))]
-  )
+  await db.query("UPDATE public.items SET created_at = '2026-06-01T12:00:00.123456Z' WHERE id = ANY($1::uuid[])", [
+    range(8).map((index) => item(`Root wish ${index + 10}`)),
+  ])
   await db.query(
     `UPDATE public.photos SET uploaded_at = '2026-05-01T08:00:00Z'
       WHERE item_id = $1 AND storage_path ~ '-(3|4|5|6|7|19|20|21|22)\\.jpg$'`,
     [item("Root photos")]
   )
-  await db.query("UPDATE public.photos SET is_thumbnail = (storage_path ~ '-5\\.jpg$') WHERE item_id = $1", [item("Root photos")])
+  await db.query("UPDATE public.photos SET is_thumbnail = (storage_path ~ '-5\\.jpg$') WHERE item_id = $1", [
+    item("Root photos"),
+  ])
 
   // Relationships.
   await db.query(
@@ -230,7 +249,10 @@ export async function buildPublicFixture(): Promise<PublicFixture> {
 
   // World B: unpublishable owners and a friends-only root.
   const [disabledOwner, sandboxOwner, friendsRootOwner] = extra.users.map((user) => user.id)
-  const simple = { boxes: [{ name: "Open box", items: [...ownedItems("Open item", 2, 1), ...wishItems("Open wish", 1)] }], rootItems: [...ownedItems("Loose", 2), ...wishItems("Loose wish", 1)] }
+  const simple = {
+    boxes: [{ name: "Open box", items: [...ownedItems("Open item", 2, 1), ...wishItems("Open wish", 1)] }],
+    rootItems: [...ownedItems("Loose", 2), ...wishItems("Loose wish", 1)],
+  }
   const disabledSeed = await (async () => {
     await setRoot(extra, disabledOwner, "public", "public", true)
     const result = await seedCollection(extra, disabledOwner, simple)
@@ -251,9 +273,10 @@ export async function buildPublicFixture(): Promise<PublicFixture> {
     await client.query(
       "SELECT set_config('request.jwt.claims', '{\"role\":\"service_role\"}', true), set_config('request.jwt.claim.role', 'service_role', true)"
     )
-    await client.query("UPDATE public.users SET is_sandbox = true, sandbox_expires_at = now() + interval '1 day' WHERE id = $1", [
-      sandboxOwner,
-    ])
+    await client.query(
+      "UPDATE public.users SET is_sandbox = true, sandbox_expires_at = now() + interval '1 day' WHERE id = $1",
+      [sandboxOwner]
+    )
     await client.query("COMMIT")
   } finally {
     client.release()
@@ -268,7 +291,10 @@ export async function buildPublicFixture(): Promise<PublicFixture> {
   await world.syncGraph()
   await extra.syncGraph()
 
-  const items = await db.query("SELECT id::text AS id, is_wishlist FROM public.items WHERE user_id = $1 ORDER BY name", [owner])
+  const items = await db.query(
+    "SELECT id::text AS id, is_wishlist FROM public.items WHERE user_id = $1 ORDER BY name",
+    [owner]
+  )
   return {
     world,
     extra,
@@ -297,7 +323,12 @@ export async function buildPublicFixture(): Promise<PublicFixture> {
  * require the same answer: equal envelopes, or both failing at the argument
  * cast (PostgREST rejects the call before the function runs).
  */
-export async function expectSameRpc(world: ParityWorld, name: string, args: Record<string, unknown>, label = ""): Promise<any> {
+export async function expectSameRpc(
+  world: ParityWorld,
+  name: string,
+  args: Record<string, unknown>,
+  label = ""
+): Promise<any> {
   const sql = await world.service.rpc(name, args)
   const graph = await callGraphRpc(name, args)
   const where = `${name} ${label} ${JSON.stringify(args)}`

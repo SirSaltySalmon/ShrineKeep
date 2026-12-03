@@ -1,11 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
-import type {
-  CollectionContextRow,
-  ServerSupabase,
-  WishlistContextRow,
-  WishlistData,
-  WishlistItemRow,
-} from "./types"
+import type { CollectionContextRow, ServerSupabase, WishlistContextRow, WishlistData, WishlistItemRow } from "./types"
 
 /*
  * Today's queries, moved here unchanged from `app/wishlist/wishlist-client.tsx`,
@@ -17,13 +11,15 @@ import type {
 export async function listSupabaseWishlistItems(supabase: SupabaseClient, userId: string): Promise<WishlistItemRow[]> {
   const { data, error } = await supabase
     .from("items")
-    .select(`
+    .select(
+      `
           *,
           photos (*),
           item_tags (
             tag:tags (*)
           )
-        `)
+        `
+    )
     .eq("user_id", userId)
     .eq("is_wishlist", true)
     .order("created_at", { ascending: false })
@@ -37,11 +33,7 @@ async function getSubtreeIds(supabase: ServerSupabase, userId: string, boxId: st
   let level = [boxId]
 
   while (level.length > 0) {
-    const { data, error } = await supabase
-      .from("boxes")
-      .select("id")
-      .eq("user_id", userId)
-      .in("parent_box_id", level)
+    const { data, error } = await supabase.from("boxes").select("id").eq("user_id", userId).in("parent_box_id", level)
     if (error) throw error
     level = (data ?? []).map((row) => row.id).filter((id) => !ids.has(id))
     level.forEach((id) => ids.add(id))
@@ -96,24 +88,23 @@ export function createSupabaseWishlistData(supabase: ServerSupabase): WishlistDa
     async readWishlistContext(userId, { itemIds, all, boxId, offset, limit }) {
       let query = supabase
         .from("items")
-        .select("id, name, description, expected_price, current_value, updated_at, wishlist_target_box_id, item_tags(tag:tags(id, name))", {
-          count: "exact",
-        })
+        .select(
+          "id, name, description, expected_price, current_value, updated_at, wishlist_target_box_id, item_tags(tag:tags(id, name))",
+          {
+            count: "exact",
+          }
+        )
         .eq("user_id", userId)
         .eq("is_wishlist", true)
 
       if (itemIds) {
         query = query.in("id", itemIds)
       } else if (!all) {
-        query = boxId
-          ? query.eq("wishlist_target_box_id", boxId)
-          : query.is("wishlist_target_box_id", null)
+        query = boxId ? query.eq("wishlist_target_box_id", boxId) : query.is("wishlist_target_box_id", null)
       }
 
       const { data, count, error } = itemIds
-        ? await query
-            .order("created_at", { ascending: false })
-            .order("id", { ascending: false })
+        ? await query.order("created_at", { ascending: false }).order("id", { ascending: false })
         : await query
             .order("created_at", { ascending: false })
             .order("id", { ascending: false })

@@ -115,7 +115,9 @@ describe("detectThemePreset", () => {
 
   it("ignores whitespace differences in stored values", () => {
     const { scheme, headerFontFamily, bodyFontFamily } = resolveThemePreset("pink")
-    expect(detectThemePreset({ ...scheme, primary: ` ${scheme.primary}  ` }, headerFontFamily, bodyFontFamily)).toBe("pink")
+    expect(detectThemePreset({ ...scheme, primary: ` ${scheme.primary}  ` }, headerFontFamily, bodyFontFamily)).toBe(
+      "pink"
+    )
   })
 
   it("is custom once a color, the radius, or a font differs", () => {
@@ -253,7 +255,9 @@ describe("sanitizeTheme", () => {
   })
 
   it("drops unknown keys, whatever they hold", () => {
-    const input = JSON.parse('{"background":"0 0% 0%","graphOverlay":true,"constructor":"0 0% 0%","__proto__":{"primary":"0 0% 0%"},"note":{"a":1}}')
+    const input = JSON.parse(
+      '{"background":"0 0% 0%","graphOverlay":true,"constructor":"0 0% 0%","__proto__":{"primary":"0 0% 0%"},"note":{"a":1}}'
+    )
     expect(sanitizeTheme(input)).toEqual({ background: "0 0% 0%" })
   })
 

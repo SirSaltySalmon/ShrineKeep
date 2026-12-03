@@ -14,21 +14,24 @@ export interface UploadRpc {
 }
 
 export interface UploadStorage {
-  createSignedUploadUrl(bucket: string, objectPath: string): Promise<{ signedUrl: string; token: string; path: string } | null>
+  createSignedUploadUrl(
+    bucket: string,
+    objectPath: string
+  ): Promise<{ signedUrl: string; token: string; path: string } | null>
   objectExists(bucket: string, objectPath: string): Promise<boolean>
 }
 
-export type UploadResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; error: { code: string; status: number } }
+export type UploadResult<T> = { ok: true; data: T } | { ok: false; error: { code: string; status: number } }
 
 function record(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === "object" && !Array.isArray(value)
-    ? value as Record<string, unknown>
+    ? (value as Record<string, unknown>)
     : null
 }
 
-function parseEnvelope(value: unknown): { ok: true; data: Record<string, unknown> } | { ok: false; code: string; status: number } | null {
+function parseEnvelope(
+  value: unknown
+): { ok: true; data: Record<string, unknown> } | { ok: false; code: string; status: number } | null {
   const body = record(value)
   if (!body) return null
   if (body.ok === true) {
@@ -42,8 +45,7 @@ function parseEnvelope(value: unknown): { ok: true; data: Record<string, unknown
 }
 
 function isUuid(value: unknown): value is string {
-  return typeof value === "string"
-    && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
 }
 
 function bucketFor(kind: UploadKind): "item-photos" | "avatars" {
@@ -75,14 +77,16 @@ export async function prepareOwnedUpload(
   ownerId: string,
   kind: UploadKind,
   mime: string,
-  byteSize: number,
-): Promise<UploadResult<{
-  assetId: string
-  bucket: string
-  objectPath: string
-  signedUrl: string
-  token: string
-}>> {
+  byteSize: number
+): Promise<
+  UploadResult<{
+    assetId: string
+    bucket: string
+    objectPath: string
+    signedUrl: string
+    token: string
+  }>
+> {
   if (!isUuid(ownerId)) return { ok: false, error: { code: "authentication_required", status: 401 } }
   if (kind !== "photo" && kind !== "avatar") return { ok: false, error: { code: "invalid_input", status: 400 } }
   if (!(mime in MIME_TO_EXT) || !Number.isInteger(byteSize) || byteSize < 1 || byteSize > maxBytes(kind)) {
@@ -123,7 +127,7 @@ export async function completeOwnedUpload(
   storage: UploadStorage,
   ownerId: string,
   kind: UploadKind,
-  assetId: string,
+  assetId: string
 ): Promise<UploadResult<{ assetId: string; objectPath: string; state: string }>> {
   if (!isUuid(ownerId)) return { ok: false, error: { code: "authentication_required", status: 401 } }
   if (!isUuid(assetId) || (kind !== "photo" && kind !== "avatar")) {
@@ -160,7 +164,7 @@ export async function completeOwnedUpload(
 export async function discardOwnedUpload(
   rpc: UploadRpc,
   ownerId: string,
-  assetId: string,
+  assetId: string
 ): Promise<UploadResult<{ assetId: string }>> {
   if (!isUuid(ownerId)) return { ok: false, error: { code: "authentication_required", status: 401 } }
   if (!isUuid(assetId)) return { ok: false, error: { code: "invalid_input", status: 400 } }

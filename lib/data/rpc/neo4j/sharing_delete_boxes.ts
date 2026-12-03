@@ -185,8 +185,11 @@ const handler: GraphRpcHandler = async (args) => {
   const boxIds = args.p_box_ids
   // PostgREST casts every argument before the function body runs.
   const userId = actor === null || actor === undefined ? null : uuidArg(actor)
-  if (boxIds !== null && boxIds !== undefined && !Array.isArray(boxIds)) throw new InvalidInputSyntaxError("uuid[]", boxIds)
-  const castIds = Array.isArray(boxIds) ? boxIds.map((id) => (id === null || id === undefined ? null : uuidArg(id))) : null
+  if (boxIds !== null && boxIds !== undefined && !Array.isArray(boxIds))
+    throw new InvalidInputSyntaxError("uuid[]", boxIds)
+  const castIds = Array.isArray(boxIds)
+    ? boxIds.map((id) => (id === null || id === undefined ? null : uuidArg(id)))
+    : null
 
   if (userId === null) return fail("authentication_required", 401)
   if (typeof mode !== "string" || (mode !== "delete-all" && mode !== "move-up") || castIds === null) {

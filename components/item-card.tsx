@@ -1,17 +1,17 @@
 "use client"
 
+import { Image as ImageIcon, Check } from "lucide-react"
+import type { DraggableAttributes } from "@dnd-kit/core"
 import { cn, getTagChipStyle, formatCurrency, formatDate } from "@/lib/utils"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Selectable, CARD_HOVER_MOTION_CLASS } from "@/components/selectable"
 import { Button } from "@/components/ui/button"
-import { Image as ImageIcon, Check } from "lucide-react"
-import ThumbnailImage from "./thumbnail-image"
 import type { CollectionCapabilities } from "@/lib/sharing/presentation/capabilities"
 import type { PresentedItem } from "@/lib/sharing/presentation/models"
 import { getPlaceholderTint } from "@/lib/placeholder-tint"
 import { DEFAULT_CARD_DENSITY, getItemCardMinHeightClass, type CardDensity } from "@/lib/card-density"
+import ThumbnailImage from "./thumbnail-image"
 import { CardStatLine } from "./card-stat-line"
-import type { DraggableAttributes } from "@dnd-kit/core"
 
 const VALUE_COLOR_STYLE = { color: "hsl(var(--value-color))" } as const
 const ACQUISITION_COLOR_STYLE = { color: "hsl(var(--acquisition-color))" } as const
@@ -63,20 +63,16 @@ export default function ItemCard({
     <Card className={itemMinHeightClass}>
       <div
         className={cn(
-          "relative w-full rounded-t-lg overflow-hidden",
+          "relative w-full overflow-hidden rounded-t-lg",
           compact ? "h-24" : "h-48",
           !placeholderTint && "bg-muted"
         )}
         style={placeholderTint ? { backgroundColor: placeholderTint.background } : undefined}
       >
         {thumbnailSource ? (
-          <ThumbnailImage
-            src={thumbnailSource}
-            alt={item.name}
-            className="object-cover"
-          />
+          <ThumbnailImage src={thumbnailSource} alt={item.name} className="object-cover" />
         ) : (
-          <div className="flex items-center justify-center h-full">
+          <div className="flex h-full items-center justify-center">
             <ImageIcon
               className={cn(compact ? "h-8 w-8" : "h-12 w-12", !placeholderTint && "text-muted-foreground")}
               style={placeholderTint ? { color: placeholderTint.color } : undefined}
@@ -85,17 +81,10 @@ export default function ItemCard({
         )}
       </div>
       <CardHeader className={compact ? "p-3 pb-1.5" : undefined}>
-        <CardTitle
-          className={compact ? "text-fluid-base" : "text-fluid-lg"}
-          title={compact ? item.name : undefined}
-        >
+        <CardTitle className={compact ? "text-fluid-base" : "text-fluid-lg"} title={compact ? item.name : undefined}>
           {item.name}
         </CardTitle>
-        {item.description && !compact && (
-          <CardDescription className="line-clamp-2">
-            {item.description}
-          </CardDescription>
-        )}
+        {item.description && !compact && <CardDescription className="line-clamp-2">{item.description}</CardDescription>}
       </CardHeader>
       <CardContent className={compact ? "p-3 pt-0" : undefined} onClick={(e) => e.stopPropagation()}>
         <div className={cn("text-fluid-sm layout-shrink-visible", compact ? "leading-snug" : "space-y-1")}>
@@ -117,14 +106,10 @@ export default function ItemCard({
             />
           )}
           {isCollection && item.acquisitionDate && (
-            <div className="text-muted-foreground text-fluid-xs truncate">
-              {formatDate(item.acquisitionDate)}
-            </div>
+            <div className="text-fluid-xs truncate text-muted-foreground">{formatDate(item.acquisitionDate)}</div>
           )}
           {!isCollection && item.visibleTargetName && (
-            <div className="text-muted-foreground text-fluid-xs truncate">
-              For {item.visibleTargetName}
-            </div>
+            <div className="text-fluid-xs truncate text-muted-foreground">For {item.visibleTargetName}</div>
           )}
         </div>
         {showTags && (
@@ -132,7 +117,7 @@ export default function ItemCard({
             {item.tags.map((tag) => (
               <span
                 key={tag.id}
-                className="rounded-md px-1.5 py-0.5 text-fluid-xs font-medium"
+                className="text-fluid-xs rounded-md px-1.5 py-0.5 font-medium"
                 style={getTagChipStyle(tag.color ?? "blue")}
               >
                 {tag.name}
@@ -143,7 +128,7 @@ export default function ItemCard({
         {showAcquire && (
           <Button
             size="sm"
-            className={compact ? "w-full mt-2 h-8 px-2" : "w-full mt-3"}
+            className={compact ? "mt-2 h-8 w-full px-2" : "mt-3 w-full"}
             // The compact label is the short form; keep the full one as the accessible name.
             aria-label={compact ? "Mark as Acquired" : undefined}
             title={compact ? "Mark as Acquired" : undefined}
@@ -154,12 +139,12 @@ export default function ItemCard({
           >
             {compact ? (
               <>
-                <Check className="h-4 w-4 mr-1.5 shrink-0" />
+                <Check className="mr-1.5 h-4 w-4 shrink-0" />
                 <span className="truncate">Acquired</span>
               </>
             ) : (
               <>
-                <Check className="h-4 w-4 mr-2" />
+                <Check className="mr-2 h-4 w-4" />
                 Mark as Acquired
               </>
             )}
@@ -170,9 +155,7 @@ export default function ItemCard({
   )
 
   if (!interactive) {
-    return (
-      <div className={cn(CARD_HOVER_MOTION_CLASS, "cursor-default")}>{card}</div>
-    )
+    return <div className={cn(CARD_HOVER_MOTION_CLASS, "cursor-default")}>{card}</div>
   }
 
   return (

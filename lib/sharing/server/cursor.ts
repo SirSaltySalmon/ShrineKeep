@@ -19,8 +19,7 @@ export interface CursorPayload extends CursorScope {
 }
 
 export type CursorDecodeResult =
-  | { ok: true; cursor: CursorPayload }
-  | { ok: false; code: "invalid_input" | "cursor_reset" }
+  { ok: true; cursor: CursorPayload } | { ok: false; code: "invalid_input" | "cursor_reset" }
 
 const MAX_CURSOR_LENGTH = 4096
 
@@ -51,13 +50,30 @@ export function decodeCursor(token: string, scope: CursorScope, secret: string):
     if (!value || typeof value !== "object") return invalid
     const cursor = value as Partial<CursorPayload>
     if (cursor.version !== 1 || !cursor.viewer || !cursor.lastKey) return invalid
-    if (cursor.ownerId !== scope.ownerId || cursor.surface !== scope.surface || cursor.sort !== scope.sort ||
-      cursor.search !== scope.search || cursor.filters !== scope.filters || cursor.viewerCategory !== scope.viewerCategory ||
+    if (
+      cursor.ownerId !== scope.ownerId ||
+      cursor.surface !== scope.surface ||
+      cursor.sort !== scope.sort ||
+      cursor.search !== scope.search ||
+      cursor.filters !== scope.filters ||
+      cursor.viewerCategory !== scope.viewerCategory ||
       cursor.viewer.kind !== scope.viewer.kind ||
-      (scope.viewer.kind === "authenticated" && (cursor.viewer.kind !== "authenticated" || cursor.viewer.userId !== scope.viewer.userId))) return invalid
+      (scope.viewer.kind === "authenticated" &&
+        (cursor.viewer.kind !== "authenticated" || cursor.viewer.userId !== scope.viewer.userId))
+    )
+      return invalid
     const key = cursor.lastKey
-    if (typeof key.id !== "string" || key.id.length === 0 || key.id.length > 128 ||
-      !(key.value === null || typeof key.value === "string" || (typeof key.value === "number" && Number.isFinite(key.value)))) return invalid
+    if (
+      typeof key.id !== "string" ||
+      key.id.length === 0 ||
+      key.id.length > 128 ||
+      !(
+        key.value === null ||
+        typeof key.value === "string" ||
+        (typeof key.value === "number" && Number.isFinite(key.value))
+      )
+    )
+      return invalid
     if (cursor.revision !== scope.revision) return { ok: false, code: "cursor_reset" }
     return { ok: true, cursor: cursor as CursorPayload }
   } catch {

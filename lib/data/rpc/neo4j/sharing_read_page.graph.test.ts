@@ -59,12 +59,25 @@ describe("sharing_read_page on Neo4j matches the SQL function", () => {
   it("rejects a stale revision and accepts the current one, also as a string", async () => {
     const first = await expectSameRpc(fx.world, "sharing_read_page", page(fx.ownerId, null, "boxes"))
     const revision = BigInt(first.data.revision)
-    for (const expected of [(revision - BigInt(1)).toString(), Number(revision + BigInt(1)), first.data.revision, Number(revision)]) {
+    for (const expected of [
+      (revision - BigInt(1)).toString(),
+      Number(revision + BigInt(1)),
+      first.data.revision,
+      Number(revision),
+    ]) {
       for (const surface of ["boxes", "items", "wishlist", "bogus"]) {
-        await expectSameRpc(fx.world, "sharing_read_page", page(fx.ownerId, null, surface, { p_expected_revision: expected }))
+        await expectSameRpc(
+          fx.world,
+          "sharing_read_page",
+          page(fx.ownerId, null, surface, { p_expected_revision: expected })
+        )
       }
     }
-    const stale = await expectSameRpc(fx.world, "sharing_read_page", page(fx.ownerId, null, "items", { p_expected_revision: "0" }))
+    const stale = await expectSameRpc(
+      fx.world,
+      "sharing_read_page",
+      page(fx.ownerId, null, "items", { p_expected_revision: "0" })
+    )
     expect(stale.error.code).toBe("cursor_reset")
     // Second page with a stale revision.
     const items = await expectSameRpc(fx.world, "sharing_read_page", page(fx.ownerId, null, "items"))
@@ -102,13 +115,26 @@ describe("sharing_read_page on Neo4j matches the SQL function", () => {
     ]
     for (const [surface, parent, key] of cases) {
       for (const viewer of [null, fx.viewers.blockedByOwner]) {
-        await expectSameRpc(fx.world, "sharing_read_page", page(fx.ownerId, viewer, surface, { p_parent_id: parent, p_after_key: key }))
+        await expectSameRpc(
+          fx.world,
+          "sharing_read_page",
+          page(fx.ownerId, viewer, surface, { p_parent_id: parent, p_after_key: key })
+        )
       }
     }
     // Hidden or foreign parents look exactly like missing ones.
-    for (const parent of [fx.boxIds["Vault"], fx.boxIds["Friends room"], fx.disabledSeed.boxIds["Open box"], randomUUID()]) {
+    for (const parent of [
+      fx.boxIds["Vault"],
+      fx.boxIds["Friends room"],
+      fx.disabledSeed.boxIds["Open box"],
+      randomUUID(),
+    ]) {
       for (const surface of ["boxes", "items", "wishlist"]) {
-        const data = await expectSameRpc(fx.world, "sharing_read_page", page(fx.ownerId, null, surface, { p_parent_id: parent }))
+        const data = await expectSameRpc(
+          fx.world,
+          "sharing_read_page",
+          page(fx.ownerId, null, surface, { p_parent_id: parent })
+        )
         expect(data.error.code).toBe("not_found")
       }
     }
@@ -139,9 +165,17 @@ describe("sharing_read_page on Neo4j matches the SQL function", () => {
     }
     const guest = await expectSameRpc(fx.extra, "sharing_read_page", page(fx.friendsRootOwnerId, null, "items"))
     expect(guest.error.code).toBe("not_found")
-    const self = await expectSameRpc(fx.extra, "sharing_read_page", page(fx.friendsRootOwnerId, fx.friendsRootOwnerId, "items"))
+    const self = await expectSameRpc(
+      fx.extra,
+      "sharing_read_page",
+      page(fx.friendsRootOwnerId, fx.friendsRootOwnerId, "items")
+    )
     expect(self.data.rows.length).toBeGreaterThan(0)
-    const disabled = await expectSameRpc(fx.extra, "sharing_read_page", page(fx.disabledOwnerId, fx.disabledOwnerId, "boxes"))
+    const disabled = await expectSameRpc(
+      fx.extra,
+      "sharing_read_page",
+      page(fx.disabledOwnerId, fx.disabledOwnerId, "boxes")
+    )
     expect(disabled.error.code).toBe("not_found")
   })
 })

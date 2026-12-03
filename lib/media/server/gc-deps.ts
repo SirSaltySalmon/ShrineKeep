@@ -13,8 +13,9 @@ type StorageClient = {
  * every call straight to Postgres; in neo4j mode the `media_*` names it has
  * graph handlers for (the claim, which asks the graph) are answered there.
  */
-export type GcRpcRouter = (source: { rpc(name: string, args: Record<string, unknown>): PromiseLike<RpcResult> }) =>
-  (name: string, args: Record<string, unknown>) => PromiseLike<RpcResult>
+export type GcRpcRouter = (source: {
+  rpc(name: string, args: Record<string, unknown>): PromiseLike<RpcResult>
+}) => (name: string, args: Record<string, unknown>) => PromiseLike<RpcResult>
 
 /** Rejects when `signal` aborts, for calls the router answers without a fetch to attach the signal to. */
 function untilAborted<T>(work: PromiseLike<T>, signal: AbortSignal): Promise<T> {

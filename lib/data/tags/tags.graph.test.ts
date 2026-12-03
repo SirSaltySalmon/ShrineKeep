@@ -161,8 +161,19 @@ describe("tags slice: list, create, rename, recolour, delete", () => {
         { name: "Spare", color: "violet" },
         { name: "Shared", color: "yellow" },
       ],
-      boxes: [{ name: "Shelf", items: [{ name: "Vase", tags: ["Used", "Shared"] }, { name: "Lamp", tags: ["Used"] }] }],
-      rootItems: [{ name: "Coin", tags: ["Used", "Alpha"] }, { name: "Plate", tags: ["Shared"] }],
+      boxes: [
+        {
+          name: "Shelf",
+          items: [
+            { name: "Vase", tags: ["Used", "Shared"] },
+            { name: "Lamp", tags: ["Used"] },
+          ],
+        },
+      ],
+      rootItems: [
+        { name: "Coin", tags: ["Used", "Alpha"] },
+        { name: "Plate", tags: ["Shared"] },
+      ],
     })
     strangerSeeded = await seedCollection(world, stranger, {
       tags: [{ name: "Theirs", color: "orange" }],
@@ -221,7 +232,9 @@ describe("tags slice: list, create, rename, recolour, delete", () => {
   })
 
   it("renames a tag attached to several items, bumping once", async () => {
-    const { outcome, snapshot } = await bothWrite(async (side) => update(side, await tagId(side, "Used"), { name: "Used now" }))
+    const { outcome, snapshot } = await bothWrite(async (side) =>
+      update(side, await tagId(side, "Used"), { name: "Used now" })
+    )
     expect(outcome).toEqual({ ok: { color: "green", name: "Used now", user_id: owner } })
     expect(snapshot.itemTags.filter((pair) => pair.endsWith("# Used now"))).toHaveLength(3)
   })
@@ -269,9 +282,12 @@ describe("tags slice: list, create, rename, recolour, delete", () => {
     expect(snapshot.items.map((item) => item.name).sort()).toEqual(["Coin", "Lamp", "Plate", "Vase"])
     // Postgres bumps from the tags trigger and again from the cascaded item_tags delete; the graph once.
     expect(pgBump >= BigInt(1)).toBe(true)
-    const links = await readRows("MATCH (:User {id: $owner})-[:OWNS]->(:Item)-[r:TAGGED]->(:Tag) RETURN count(r) AS n", {
-      owner,
-    })
+    const links = await readRows(
+      "MATCH (:User {id: $owner})-[:OWNS]->(:Item)-[r:TAGGED]->(:Tag) RETURN count(r) AS n",
+      {
+        owner,
+      }
+    )
     expect(Number(links[0].n)).toBe(3)
   })
 

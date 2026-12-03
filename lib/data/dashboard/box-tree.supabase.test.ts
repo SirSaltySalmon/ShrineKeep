@@ -85,7 +85,11 @@ describe("loadSupabaseBoxTree", () => {
     const { client, calls } = world([...boxes(3), ...boxes(4, STRANGER, "s")])
     const result = await loadSupabaseBoxTree(asClient(client), OWNER)
     expect(result.status === "ok" && result.boxes.map((row) => row.id)).toEqual(["b000000", "b000001", "b000002"])
-    expect(calls.find((call) => call.table === "boxes")?.filters).toContainEqual({ op: "eq", column: "user_id", value: OWNER })
+    expect(calls.find((call) => call.table === "boxes")?.filters).toContainEqual({
+      op: "eq",
+      column: "user_id",
+      value: OWNER,
+    })
   })
 
   it("throws when the box read fails", async () => {

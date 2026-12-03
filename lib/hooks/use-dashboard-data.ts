@@ -7,13 +7,7 @@ import { sortTagsByColorThenName } from "@/lib/utils"
 import { getDashboardBrowserReads } from "@/lib/data/dashboard/client"
 import { dashboardKeys, folderScope } from "@/lib/dashboard/query-keys"
 import { folderItemsQueryOptions, folderUnacquiredQueryOptions } from "@/lib/hooks/dashboard-folder-queries"
-import {
-  boxTreeFolder,
-  buildBoxTree,
-  indexBoxTree,
-  type BoxTree,
-  type BoxTreeResult,
-} from "@/lib/dashboard/box-tree"
+import { boxTreeFolder, buildBoxTree, indexBoxTree, type BoxTree, type BoxTreeResult } from "@/lib/dashboard/box-tree"
 import {
   ROOT_BOX_SCOPE,
   normalizeBox,
@@ -160,7 +154,7 @@ export function useDashboardData({
   })
   const treeIndex = useMemo(
     () => (!treeRefused && treeQuery.data ? indexBoxTree(treeQuery.data) : null),
-    [treeRefused, treeQuery.data],
+    [treeRefused, treeQuery.data]
   )
   /**
    * The tree holds the open box (always true at the root). A box it lacks was made or moved
@@ -168,8 +162,7 @@ export function useDashboardData({
    */
   const treeHasView = treeIndex !== null && (!currentBoxId || treeIndex.byId.has(currentBoxId))
   /** No tree yet, but one is on its way: the per-folder read waits for it instead of racing it. */
-  const treeWaiting =
-    queryEnabled && !treeRefused && !treeIndex && treeQuery.data !== null && !treeQuery.isError
+  const treeWaiting = queryEnabled && !treeRefused && !treeIndex && treeQuery.data !== null && !treeQuery.isError
   useEffect(() => {
     if (treeIndex && !treeHasView) void queryClient.invalidateQueries({ queryKey: treeKey })
     // Once per tree that lacks the view: an unchanged answer returns the same tree, so this stops.
@@ -179,13 +172,14 @@ export function useDashboardData({
   const boxesQuery = useQuery({
     queryKey: boxesKey,
     enabled: queryEnabled && !treeHasView && !treeWaiting,
-    initialData: !currentBoxId && !trimmedSearch
-      ? {
-          boxes: initialBoxes,
-          descendantCounts: initialDescendantCounts,
-          childBoxCounts: initialChildBoxCounts,
-        }
-      : undefined,
+    initialData:
+      !currentBoxId && !trimmedSearch
+        ? {
+            boxes: initialBoxes,
+            descendantCounts: initialDescendantCounts,
+            childBoxCounts: initialChildBoxCounts,
+          }
+        : undefined,
     queryFn: async (): Promise<BoxesQueryData> => {
       // One folder read brings the whole tree's counts (Supabase: the folder plus one
       // `select("id, parent_box_id")` tree read; Neo4j: one route call, counted in Cypher).
@@ -242,11 +236,7 @@ export function useDashboardData({
   // invalidation after an edit) keeps the cards, and an open item dialog, on screen. A search in
   // the same box still covers the previous results, which are a placeholder.
   // With the tree in hand this view's boxes are already here.
-  const boxesPending = treeHasView
-    ? false
-    : treeWaiting
-      ? boxesQuery.data === undefined
-      : boxesQuery.isLoading
+  const boxesPending = treeHasView ? false : treeWaiting ? boxesQuery.data === undefined : boxesQuery.isLoading
   const folderLoading =
     boxesPending ||
     itemsQuery.isLoading ||
@@ -357,9 +347,10 @@ export function useDashboardData({
     })
   }
 
-  const descendantCounts = treeHasView && treeIndex
-    ? treeIndex.descendantCounts
-    : boxesQuery.data?.descendantCounts ?? initialDescendantCounts
+  const descendantCounts =
+    treeHasView && treeIndex
+      ? treeIndex.descendantCounts
+      : (boxesQuery.data?.descendantCounts ?? initialDescendantCounts)
 
   // Every folder load brings the whole box tree, so the tree loaded for the view being left
   // already says how many boxes the next view holds. Kept across views for that reason.
@@ -380,8 +371,8 @@ export function useDashboardData({
 
   // From the tree when it is in use (the same array while the tree is unchanged), else this folder's read.
   const boxes = useMemo(
-    () => (treeFolder ? (treeFolder as Box[]) : boxesQuery.data?.boxes ?? NO_BOXES),
-    [treeFolder, boxesQuery.data?.boxes],
+    () => (treeFolder ? (treeFolder as Box[]) : (boxesQuery.data?.boxes ?? NO_BOXES)),
+    [treeFolder, boxesQuery.data?.boxes]
   )
 
   return {
@@ -389,7 +380,7 @@ export function useDashboardData({
     descendantCounts,
     ownerSharing: ownerSharingQuery.data,
     items: itemsQuery.data ?? NO_ITEMS,
-    unacquiredItems: currentBoxId ? unacquiredQuery.data ?? NO_ITEMS : NO_ITEMS,
+    unacquiredItems: currentBoxId ? (unacquiredQuery.data ?? NO_ITEMS) : NO_ITEMS,
     setUnacquiredItems,
     userTags: tagsQuery.data ?? [],
     setUserTags,

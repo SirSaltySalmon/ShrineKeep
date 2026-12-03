@@ -65,7 +65,13 @@ export interface GraphProfileFields {
   wishlist_share_token?: string | null
 }
 
-const MIRRORED_PROFILE_FIELDS = ["name", "avatar_url", "avatar_asset_id", "wishlist_link_enabled", "wishlist_share_token"] as const
+const MIRRORED_PROFILE_FIELDS = [
+  "name",
+  "avatar_url",
+  "avatar_asset_id",
+  "wishlist_link_enabled",
+  "wishlist_share_token",
+] as const
 
 /**
  * Copy profile fields onto the user's `User` node after a route changed them

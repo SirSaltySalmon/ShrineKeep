@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { useAgentSuggestions } from "./use-agent-suggestions"
 import { buildApprovedCreatedItems, persistAgentReviewDraft, switchCreateItemKind } from "@/lib/webmcp/review"
 import type { AgentSuggestionBatch } from "@/lib/webmcp/types"
+import { useAgentSuggestions } from "./use-agent-suggestions"
 
 interface Tool {
   name: string
@@ -10,8 +10,10 @@ interface Tool {
 }
 
 const harness = vi.hoisted(() => ({
-  tools: new Map<string, Tool>(), batches: [] as AgentSuggestionBatch[],
-  states: [] as unknown[], cursor: 0,
+  tools: new Map<string, Tool>(),
+  batches: [] as AgentSuggestionBatch[],
+  states: [] as unknown[],
+  cursor: 0,
 }))
 
 // Exercise the registered handlers and their requests without a browser session.
@@ -20,13 +22,22 @@ vi.mock("react", () => ({
   useState: (initial: unknown) => {
     const index = harness.cursor++
     if (!(index in harness.states)) harness.states[index] = initial
-    return [harness.states[index], (value: unknown) => { harness.states[index] = value }]
+    return [
+      harness.states[index],
+      (value: unknown) => {
+        harness.states[index] = value
+      },
+    ]
   },
 }))
 vi.mock("@/lib/agent-staging-context", () => ({
   useAgentStaging: () => ({
-    batches: harness.batches, expanded: false, setExpanded: vi.fn(),
-    addBatch: (batch: AgentSuggestionBatch) => harness.batches.push(batch), removeBatch: vi.fn(), updateBatch: vi.fn(),
+    batches: harness.batches,
+    expanded: false,
+    setExpanded: vi.fn(),
+    addBatch: (batch: AgentSuggestionBatch) => harness.batches.push(batch),
+    removeBatch: vi.fn(),
+    updateBatch: vi.fn(),
   }),
 }))
 vi.mock("@/lib/hooks/use-webmcp-tool", () => ({
@@ -52,32 +63,43 @@ describe("pricing evidence MCP flow", () => {
   afterEach(() => vi.unstubAllGlobals())
 
   for (const name of ["stage_collection_initialization", "stage_items_in_current_box"]) {
-    it.each(["wishlist", "owned"])(`${name}: retains retail research through review persistence from %s`, async (status) => {
-      const requests: Record<string, unknown>[] = []
-      vi.stubGlobal("fetch", vi.fn(async (_url, init) => {
-        const body = JSON.parse(init.body)
-        requests.push(body)
-        return Response.json(body.mode === "preview"
-          ? { items: [{ name: "Item", existingMatch: null }] }
-          : { success: true, itemIds: ["new-1"], boxId: "box-1" })
-      }))
-      render()
-      await harness.tools.get(name)!.execute({
-        user_confirmed_match: true, collection_name: "Collection",
-        items: [{ name: "Item", status, initial_status: status, retail_estimate: 25, current_value: 30 }],
-      })
-      const batch = harness.batches[0]
-      if (batch.kind !== "create_items") throw new Error("Expected creation stage")
-      const owned = { ...switchCreateItemKind(batch.entries[0], "collection"), acquisitionPrice: 18 }
-      const wishlist = switchCreateItemKind(owned, "wishlist")
-      expect(wishlist.expectedPrice).toBe(25)
-      const saved = persistAgentReviewDraft(batch, { selectedKeys: [wishlist.key], entries: [wishlist] })
-      if (saved.kind !== "create_items") throw new Error("Expected creation stage")
-      const reopened = switchCreateItemKind(saved.entries[0], "collection")
-      expect(reopened).toMatchObject({ retailEstimate: 25, acquisitionPrice: 18, currentValue: 30 })
-      await render().applyCreatedItems(buildApprovedCreatedItems([reopened], new Set([reopened.key])), false)
-      expect(requests[1].items).toEqual([{ name: "Item", item_kind: "collection", current_value: 30, acquisition_price: 18, expected_price: null }])
-    })
+    it.each(["wishlist", "owned"])(
+      `${name}: retains retail research through review persistence from %s`,
+      async (status) => {
+        const requests: Record<string, unknown>[] = []
+        vi.stubGlobal(
+          "fetch",
+          vi.fn(async (_url, init) => {
+            const body = JSON.parse(init.body)
+            requests.push(body)
+            return Response.json(
+              body.mode === "preview"
+                ? { items: [{ name: "Item", existingMatch: null }] }
+                : { success: true, itemIds: ["new-1"], boxId: "box-1" }
+            )
+          })
+        )
+        render()
+        await harness.tools.get(name)!.execute({
+          user_confirmed_match: true,
+          collection_name: "Collection",
+          items: [{ name: "Item", status, initial_status: status, retail_estimate: 25, current_value: 30 }],
+        })
+        const batch = harness.batches[0]
+        if (batch.kind !== "create_items") throw new Error("Expected creation stage")
+        const owned = { ...switchCreateItemKind(batch.entries[0], "collection"), acquisitionPrice: 18 }
+        const wishlist = switchCreateItemKind(owned, "wishlist")
+        expect(wishlist.expectedPrice).toBe(25)
+        const saved = persistAgentReviewDraft(batch, { selectedKeys: [wishlist.key], entries: [wishlist] })
+        if (saved.kind !== "create_items") throw new Error("Expected creation stage")
+        const reopened = switchCreateItemKind(saved.entries[0], "collection")
+        expect(reopened).toMatchObject({ retailEstimate: 25, acquisitionPrice: 18, currentValue: 30 })
+        await render().applyCreatedItems(buildApprovedCreatedItems([reopened], new Set([reopened.key])), false)
+        expect(requests[1].items).toEqual([
+          { name: "Item", item_kind: "collection", current_value: 30, acquisition_price: 18, expected_price: null },
+        ])
+      }
+    )
 
     it.each([
       { status: "owned", expected_price: 25 },
@@ -86,38 +108,56 @@ describe("pricing evidence MCP flow", () => {
       const fetch = vi.fn()
       vi.stubGlobal("fetch", fetch)
       render()
-      await expect(harness.tools.get(name)!.execute({
-        user_confirmed_match: true, collection_name: "Collection",
-        items: [{ name: "Item", initial_status: item.status, ...item, retail_estimate: 25 }],
-      })).rejects.toThrow("cannot include")
+      await expect(
+        harness.tools.get(name)!.execute({
+          user_confirmed_match: true,
+          collection_name: "Collection",
+          items: [{ name: "Item", initial_status: item.status, ...item, retail_estimate: 25 }],
+        })
+      ).rejects.toThrow("cannot include")
       expect(fetch).not.toHaveBeenCalled()
     })
 
     it.each(["A", "B", "C"])(`${name}: approval %s survives staging, review and apply`, async (choice) => {
       const requests: Record<string, unknown>[] = []
-      vi.stubGlobal("fetch", vi.fn(async (_url, init) => {
-        const body = JSON.parse(init.body)
-        requests.push(body)
-        return Response.json(body.mode === "preview"
-          ? { items: [{ name: "Blue edition", existingMatch: null }] }
-          : { success: true, itemIds: ["new-1"], boxId: "box-1" })
-      }))
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (_url, init) => {
+          const body = JSON.parse(init.body)
+          requests.push(body)
+          return Response.json(
+            body.mode === "preview"
+              ? { items: [{ name: "Blue edition", existingMatch: null }] }
+              : { success: true, itemIds: ["new-1"], boxId: "box-1" }
+          )
+        })
+      )
       render()
       const evidence = "Blue edition; retail USD 25; checked 2026-09-02. https://shop.example.com/blue"
       await harness.tools.get(name)!.execute({
-        user_confirmed_match: true, collection_name: "Collection",
+        user_confirmed_match: true,
+        collection_name: "Collection",
         attach_price_evidence: choice === "C",
-        items: [{ name: "Blue edition", status: "wishlist", initial_status: "wishlist",
-          ...(choice !== "A" ? { expected_price: 25, source_urls: ["https://shop.example.com/blue"] } : {}),
-          ...(choice === "C" ? { description: evidence } : {}),
-        }],
+        items: [
+          {
+            name: "Blue edition",
+            status: "wishlist",
+            initial_status: "wishlist",
+            ...(choice !== "A" ? { expected_price: 25, source_urls: ["https://shop.example.com/blue"] } : {}),
+            ...(choice === "C" ? { description: evidence } : {}),
+          },
+        ],
       })
       const batch = harness.batches[0]
       if (batch.kind !== "create_items") throw new Error("Expected creation stage")
       expect(batch.attachPriceEvidence).toBe(choice === "C")
       expect(batch.entries[0].description).toBe(choice === "C" ? evidence : null)
       if (choice === "C") batch.entries[0].description += " Reviewed."
-      const approved = buildApprovedCreatedItems(batch.entries, new Set(batch.entries.map((row) => row.key)), batch.attachPriceEvidence)
+      const approved = buildApprovedCreatedItems(
+        batch.entries,
+        new Set(batch.entries.map((row) => row.key)),
+        batch.attachPriceEvidence
+      )
       await render().applyCreatedItems(approved, false)
       expect(requests[1]).toMatchObject({ mode: "apply", attach_price_evidence: choice === "C" })
       const item = (requests[1].items as { description?: string; expected_price: number | null }[])[0]
@@ -129,20 +169,27 @@ describe("pricing evidence MCP flow", () => {
       const fetch = vi.fn()
       vi.stubGlobal("fetch", fetch)
       render()
-      await expect(harness.tools.get(name)!.execute({
-        user_confirmed_match: true, collection_name: "Collection",
-        items: [{ name: "Item", description: "Unapproved evidence" }],
-      })).rejects.toThrow("explicit")
+      await expect(
+        harness.tools.get(name)!.execute({
+          user_confirmed_match: true,
+          collection_name: "Collection",
+          items: [{ name: "Item", description: "Unapproved evidence" }],
+        })
+      ).rejects.toThrow("explicit")
       expect(fetch).not.toHaveBeenCalled()
     })
   }
 
   describe("approved creates rejected by the server", () => {
     async function applyWith(failure: Response) {
-      vi.stubGlobal("fetch", vi.fn(async (_url, init) =>
-        JSON.parse(init.body).mode === "preview"
-          ? Response.json({ items: [{ name: "Item", existingMatch: null }] })
-          : failure))
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (_url, init) =>
+          JSON.parse(init.body).mode === "preview"
+            ? Response.json({ items: [{ name: "Item", existingMatch: null }] })
+            : failure
+        )
+      )
       render()
       await harness.tools.get("stage_items_in_current_box")!.execute({ items: [{ name: "Item", status: "owned" }] })
       const batch = harness.batches[0]
@@ -175,13 +222,17 @@ describe("pricing evidence MCP flow", () => {
 
   it.each(["dashboard", "wishlist"] as const)("exposes full-description reads on %s", async (page) => {
     const bodies: Record<string, unknown>[] = []
-    vi.stubGlobal("fetch", vi.fn(async (url, init) => {
-      if (url === "/api/tags") return Response.json([])
-      bodies.push(JSON.parse(init.body))
-      return Response.json({ items: [], total: 0, nextOffset: null })
-    }))
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url, init) => {
+        if (url === "/api/tags") return Response.json([])
+        bodies.push(JSON.parse(init.body))
+        return Response.json({ items: [], total: 0, nextOffset: null })
+      })
+    )
     render(page)
-    const names = page === "dashboard" ? ["get_current_box_items", "get_current_box_wishlist_items"] : ["get_all_wishlist_items"]
+    const names =
+      page === "dashboard" ? ["get_current_box_items", "get_current_box_wishlist_items"] : ["get_all_wishlist_items"]
     for (const name of [...names, "get_selected_items"]) {
       expect(harness.tools.get(name)!.inputSchema.properties).toHaveProperty("include_full_description")
       await harness.tools.get(name)!.execute({ include_full_description: true })
@@ -189,19 +240,31 @@ describe("pricing evidence MCP flow", () => {
     expect(bodies.every((body) => body.includeFullDescription === true)).toBe(true)
   })
 
-  it.each(["stage_item_edits", "stage_wishlist_edits"])("%s loads full before-notes and keeps price-only edits sparse", async (name) => {
-    const description = "Personal note. ".repeat(50) + "https://shop.example.com/exact"
-    const requests: Record<string, unknown>[] = []
-    vi.stubGlobal("fetch", vi.fn(async (_url, init) => {
-      requests.push(JSON.parse(init.body))
-      return Response.json({ items: [{ id: "item-1", name: "Item", description, tags: [], updated_at: "version-1", target_box_id: "box-1" }] })
-    }))
-    render()
-    await harness.tools.get(name)!.execute({ suggestions: [{ item_id: "item-1", current_value: 20, rationale: "Recent sold evidence" }] })
-    expect(requests[0].includeFullDescription).toBe(true)
-    const batch = harness.batches[0]
-    if (batch.kind === "create_items") throw new Error("Expected edit stage")
-    expect(batch.entries[0].beforeDescription).toBe(description)
-    expect(batch.entries[0].proposedDescription).toBeUndefined()
-  })
+  it.each(["stage_item_edits", "stage_wishlist_edits"])(
+    "%s loads full before-notes and keeps price-only edits sparse",
+    async (name) => {
+      const description = "Personal note. ".repeat(50) + "https://shop.example.com/exact"
+      const requests: Record<string, unknown>[] = []
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (_url, init) => {
+          requests.push(JSON.parse(init.body))
+          return Response.json({
+            items: [
+              { id: "item-1", name: "Item", description, tags: [], updated_at: "version-1", target_box_id: "box-1" },
+            ],
+          })
+        })
+      )
+      render()
+      await harness.tools
+        .get(name)!
+        .execute({ suggestions: [{ item_id: "item-1", current_value: 20, rationale: "Recent sold evidence" }] })
+      expect(requests[0].includeFullDescription).toBe(true)
+      const batch = harness.batches[0]
+      if (batch.kind === "create_items") throw new Error("Expected edit stage")
+      expect(batch.entries[0].beforeDescription).toBe(description)
+      expect(batch.entries[0].proposedDescription).toBeUndefined()
+    }
+  )
 })

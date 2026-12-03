@@ -77,12 +77,14 @@ export async function POST(request: NextRequest) {
     })
 
     const items = (rows as unknown as Array<Record<string, unknown>>).map((row) => {
-      const targetBoxId =
-        typeof row.wishlist_target_box_id === "string" ? row.wishlist_target_box_id : null
+      const targetBoxId = typeof row.wishlist_target_box_id === "string" ? row.wishlist_target_box_id : null
       return {
         id: String(row.id),
         name: String(row.name ?? ""),
-        ...descriptionContext(typeof row.description === "string" ? row.description : null, body.includeFullDescription === true),
+        ...descriptionContext(
+          typeof row.description === "string" ? row.description : null,
+          body.includeFullDescription === true
+        ),
         expected_price: row.expected_price == null ? null : Number(row.expected_price),
         current_value: row.current_value == null ? null : Number(row.current_value),
         tags: Array.isArray(row.item_tags)

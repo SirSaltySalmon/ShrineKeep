@@ -1,10 +1,10 @@
+import { NextResponse } from "next/server"
+import type { NextRequest } from "next/server"
 import { requireMutableUser } from "@/lib/judge/require-mutable-user"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 import { getDataBackend, graphMayDeleteStorage } from "@/lib/data/backend"
 import { ensureGraphUser } from "@/lib/graph/ensure-user"
 import { getBackendRpc } from "@/lib/data/rpc"
-import { NextResponse } from "next/server"
-import type { NextRequest } from "next/server"
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, discarded: 0, skipped: "graph_does_not_own_storage" })
     }
 
-    const body = await request.json() as { asset_ids?: unknown; storage_paths?: unknown }
+    const body = (await request.json()) as { asset_ids?: unknown; storage_paths?: unknown }
     const assetIds = Array.isArray(body.asset_ids)
       ? body.asset_ids.filter((value): value is string => typeof value === "string")
       : []

@@ -19,10 +19,7 @@ export function collectItemTags(items: readonly TaggedItem[]): Tag[] {
  * Include-tags are shared with the global search filters, so some may belong to other boxes;
  * those are ignored here instead of emptying the grid.
  */
-export function getEffectiveIncludeTagIds(
-  items: readonly TaggedItem[],
-  includeTags: readonly string[],
-): string[] {
+export function getEffectiveIncludeTagIds(items: readonly TaggedItem[], includeTags: readonly string[]): string[] {
   if (includeTags.length === 0) return []
   const present = new Set<string>()
   for (const item of items) {
@@ -36,10 +33,7 @@ export function getEffectiveIncludeTagIds(
  * (same reference) when no include-tag applies to this list, so the result is never empty
  * unless `items` already was.
  */
-export function filterItemsByIncludeTags<T extends TaggedItem>(
-  items: T[],
-  includeTags: readonly string[],
-): T[] {
+export function filterItemsByIncludeTags<T extends TaggedItem>(items: T[], includeTags: readonly string[]): T[] {
   const effective = getEffectiveIncludeTagIds(items, includeTags)
   if (effective.length === 0) return items
   const wanted = new Set(effective)
@@ -51,10 +45,7 @@ export function filterItemsByIncludeTags<T extends TaggedItem>(
  * from `visible`. It compares what was fetched with what is drawn, so it covers every local
  * filter at once: the tag chips, and the in-box search over wishlist items.
  */
-export function getHiddenItemIds(
-  loaded: readonly Pick<Item, "id">[],
-  visible: readonly Pick<Item, "id">[],
-): string[] {
+export function getHiddenItemIds(loaded: readonly Pick<Item, "id">[], visible: readonly Pick<Item, "id">[]): string[] {
   const shown = new Set(visible.map((item) => item.id))
   return loaded.filter((item) => !shown.has(item.id)).map((item) => item.id)
 }

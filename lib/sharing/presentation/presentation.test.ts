@@ -27,7 +27,7 @@ describe("presentation capabilities", () => {
   })
 
   it("read-only token capabilities stay fully off", () => {
-    expect(Object.values(READ_ONLY_CAPABILITIES).every(value => value === false)).toBe(true)
+    expect(Object.values(READ_ONLY_CAPABILITIES).every((value) => value === false)).toBe(true)
   })
 })
 
@@ -40,7 +40,10 @@ describe("owner containers still own their chrome", () => {
   })
 
   it("public token wishlist renders through ItemCard without owner hooks", () => {
-    const src = readFileSync(fileURLToPath(new URL("../../../app/wishlist/[token]/public-wishlist-client.tsx", import.meta.url)), "utf8")
+    const src = readFileSync(
+      fileURLToPath(new URL("../../../app/wishlist/[token]/public-wishlist-client.tsx", import.meta.url)),
+      "utf8"
+    )
     expect(src).toContain("presentPublicWishlistItem")
     expect(src).toContain("READ_ONLY_CAPABILITIES")
     expect(src).not.toMatch(/useCopiedItem|ItemDialog|use-webmcp|agent-staging|useSubscription/)
@@ -67,8 +70,8 @@ describe("owner containers still own their chrome", () => {
     expect(src).toContain("publishedCapabilities(false)")
     expect(src).toContain("PUBLIC_EMPTY_COPY")
     expect(src).toContain("sharingKeys.public")
-    expect(src).toContain("surface: \"wishlist\"")
-    expect(src).toContain("surface: \"boxes\"")
+    expect(src).toContain('surface: "wishlist"')
+    expect(src).toContain('surface: "boxes"')
     expect(src).not.toMatch(/useCopiedItem|ItemDialog|use-webmcp|agent-staging|useSubscription|Copy to own dashboard/)
     expect(src).not.toMatch(/not public|unpublished|collection is private/)
     expect(src).not.toMatch(/document\.documentElement|applyPublicWishlistColors/)
@@ -89,7 +92,10 @@ describe("owner containers still own their chrome", () => {
   })
 
   it("box card keyboard path stays on the shared Selectable control", () => {
-    const selectable = readFileSync(fileURLToPath(new URL("../../../components/selectable.tsx", import.meta.url)), "utf8")
+    const selectable = readFileSync(
+      fileURLToPath(new URL("../../../components/selectable.tsx", import.meta.url)),
+      "utf8"
+    )
     expect(selectable).toContain("touch-manipulation")
     // A keyboard button: focusable, and Enter or Space acts as a click.
     expect(selectable).toContain('role = "button"')
@@ -99,8 +105,6 @@ describe("owner containers still own their chrome", () => {
 
 describe("copy job contract freeze", () => {
   it("CopyJobState matches the media lifecycle check constraint", () => {
-    expect(COPY_JOB_STATES).toEqual([
-      "queued", "planning", "copying", "finalizing", "completed", "failed", "cancelled",
-    ])
+    expect(COPY_JOB_STATES).toEqual(["queued", "planning", "copying", "finalizing", "completed", "failed", "cancelled"])
   })
 })

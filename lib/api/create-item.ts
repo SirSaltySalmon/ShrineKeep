@@ -75,11 +75,7 @@ async function createItemsInGraph(
  * Create items (single or batch) with their photos, tags and value_history.
  * Returns the new item IDs and the operations performed.
  */
-export async function createItems({
-  supabase,
-  userId,
-  items,
-}: CreateItemsParams): Promise<CreateItemsResult> {
+export async function createItems({ supabase, userId, items }: CreateItemsParams): Promise<CreateItemsResult> {
   const operations: string[] = []
 
   if (items.length === 0) {

@@ -56,7 +56,13 @@ describe("legacy asset backfill (keyset)", () => {
 
   it("touches nothing outside the given owners", async () => {
     const counts = await backfillLegacyAssets({ pg: world.pg, ownerIds: [world.users[1].id] })
-    expect(counts).toEqual({ photosScanned: 0, photosRegistered: 0, avatarsScanned: 0, avatarsRegistered: 0, failures: {} })
+    expect(counts).toEqual({
+      photosScanned: 0,
+      photosRegistered: 0,
+      avatarsScanned: 0,
+      avatarsRegistered: 0,
+      failures: {},
+    })
     const none = await backfillLegacyAssets({ pg: world.pg, ownerIds: [] })
     expect(none.photosScanned).toBe(0)
   })

@@ -23,9 +23,7 @@ describe("addFirstImageThumbnails", () => {
       )
     )
 
-    await expect(
-      addFirstImageThumbnails([item("Gundam Aerial Rebuild")], fetchImageSearch)
-    ).resolves.toEqual([
+    await expect(addFirstImageThumbnails([item("Gundam Aerial Rebuild")], fetchImageSearch)).resolves.toEqual([
       {
         ...item("Gundam Aerial Rebuild"),
         photos: [
@@ -36,9 +34,7 @@ describe("addFirstImageThumbnails", () => {
         ],
       },
     ])
-    expect(fetchImageSearch).toHaveBeenCalledWith(
-      "/api/images/search?q=Gundam%20Aerial%20Rebuild"
-    )
+    expect(fetchImageSearch).toHaveBeenCalledWith("/api/images/search?q=Gundam%20Aerial%20Rebuild")
   })
 
   it("keeps creation best-effort when image search fails", async () => {

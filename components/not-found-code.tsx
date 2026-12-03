@@ -13,14 +13,14 @@ export function NotFoundCode() {
 
   if (!code) {
     return (
-      <code className="block break-all text-sm font-mono text-foreground bg-background/80 px-3 py-2 rounded sk-outline animate-pulse">
+      <code className="sk-outline block animate-pulse break-all rounded bg-background/80 px-3 py-2 font-mono text-sm text-foreground">
         …
       </code>
     )
   }
 
   return (
-    <code className="block break-all text-sm font-mono text-foreground bg-background/80 px-3 py-2 rounded sk-outline">
+    <code className="sk-outline block break-all rounded bg-background/80 px-3 py-2 font-mono text-sm text-foreground">
       {code}
     </code>
   )

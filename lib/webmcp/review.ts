@@ -1,8 +1,4 @@
-import type {
-  AgentCreateItemSuggestion,
-  AgentSuggestionBatch,
-  ApprovedCreatedItem,
-} from "@/lib/webmcp/types"
+import type { AgentCreateItemSuggestion, AgentSuggestionBatch, ApprovedCreatedItem } from "@/lib/webmcp/types"
 import { creationDescription } from "./description-context"
 
 export function switchCreateItemKind(
@@ -37,9 +33,7 @@ export function initialSelectedKeys(batch: AgentSuggestionBatch | null): Set<str
   if (!batch) return new Set()
   if (batch.selectedKeys !== undefined) return new Set(batch.selectedKeys)
   return new Set(
-    batch.entries
-      .filter((entry) => !("existingMatch" in entry && entry.existingMatch))
-      .map((entry) => entry.key)
+    batch.entries.filter((entry) => !("existingMatch" in entry && entry.existingMatch)).map((entry) => entry.key)
   )
 }
 

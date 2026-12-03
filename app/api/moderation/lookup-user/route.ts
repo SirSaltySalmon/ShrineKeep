@@ -1,15 +1,11 @@
 import type { NextRequest } from "next/server"
 import { requireModerator } from "@/lib/moderation/moderator-session"
-import {
-  moderationJsonResponse,
-  moderationOptionsResponse,
-} from "@/lib/moderation/request-auth"
+import { moderationJsonResponse, moderationOptionsResponse } from "@/lib/moderation/request-auth"
 import { createSupabaseServiceClient } from "@/lib/supabase/service"
 
 export const runtime = "nodejs"
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const USER_PAGE_SIZE = 200
 const USER_MAX_PAGES = 250
@@ -18,10 +14,7 @@ export async function OPTIONS(request: NextRequest) {
   return moderationOptionsResponse(request)
 }
 
-async function findAuthUserByEmail(
-  supabase: ReturnType<typeof createSupabaseServiceClient>,
-  email: string
-) {
+async function findAuthUserByEmail(supabase: ReturnType<typeof createSupabaseServiceClient>, email: string) {
   const normalized = email.trim().toLowerCase()
 
   for (let page = 1; page <= USER_MAX_PAGES; page += 1) {
@@ -90,11 +83,7 @@ export async function POST(request: NextRequest) {
     } else if (EMAIL_RE.test(lookup)) {
       authUser = await findAuthUserByEmail(supabase, lookup)
     } else {
-      return moderationJsonResponse(
-        request,
-        { error: "lookup must be a valid user UUID or email" },
-        400
-      )
+      return moderationJsonResponse(request, { error: "lookup must be a valid user UUID or email" }, 400)
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : "Lookup failed"

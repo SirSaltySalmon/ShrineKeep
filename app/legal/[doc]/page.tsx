@@ -31,7 +31,7 @@ export default async function LegalDocPage({ params }: LegalDocPageProps) {
 
   return (
     <main className="min-h-screen bg-background">
-      <div className="container mx-auto max-w-4xl px-4 py-10 space-y-6">
+      <div className="container mx-auto max-w-4xl space-y-6 px-4 py-10">
         <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
           <h1 className="text-fluid-2xl font-bold">{selected.title}</h1>
           <Link href="/landing" className="text-fluid-sm text-primary hover:underline">
@@ -43,23 +43,19 @@ export default async function LegalDocPage({ params }: LegalDocPageProps) {
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
             components={{
-              h1: ({ children }) => (
-                <h1 className="text-fluid-2xl font-bold mb-4 text-foreground">{children}</h1>
-              ),
+              h1: ({ children }) => <h1 className="text-fluid-2xl mb-4 font-bold text-foreground">{children}</h1>,
               h2: ({ children }) => (
-                <h2 className="text-fluid-xl font-semibold mt-8 mb-3 text-foreground">{children}</h2>
+                <h2 className="text-fluid-xl mb-3 mt-8 font-semibold text-foreground">{children}</h2>
               ),
               h3: ({ children }) => (
-                <h3 className="text-fluid-lg font-semibold mt-6 mb-2 text-foreground">{children}</h3>
+                <h3 className="text-fluid-lg mb-2 mt-6 font-semibold text-foreground">{children}</h3>
               ),
-              p: ({ children }) => (
-                <p className="text-fluid-sm leading-7 mb-4 text-foreground">{children}</p>
-              ),
+              p: ({ children }) => <p className="text-fluid-sm mb-4 leading-7 text-foreground">{children}</p>,
               ul: ({ children }) => (
-                <ul className="list-disc pl-6 mb-4 space-y-1 text-fluid-sm text-foreground">{children}</ul>
+                <ul className="text-fluid-sm mb-4 list-disc space-y-1 pl-6 text-foreground">{children}</ul>
               ),
               ol: ({ children }) => (
-                <ol className="list-decimal pl-6 mb-4 space-y-1 text-fluid-sm text-foreground">{children}</ol>
+                <ol className="text-fluid-sm mb-4 list-decimal space-y-1 pl-6 text-foreground">{children}</ol>
               ),
               li: ({ children }) => <li className="leading-7">{children}</li>,
               strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
@@ -69,9 +65,7 @@ export default async function LegalDocPage({ params }: LegalDocPageProps) {
                 </a>
               ),
               hr: () => <hr className="my-6 border-border" />,
-              code: ({ children }) => (
-                <code className="rounded bg-muted px-1.5 py-0.5 text-fluid-xs">{children}</code>
-              ),
+              code: ({ children }) => <code className="text-fluid-xs rounded bg-muted px-1.5 py-0.5">{children}</code>,
             }}
           >
             {content}
@@ -81,4 +75,3 @@ export default async function LegalDocPage({ params }: LegalDocPageProps) {
     </main>
   )
 }
-

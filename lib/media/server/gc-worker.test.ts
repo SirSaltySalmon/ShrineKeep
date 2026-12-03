@@ -6,7 +6,9 @@ const token = "81000000-0000-4000-8000-000000000002"
 const asset = { id, claimToken: token, bucket: "item-photos", objectPath: `${id}/items/a.jpg` }
 function dependencies(assets: unknown[] = [asset]) {
   return {
-    rpc: vi.fn().mockResolvedValueOnce({ data: { ok: true, data: { assets } }, error: null })
+    rpc: vi
+      .fn()
+      .mockResolvedValueOnce({ data: { ok: true, data: { assets } }, error: null })
       .mockResolvedValue({ data: { ok: true }, error: null }),
     remove: vi.fn().mockResolvedValue({ error: null }),
   }
@@ -18,7 +20,12 @@ describe("durable media GC consumer", () => {
     expect(await runMediaGc(deps)).toEqual({ claimed: 1, examined: 1, deleted: 1, retry: 0, deferred: 0 })
     expect(deps.rpc).toHaveBeenNthCalledWith(1, "media_claim_gc", { p_limit: 4 }, expect.any(AbortSignal))
     expect(deps.remove).toHaveBeenCalledWith("item-photos", asset.objectPath, expect.any(AbortSignal))
-    expect(deps.rpc).toHaveBeenNthCalledWith(2, "media_complete_gc", { p_asset_id: id, p_claim_token: token, p_success: true }, expect.any(AbortSignal))
+    expect(deps.rpc).toHaveBeenNthCalledWith(
+      2,
+      "media_complete_gc",
+      { p_asset_id: id, p_claim_token: token, p_success: true },
+      expect.any(AbortSignal)
+    )
     expect(deps.remove.mock.invocationCallOrder[0]).toBeLessThan(deps.rpc.mock.invocationCallOrder[1])
   })
   it("records retry without marking deleted when Storage fails", async () => {
@@ -57,7 +64,7 @@ describe("durable media GC consumer", () => {
     deps.remove.mockImplementation(async () => {
       active++
       peak = Math.max(peak, active)
-      await new Promise(resolve => setTimeout(resolve, 5))
+      await new Promise((resolve) => setTimeout(resolve, 5))
       active--
       return { error: null }
     })
@@ -74,7 +81,10 @@ describe("claim batch options", () => {
     expect(deps.rpc.mock.calls[0][1]).toEqual({ p_limit: 5, p_only_owner: owner })
   })
   it("reports claims the graph held back as examined", async () => {
-    const deps = { rpc: vi.fn().mockResolvedValue({ data: { ok: true, data: { assets: [], examined: 3 } }, error: null }), remove: vi.fn() }
+    const deps = {
+      rpc: vi.fn().mockResolvedValue({ data: { ok: true, data: { assets: [], examined: 3 } }, error: null }),
+      remove: vi.fn(),
+    }
     expect(await runMediaGc(deps)).toEqual({ claimed: 0, examined: 3, deleted: 0, retry: 0, deferred: 0 })
   })
 })
@@ -123,11 +133,25 @@ describe("drainMediaGc", () => {
 describe("worker invocation boundary", () => {
   const secret = "s".repeat(32)
   it("rejects missing configuration, bad secrets and browser methods", async () => {
-    expect((await rejectWorkerRequest(new Request("https://worker.test", { method: "POST" }), undefined))?.status).toBe(503)
-    expect((await rejectWorkerRequest(new Request("https://worker.test", { method: "POST", headers: { Authorization: "Bearer public-key" } }), secret))?.status).toBe(401)
+    expect((await rejectWorkerRequest(new Request("https://worker.test", { method: "POST" }), undefined))?.status).toBe(
+      503
+    )
+    expect(
+      (
+        await rejectWorkerRequest(
+          new Request("https://worker.test", { method: "POST", headers: { Authorization: "Bearer public-key" } }),
+          secret
+        )
+      )?.status
+    ).toBe(401)
     expect((await rejectWorkerRequest(new Request("https://worker.test"), secret))?.status).toBe(405)
   })
   it("lets the right bearer through", async () => {
-    expect(await rejectWorkerRequest(new Request("https://worker.test", { method: "POST", headers: { Authorization: `Bearer ${secret}` } }), secret)).toBeNull()
+    expect(
+      await rejectWorkerRequest(
+        new Request("https://worker.test", { method: "POST", headers: { Authorization: `Bearer ${secret}` } }),
+        secret
+      )
+    ).toBeNull()
   })
 })

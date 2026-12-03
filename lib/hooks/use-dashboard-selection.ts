@@ -55,36 +55,35 @@ export function useDashboardSelection(currentBoxId: string | null): UseDashboard
     setSelectedBoxIds(new Set())
   }, [setSelectedItemIds, setSelectedBoxIds])
 
-  const hasSelection =
-    selectedItemIds.size > 0 || selectedBoxIds.size > 0
+  const hasSelection = selectedItemIds.size > 0 || selectedBoxIds.size > 0
 
-  const toggleBoxSelection = useCallback((boxId: string) => {
-    setSelectedBoxIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(boxId)) next.delete(boxId)
-      else next.add(boxId)
-      return next
-    })
-  }, [setSelectedBoxIds])
-
-  const isBoxSelected = useCallback(
-    (boxId: string) => selectedBoxIds.has(boxId),
-    [selectedBoxIds]
+  const toggleBoxSelection = useCallback(
+    (boxId: string) => {
+      setSelectedBoxIds((prev) => {
+        const next = new Set(prev)
+        if (next.has(boxId)) next.delete(boxId)
+        else next.add(boxId)
+        return next
+      })
+    },
+    [setSelectedBoxIds]
   )
 
-  const isItemSelected = useCallback(
-    (itemId: string) => selectedItemIds.has(itemId),
-    [selectedItemIds]
-  )
+  const isBoxSelected = useCallback((boxId: string) => selectedBoxIds.has(boxId), [selectedBoxIds])
 
-  const toggleItemSelection = useCallback((itemId: string) => {
-    setSelectedItemIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(itemId)) next.delete(itemId)
-      else next.add(itemId)
-      return next
-    })
-  }, [setSelectedItemIds])
+  const isItemSelected = useCallback((itemId: string) => selectedItemIds.has(itemId), [selectedItemIds])
+
+  const toggleItemSelection = useCallback(
+    (itemId: string) => {
+      setSelectedItemIds((prev) => {
+        const next = new Set(prev)
+        if (next.has(itemId)) next.delete(itemId)
+        else next.add(itemId)
+        return next
+      })
+    },
+    [setSelectedItemIds]
+  )
 
   return {
     selectedItemIds,

@@ -36,13 +36,15 @@ export function createSupabaseSubtree(supabase: SubtreeSupabase): SubtreeData {
 
       const { data: items, error: itemsError } = await supabase
         .from("items")
-        .select(`
+        .select(
+          `
         *,
         photos (*),
         item_tags (
           tag:tags (*)
         )
-      `)
+      `
+        )
         .in("box_id", idList)
         .eq("user_id", userId)
         .order("position", { ascending: true })

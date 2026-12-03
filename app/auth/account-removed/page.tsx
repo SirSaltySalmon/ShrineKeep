@@ -17,28 +17,28 @@ export const metadata: Metadata = {
  */
 export default function AccountRemovedPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 p-4">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4 dark:from-gray-900 dark:to-gray-800">
       <ForgetRemovedAccount />
-      <Card className="w-full max-w-md min-w-0 overflow-hidden">
-        <CardHeader className="space-y-3 min-w-0">
+      <Card className="w-full min-w-0 max-w-md overflow-hidden">
+        <CardHeader className="min-w-0 space-y-3">
           <SiteLogo
             href="/landing"
-            className="justify-center w-full hover:opacity-90"
+            className="w-full justify-center hover:opacity-90"
             iconClassName="h-9 w-9"
             textClassName="text-fluid-xl font-semibold"
           />
-          <CardTitle className="text-fluid-2xl font-bold text-center min-w-0">Account removed</CardTitle>
-          <CardDescription className="text-center min-w-0">
-            This account no longer exists, so you have been signed out. Its collection and wishlist were deleted
-            with it.
+          <CardTitle className="text-fluid-2xl min-w-0 text-center font-bold">Account removed</CardTitle>
+          <CardDescription className="min-w-0 text-center">
+            This account no longer exists, so you have been signed out. Its collection and wishlist were deleted with
+            it.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4 layout-shrink-visible text-center">
+        <CardContent className="layout-shrink-visible space-y-4 text-center">
           <Button asChild className="w-full">
             <Link href="/landing">Back to ShrineKeep</Link>
           </Button>
           <div className="space-y-2">
-            <p className="text-fluid-sm text-muted-foreground min-w-0">Have another account?</p>
+            <p className="text-fluid-sm min-w-0 text-muted-foreground">Have another account?</p>
             <Button asChild variant="outline" className="w-full">
               <Link href="/auth/login">Sign In</Link>
             </Button>

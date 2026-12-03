@@ -22,10 +22,7 @@ import {
  * refetches with its revision, so when the edit did not touch the figures the
  * server only says "unchanged".
  */
-export async function invalidateCollectionStats(
-  queryClient: QueryClient,
-  options?: InvalidateOptions
-): Promise<void> {
+export async function invalidateCollectionStats(queryClient: QueryClient, options?: InvalidateOptions): Promise<void> {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: [STATS_SNAPSHOT_QUERY_KEY] }, options),
     queryClient.invalidateQueries({ queryKey: [BOX_STATS_QUERY_KEY] }, options),

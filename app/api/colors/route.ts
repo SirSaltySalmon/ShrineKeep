@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server"
+import type { NextRequest } from "next/server"
+import { NextResponse } from "next/server"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { readSessionUser } from "@/lib/supabase/session"
 import { mergeColorScheme } from "@/lib/settings"
@@ -25,10 +26,8 @@ export async function GET(request: NextRequest) {
       throw error
     }
 
-    const headerFontFamily =
-      (settings?.header_font_family as FontFamilyId | null) ?? DEFAULT_HEADER_FONT_FAMILY
-    const bodyFontFamily =
-      (settings?.body_font_family as FontFamilyId | null) ?? DEFAULT_BODY_FONT_FAMILY
+    const headerFontFamily = (settings?.header_font_family as FontFamilyId | null) ?? DEFAULT_HEADER_FONT_FAMILY
+    const bodyFontFamily = (settings?.body_font_family as FontFamilyId | null) ?? DEFAULT_BODY_FONT_FAMILY
     const stored = normalizeStoredTheme(settings?.color_scheme, settings?.border_radius)
 
     return NextResponse.json({
@@ -38,9 +37,6 @@ export async function GET(request: NextRequest) {
     })
   } catch (error) {
     console.error("Error fetching settings:", error)
-    return NextResponse.json(
-      { error: "Failed to fetch settings" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to fetch settings" }, { status: 500 })
   }
 }

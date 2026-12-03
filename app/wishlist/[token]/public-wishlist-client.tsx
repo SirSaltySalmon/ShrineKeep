@@ -43,16 +43,19 @@ export default function PublicWishlistClient({
     if (!hasMore || !nextCursor || loadingMore) return
     setLoadingMore(true)
     try {
-      const response = await fetch(`/api/public/wishlist/${encodeURIComponent(token)}?cursor=${encodeURIComponent(nextCursor)}`, {
-        cache: "no-store",
-      })
+      const response = await fetch(
+        `/api/public/wishlist/${encodeURIComponent(token)}?cursor=${encodeURIComponent(nextCursor)}`,
+        {
+          cache: "no-store",
+        }
+      )
       if (!response.ok) {
         setHasMore(false)
         setNextCursor(null)
         return
       }
-      const page = await response.json() as CursorPage<PublicWishlistItem>
-      setItems(current => [...current, ...page.entries])
+      const page = (await response.json()) as CursorPage<PublicWishlistItem>
+      setItems((current) => [...current, ...page.entries])
       setNextCursor(page.nextCursor)
       setHasMore(page.hasMore)
     } finally {
@@ -64,67 +67,66 @@ export default function PublicWishlistClient({
 
   return (
     <PublicTheme style={sharedStyle}>
-      <div className="min-h-screen bg-background min-w-0 overflow-hidden">
-      <header className="sk-rule-b min-w-0">
-        <div className="container mx-auto px-4 py-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6 min-w-0">
-          <div className="flex flex-row gap-2 items-center">
-            <SiteLogo
-              href="/landing"
-              className="shrink-0 hover:opacity-90"
-              iconClassName="h-8 w-8"
-              textClassName="text-fluid-base font-semibold"
-            />
-            <Link href="/landing">
-              <span className="text-fluid-sm text-muted-foreground sm:text-left sm:max-w-xl sm:ml-auto truncate min-w-0">
-                Want your own?
-              </span>
-            </Link>
+      <div className="min-h-screen min-w-0 overflow-hidden bg-background">
+        <header className="sk-rule-b min-w-0">
+          <div className="container mx-auto flex min-w-0 flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+            <div className="flex flex-row items-center gap-2">
+              <SiteLogo
+                href="/landing"
+                className="shrink-0 hover:opacity-90"
+                iconClassName="h-8 w-8"
+                textClassName="text-fluid-base font-semibold"
+              />
+              <Link href="/landing">
+                <span className="text-fluid-sm min-w-0 truncate text-muted-foreground sm:ml-auto sm:max-w-xl sm:text-left">
+                  Want your own?
+                </span>
+              </Link>
+            </div>
+            <div className="min-w-0 sm:ml-auto sm:max-w-xl sm:text-right">
+              <h2 className="truncate font-semibold text-foreground">{pageTitle}</h2>
+              <Link
+                href={`/users/${ownerId}?tab=wishlist`}
+                className="text-fluid-sm text-muted-foreground hover:underline"
+              >
+                View profile
+              </Link>
+            </div>
           </div>
-          <div className="min-w-0 sm:text-right sm:max-w-xl sm:ml-auto">
-            <h2 className="font-semibold text-foreground truncate">
-              {pageTitle}
-            </h2>
-            <Link href={`/users/${ownerId}?tab=wishlist`} className="text-fluid-sm text-muted-foreground hover:underline">
-              View profile
-            </Link>
-          </div>
-        </div>
-      </header>
+        </header>
 
-      <main className="container mx-auto px-4 py-8 min-w-0 overflow-hidden layout-shrink-visible">
-        <h1 className="sr-only">{pageTitle}</h1>
-        <div className="rounded-md sk-outline bg-light-muted p-4">
-          <div className="flex flex-wrap items-center justify-between gap-4 mb-4 min-w-0">
-            <h2 className="text-fluid-xl font-semibold flex items-center min-w-0 truncate">
-              <Sparkle className="h-4 w-4 sm:h-5 sm:w-5 mr-2 shrink-0" />
-              Wishlist
-            </h2>
+        <main className="layout-shrink-visible container mx-auto min-w-0 overflow-hidden px-4 py-8">
+          <h1 className="sr-only">{pageTitle}</h1>
+          <div className="sk-outline rounded-md bg-light-muted p-4">
+            <div className="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-4">
+              <h2 className="text-fluid-xl flex min-w-0 items-center truncate font-semibold">
+                <Sparkle className="mr-2 h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
+                Wishlist
+              </h2>
+            </div>
+            {items.length === 0 ? (
+              <EmptyState className="text-fluid-sm py-8">This wishlist is empty.</EmptyState>
+            ) : (
+              <div className="relative grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {items.map((item) => (
+                  <ItemCard
+                    key={item.id}
+                    item={presentPublicWishlistItem(item)}
+                    variant="wishlist"
+                    capabilities={capabilities}
+                  />
+                ))}
+              </div>
+            )}
+            {hasMore && nextCursor ? (
+              <div className="mt-4 flex justify-center">
+                <Button type="button" variant="secondary" onClick={() => void loadMore()} disabled={loadingMore}>
+                  {loadingMore ? "Loading…" : "Load more"}
+                </Button>
+              </div>
+            ) : null}
           </div>
-          {items.length === 0 ? (
-            <EmptyState className="py-8 text-fluid-sm">
-              This wishlist is empty.
-            </EmptyState>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 relative">
-              {items.map(item => (
-                <ItemCard
-                  key={item.id}
-                  item={presentPublicWishlistItem(item)}
-                  variant="wishlist"
-                  capabilities={capabilities}
-                />
-              ))}
-            </div>
-          )}
-          {hasMore && nextCursor ? (
-            <div className="mt-4 flex justify-center">
-              <Button type="button" variant="secondary" onClick={() => void loadMore()} disabled={loadingMore}>
-                {loadingMore ? "Loading…" : "Load more"}
-              </Button>
-            </div>
-          ) : null}
-        </div>
-      </main>
+        </main>
       </div>
     </PublicTheme>
   )

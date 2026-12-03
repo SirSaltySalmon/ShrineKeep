@@ -3,7 +3,7 @@
 import { useDraggable, useDroppable } from "@dnd-kit/core"
 import { CSS } from "@dnd-kit/utilities"
 import { useCallback } from "react"
-import { Box } from "@/lib/types"
+import type { Box } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { BOX_DRAG_ID_PREFIX, BOX_DROP_ID_PREFIX, shouldCueBoxDrop } from "@/lib/dashboard-drop-targets"
 import { Selectable } from "@/components/selectable"

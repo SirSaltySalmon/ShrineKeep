@@ -3,13 +3,7 @@
 import { useState } from "react"
 import { Skeleton } from "boneyard-js/react"
 import { Loader2 } from "lucide-react"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useBoxStats } from "@/lib/hooks/use-box-stats"
 import { BoxStatsSummary, BoxStatsCharts } from "@/components/box-stats-content"
 import { DateRangeFilter } from "@/components/date-range-filter"
@@ -39,20 +33,13 @@ export default function BoxStatsDialog({
 }: BoxStatsDialogProps) {
   const [fromDate, setFromDate] = useState("")
   const [toDate, setToDate] = useState("")
-  const {
-    currentValue,
-    totalAcquisition,
-    profit,
-    valueChartData,
-    acquisitionChartData,
-    loading,
-    isRefreshing,
-  } = useBoxStats(boxId, {
-    enabled: open && previewData == null,
-    ownerId,
-    fromDate: fromDate || undefined,
-    toDate: toDate || undefined,
-  })
+  const { currentValue, totalAcquisition, profit, valueChartData, acquisitionChartData, loading, isRefreshing } =
+    useBoxStats(boxId, {
+      enabled: open && previewData == null,
+      ownerId,
+      fromDate: fromDate || undefined,
+      toDate: toDate || undefined,
+    })
 
   const scopeLabel = boxId === "root" ? "Root" : "Box"
   const currentValueDisplay = previewData?.currentValue ?? currentValue
@@ -82,11 +69,8 @@ export default function BoxStatsDialog({
         }}
       />
       {isRefreshingDisplay && (
-        <p
-          className="flex items-center gap-2 text-fluid-xs text-muted-foreground min-h-[1.25rem]"
-          aria-live="polite"
-        >
-          <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden />
+        <p className="text-fluid-xs flex min-h-[1.25rem] items-center gap-2 text-muted-foreground" aria-live="polite">
+          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden />
           Updating…
         </p>
       )}
@@ -103,7 +87,7 @@ export default function BoxStatsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto min-w-0">
+      <DialogContent className="max-h-[90vh] min-w-0 max-w-2xl overflow-y-auto">
         <DialogHeader className="min-w-0">
           <DialogTitle title={`${scopeLabel}: ${boxName}`}>
             {scopeLabel}: {boxName}

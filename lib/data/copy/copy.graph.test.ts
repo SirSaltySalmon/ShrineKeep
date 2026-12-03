@@ -23,7 +23,13 @@ vi.setConfig({ testTimeout: 60_000, hookTimeout: 120_000 })
 function chain(depth: number, level = 1): BoxSpec {
   return {
     name: `Deep ${level}`,
-    items: [{ name: `Deep item ${level}`, current_value: level, values: [{ value: level, recorded_at: "2026-03-01T00:00:00Z" }] }],
+    items: [
+      {
+        name: `Deep item ${level}`,
+        current_value: level,
+        values: [{ value: level, recorded_at: "2026-03-01T00:00:00Z" }],
+      },
+    ],
     children: level < depth ? [chain(depth, level + 1)] : [],
   }
 }
@@ -40,7 +46,10 @@ beforeAll(async () => {
   owner = world.owner.id
   client = world.owner.supabase
   seeded = await seedCollection(world, owner, {
-    tags: [{ name: "Rare", color: "red" }, { name: "Mint", color: "green" }],
+    tags: [
+      { name: "Rare", color: "red" },
+      { name: "Mint", color: "green" },
+    ],
     boxes: [
       {
         name: "Shelf",
@@ -97,7 +106,9 @@ beforeAll(async () => {
   )
   foreign = await seedCollection(world, world.users[1].id, {
     tags: [{ name: "Theirs" }],
-    boxes: [{ name: "Their box", items: [{ name: "Their item", current_value: 2 }], children: [{ name: "Their child" }] }],
+    boxes: [
+      { name: "Their box", items: [{ name: "Their item", current_value: 2 }], children: [{ name: "Their child" }] },
+    ],
   })
   await world.syncGraph()
 })
@@ -155,12 +166,19 @@ describe("expandItemRefsToCreateInputs parity", () => {
     ["collection root", () => ({ boxId: null, isWishlist: false })],
     ["collection box", () => ({ boxId: seeded.boxIds["Vault"], isWishlist: false })],
     ["wishlist box", () => ({ boxId: seeded.boxIds["Binder"], isWishlist: true })],
-    ["dashboard box keeping kinds", () => ({ boxId: seeded.boxIds["Vault"], isWishlist: false, preserveItemKindsInBox: true })],
+    [
+      "dashboard box keeping kinds",
+      () => ({ boxId: seeded.boxIds["Vault"], isWishlist: false, preserveItemKindsInBox: true }),
+    ],
   ]
   for (const [label, target] of targets) {
     it(`matches for a ${label} target`, async () => {
-      const ids = ["Card A", "Wish on shelf", "Loose item", "Card B", "Loose wish", "Card A"].map((name) => seeded.itemIds[name])
-      const result = (await expectParity(() => expandItemRefsToCreateInputs(client, owner, ids, target()))) as { ok: unknown[] }
+      const ids = ["Card A", "Wish on shelf", "Loose item", "Card B", "Loose wish", "Card A"].map(
+        (name) => seeded.itemIds[name]
+      )
+      const result = (await expectParity(() => expandItemRefsToCreateInputs(client, owner, ids, target()))) as {
+        ok: unknown[]
+      }
       expect(result.ok).toHaveLength(5)
     })
   }
@@ -183,7 +201,9 @@ describe("expandItemRefsToCreateInputs parity", () => {
       })
     )
     expect(theirs).toMatchObject({ error: "Some source items could not be found" })
-    await expectParity(() => expandItemRefsToCreateInputs(client, owner, [randomUUID()], { boxId: null, isWishlist: false }))
+    await expectParity(() =>
+      expandItemRefsToCreateInputs(client, owner, [randomUUID()], { boxId: null, isWishlist: false })
+    )
     const malformed = await expectParity(() =>
       expandItemRefsToCreateInputs(client, owner, ["not-a-uuid"], { boxId: null, isWishlist: false })
     )
@@ -235,22 +255,32 @@ describe("expandBoxRefsToTrees parity", () => {
 
 describe("countCollectionItemsInBoxSubtrees parity", () => {
   it("counts collection items only, across several and deep roots", async () => {
-    expect(await expectParity(() => countCollectionItemsInBoxSubtrees(client, owner, [seeded.boxIds["Shelf"]]))).toEqual({
+    expect(
+      await expectParity(() => countCollectionItemsInBoxSubtrees(client, owner, [seeded.boxIds["Shelf"]]))
+    ).toEqual({
       ok: 4,
     })
     expect(
       await expectParity(() =>
-        countCollectionItemsInBoxSubtrees(client, owner, [seeded.boxIds["Shelf"], seeded.boxIds["Binder"], seeded.boxIds["Deep 1"]])
+        countCollectionItemsInBoxSubtrees(client, owner, [
+          seeded.boxIds["Shelf"],
+          seeded.boxIds["Binder"],
+          seeded.boxIds["Deep 1"],
+        ])
       )
     ).toEqual({ ok: 13 })
-    expect(await expectParity(() => countCollectionItemsInBoxSubtrees(client, owner, [seeded.boxIds["Empty pocket"]]))).toEqual({
+    expect(
+      await expectParity(() => countCollectionItemsInBoxSubtrees(client, owner, [seeded.boxIds["Empty pocket"]]))
+    ).toEqual({
       ok: 0,
     })
   })
 
   it("counts nothing under another user's box or an unknown id, and rejects a malformed id", async () => {
     expect(
-      await expectParity(() => countCollectionItemsInBoxSubtrees(client, owner, [foreign.boxIds["Their box"], randomUUID()]))
+      await expectParity(() =>
+        countCollectionItemsInBoxSubtrees(client, owner, [foreign.boxIds["Their box"], randomUUID()])
+      )
     ).toEqual({ ok: 0 })
     expect(await expectParity(() => countCollectionItemsInBoxSubtrees(client, owner, ["bad-id"]))).toMatchObject({
       code: "22P02",
@@ -276,7 +306,9 @@ describe("ensureDemoTagIds parity", () => {
         await tagWorld.pg.query("INSERT INTO public.tags (user_id, name, color) VALUES ($1, 'Rare', 'blue')", [user.id])
       }
       await tagWorld.syncGraph()
-      const [before] = await readRows("MATCH (u:User {id: $id}) RETURN toString(u.sharing_revision) AS r", { id: graphUser.id })
+      const [before] = await readRows("MATCH (u:User {id: $id}) RETURN toString(u.sharing_revision) AS r", {
+        id: graphUser.id,
+      })
 
       vi.stubEnv("DATA_BACKEND", "supabase")
       const fromSql = await ensureDemoTagIds(sqlUser.supabase as never, sqlUser.id)
@@ -288,9 +320,13 @@ describe("ensureDemoTagIds parity", () => {
       expect(Array.from(fromGraph.keys())).toEqual(Array.from(fromSql.keys()))
       expect(Array.from(fromGraph.keys())).toEqual(DEMO_TAG_SPECS.map((spec) => spec.name))
       expect(Array.from(again.entries())).toEqual(Array.from(fromGraph.entries()))
-      const sqlTags = await tagWorld.pg.query("SELECT name, color FROM public.tags WHERE user_id = $1 ORDER BY name", [sqlUser.id])
+      const sqlTags = await tagWorld.pg.query("SELECT name, color FROM public.tags WHERE user_id = $1 ORDER BY name", [
+        sqlUser.id,
+      ])
       expect(await graphTags(graphUser.id)).toEqual(sqlTags.rows)
-      const [after] = await readRows("MATCH (u:User {id: $id}) RETURN toString(u.sharing_revision) AS r", { id: graphUser.id })
+      const [after] = await readRows("MATCH (u:User {id: $id}) RETURN toString(u.sharing_revision) AS r", {
+        id: graphUser.id,
+      })
       expect(BigInt(after.r as string)).toBe(BigInt(before.r as string) + BigInt(1))
     } finally {
       await tagWorld.cleanup()

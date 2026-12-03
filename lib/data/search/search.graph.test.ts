@@ -66,7 +66,13 @@ describe("search slice: neo4j matches supabase", () => {
         {
           name: "Cards",
           items: [
-            { name: "Pikachu", description: "yellow mouse", current_value: 12.5, tags: ["Rare", "Graded", "Shiny"], photos: 3 },
+            {
+              name: "Pikachu",
+              description: "yellow mouse",
+              current_value: 12.5,
+              tags: ["Rare", "Graded", "Shiny"],
+              photos: 3,
+            },
             { name: "Charizard", description: "fire dragon", acquisition_date: "2024-02-03", acquisition_price: 40 },
             { name: "50% off promo_card", description: "literal wildcards" },
             { name: "Pik*chu star", description: "an asterisk" },
@@ -76,7 +82,13 @@ describe("search slice: neo4j matches supabase", () => {
             { name: "Onyx", description: "black stone" },
             { name: "Yoyo", description: "string toy" },
             { name: "Notebook", description: "line one\nline two" },
-            { name: "Mewtwo wish", description: "Pikachu evolution, wanted", is_wishlist: true, tags: ["Rare"], photos: 1 },
+            {
+              name: "Mewtwo wish",
+              description: "Pikachu evolution, wanted",
+              is_wishlist: true,
+              tags: ["Rare"],
+              photos: 1,
+            },
           ],
           children: [
             {
@@ -96,7 +108,12 @@ describe("search slice: neo4j matches supabase", () => {
     })
     await seedCollection(world, world.users[1].id, {
       tags: [{ name: "Theirs" }],
-      boxes: [{ name: "Stranger Box", items: [{ name: "Stranger Pikachu", description: "gold", tags: ["Theirs"], photos: 1 }] }],
+      boxes: [
+        {
+          name: "Stranger Box",
+          items: [{ name: "Stranger Pikachu", description: "gold", tags: ["Theirs"], photos: 1 }],
+        },
+      ],
       rootItems: [{ name: "Stranger Ring" }, { name: "Stranger wish", is_wishlist: true }],
     })
     await world.syncGraph()

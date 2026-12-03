@@ -121,7 +121,10 @@ async function main() {
   if (target !== "env") pointGraphAtLocalStack()
   const users = argument("users")
   if (!users) throw new Error("Pass --users <id>,<id>")
-  const pool = new pg.Pool({ connectionString: argument("pg") ?? process.env.GRAPH_IMPORT_PG_URL ?? LOCAL_STACK.pgUrl, max: 2 })
+  const pool = new pg.Pool({
+    connectionString: argument("pg") ?? process.env.GRAPH_IMPORT_PG_URL ?? LOCAL_STACK.pgUrl,
+    max: 2,
+  })
   try {
     const result = await syncAccountFlags(pool, users.split(","))
     console.log(

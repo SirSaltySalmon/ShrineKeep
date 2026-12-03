@@ -143,6 +143,4 @@ export function createIdbPersistStore(getFactory: () => IDBFactory | null | unde
 }
 
 /** The browser's store. Without IndexedDB (server render, tests, blocked storage) it does nothing. */
-export const dashboardPersistStore = createIdbPersistStore(() =>
-  typeof indexedDB === "undefined" ? null : indexedDB
-)
+export const dashboardPersistStore = createIdbPersistStore(() => (typeof indexedDB === "undefined" ? null : indexedDB))

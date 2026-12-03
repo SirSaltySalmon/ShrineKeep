@@ -52,7 +52,9 @@ describe("GET /api/health", () => {
   })
 
   it("answers degraded when the graph is down, still without detail", async () => {
-    readRows.mockRejectedValue(Object.assign(new Error("connection refused to secret-host"), { code: "ServiceUnavailable" }))
+    readRows.mockRejectedValue(
+      Object.assign(new Error("connection refused to secret-host"), { code: "ServiceUnavailable" })
+    )
     const response = await GET(request())
     expect(response.status).toBe(503)
     const body = await response.json()
@@ -61,7 +63,9 @@ describe("GET /api/health", () => {
   })
 
   it("gives the detail only with the bearer secret, and never an error message", async () => {
-    readRows.mockRejectedValue(Object.assign(new Error("connection refused to secret-host"), { code: "ServiceUnavailable" }))
+    readRows.mockRejectedValue(
+      Object.assign(new Error("connection refused to secret-host"), { code: "ServiceUnavailable" })
+    )
 
     const wrong = await (await GET(request("Bearer wrong"))).json()
     expect(wrong).toEqual({ status: "degraded" })
@@ -81,7 +85,11 @@ describe("GET /api/health", () => {
     const response = await GET(request(`Bearer ${SECRET}`))
     expect(response.status).toBe(503)
     const body = await response.json()
-    expect(body.checks.schema).toMatchObject({ state: "down", error: "schema_incomplete", missing: ["photo_storage_path"] })
+    expect(body.checks.schema).toMatchObject({
+      state: "down",
+      error: "schema_incomplete",
+      missing: ["photo_storage_path"],
+    })
   })
 
   it("is degraded when Postgres fails", async () => {
