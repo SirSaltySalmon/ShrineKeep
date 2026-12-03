@@ -18,18 +18,6 @@
 
 ## Judge sandbox
 
-### Drain sandbox storage via Vercel cron
-
-**What:** Add `vercel.json` daily GET cron to `/api/judge/sweep` authenticated with `Authorization: Bearer CRON_SECRET`, draining the purge queue (storage then drop the queued user id).
-
-**Why:** This PR Auth-deletes expired sandbox users and queues their ids so enter stays fast. Without a scheduled drain, `item-photos/{userId}/` orphans and queue rows sit until a later enter, which still does not walk storage.
-
-**Context:** Hobby cron is once per day in UTC, ~10s timeout. Sweep must batch and time-budget recursive `deleteUserStorage` lists. Reuse `lib/moderation/delete-user-storage.ts`. Do not Auth-delete in the cron without a queue row; the id is already gone from `public.users`. Start at `app/api/judge/sweep/route.ts` once that route exists.
-
-**Effort:** S
-**Priority:** P1
-**Depends on:** Purge queue table and enter-path enqueue from the judge sandbox PR.
-
 ### Gate or unpublish /judge after the hackathon
 
 **What:** Put `/judge` behind a staff-issued token or unpublish the route so production is not a permanent Turnstile-only account factory.
@@ -41,17 +29,5 @@
 **Effort:** S
 **Priority:** P2
 **Depends on:** Judge sandbox PR shipped.
-
-### Add DESIGN.md via design-consultation
-
-**What:** Run `/design-consultation` and write a DESIGN.md (type, color, density, component vocabulary).
-
-**Why:** This repo has no design system file. UI reviews calibrate against login cards and ad hoc banners. Future features will keep inventing chrome.
-
-**Context:** Coach and `/judge` should keep using existing Card, Dialog, Button, and `WebMcpStatusPanel`. DESIGN.md is for the product, not a blocker for this PR.
-
-**Effort:** M
-**Priority:** P3
-**Depends on:** None.
 
 ---

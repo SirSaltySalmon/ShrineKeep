@@ -2,10 +2,14 @@
 
 This guide will walk you through setting up ShrineKeep from scratch.
 
-## Step 1: Install Dependencies
+## Step 1: Install Node 22 and Dependencies
+
+The project builds and runs CI on Node 22. With [nvm](https://github.com/nvm-sh/nvm) (macOS, Linux) or [nvm-windows](https://github.com/coreybutler/nvm-windows):
 
 ```bash
-npm install
+nvm install 22
+nvm use 22
+npm ci
 ```
 
 ## Step 2: Set Up Supabase
@@ -29,8 +33,9 @@ npm install
 2. Click **New Query**
 3. Open the file `supabase/schema.sql` from this project
 4. Copy the entire contents and paste into the SQL Editor
-5. Click **Run** (or press Ctrl+Enter)
+5. Click **Run** (Ctrl+Enter, or Cmd+Enter on macOS)
 6. You should see "Success. No rows returned"
+7. Apply the migrations in `supabase/migrations/`, then `supabase/indexes.sql`. With the [Supabase CLI](https://supabase.com/docs/guides/cli) linked to your project, `supabase db push` applies the migrations. The order the tests use is the file list in `supabase/tests/run-native.ps1`.
 
 ### Create Storage Bucket
 
@@ -143,7 +148,47 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 2. Enter a name, email, and password
 3. Or sign up with Google (if you configured OAuth in Supabase)
 
-## Step 8: Cloud Deployment (Optional)
+## Step 8: Neo4j Data Backend (Optional)
+
+By default all domain data lives in Supabase Postgres (`DATA_BACKEND=supabase`). To serve boxes, items, tags, value history, social and sharing data from Neo4j instead, set in `.env.local`:
+
+```
+DATA_BACKEND=neo4j
+NEXT_PUBLIC_DATA_BACKEND=neo4j
+NEO4J_URI=neo4j+s://your-instance.databases.neo4j.io
+NEO4J_USERNAME=neo4j
+NEO4J_PASSWORD=your-neo4j-password
+```
+
+Set both backend variables to the same value. `NEXT_PUBLIC_DATA_BACKEND` is baked in at build time, so restart `npm run dev` (or rebuild) after changing it. Auth, storage and billing stay on Supabase in either mode. The graph starts empty: filling it from Postgres, and the order of steps for a real switch, are in `docs/neo4j-cutover.md`. How the modes differ is in `docs/architecture.md`.
+
+### Local stack for graph tests
+
+The graph integration tests run against Docker, not against your Supabase project or Neo4j instance. With Docker running:
+
+```bash
+npm run bench:up        # Postgres 17, PostgREST, Neo4j (bench/docker-compose.yml)
+npm run bench:schema    # schema + migrations into the local Postgres
+npm run graph:schema    # Neo4j constraints and indexes
+npm run test:graph
+npm run bench:down
+```
+
+See `docs/testing.md` for ports and details.
+
+## Step 9: Quality Checks
+
+```bash
+npm run check        # the gate to run before pushing
+npm run lint
+npm run typecheck
+npm run test         # unit and route tests
+npm run test:e2e     # Playwright, against a running app
+```
+
+The refactor is adding `npm run format` and `npm run format:check` (Prettier) and extending `npm run check` to run format check, lint, typecheck and unit tests (see `docs/refactor-backlog.md`). The SQL tests (`npm run test:db:native`) are Windows-only today; see `docs/testing.md`.
+
+## Step 10: Cloud Deployment (Optional)
 
 If you want to access your site from the internet, you can use cloud deployment services. One such is below.
 
@@ -160,10 +205,10 @@ If you want to access your site from the internet, you can use cloud deployment 
 
 ### "Storage bucket not found" error
 - Make sure you created the `item-photos` bucket in Supabase Storage
-- Make sure it's set to **Public**
+- Make sure it's set to **Private** (see Create Storage Bucket above)
 
 ### Database errors
-- Make sure you ran the `schema.sql` script in Supabase SQL Editor
+- Make sure you ran the `schema.sql` script and the migrations (see Set Up Database Schema)
 - Check that all tables were created (go to **Table Editor** in Supabase)
 
 ### Error saving wishlist item
@@ -186,9 +231,8 @@ If you want to access your site from the internet, you can use cloud deployment 
 - In Supabase go to **Authentication** > **Providers**, turn **Google** **ON**, and add your Google OAuth Client ID and Client secret (see **Enable Google Sign-In** above)
 
 ### Settings not saving
-- Make sure you ran the `migration_add_user_settings.sql` script if upgrading
 - Ensure the `user_settings` table exists in your database
-- For **Personal → AI widget and tutorial**, run `supabase/migrations/20260906192956_add_ai_widget_preferences.sql` before deploying the UI. It adds the account-wide widget visibility preference (visible by default) and a tutorial restart timestamp. Existing completion flags are preserved. Application status and verification steps are recorded in `docs/ai-widget-preferences.md`.
+- For **Personal → AI widget and tutorial**, apply `supabase/migrations/20260906192956_add_ai_widget_preferences.sql` before deploying the UI. It adds the account-wide widget visibility preference (visible by default) and a tutorial restart timestamp. Existing completion flags are preserved.
 
 ### Public wishlist link not working
 - Ensure `user_settings` table exists and has RLS policies enabled

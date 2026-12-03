@@ -63,6 +63,11 @@ The in-app look is user-themed: use named tokens (`bg-background`, `hsl(var(--va
 Do not deviate without explicit user approval.
 In QA mode, flag any code that doesn't match `docs/DESIGN.md`.
 
+## Coding standards
+Read `docs/coding-standards.md` before writing or changing code; it sets the layers, route shape, client patterns, types, naming and test rules.
+In code review, check the diff against `docs/code-smells.md` and name the smell by its entry instead of re-arguing it.
+`docs/architecture.md` describes how the code is laid out today; `docs/testing.md` lists the test suites and how to run them.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 # This is NOT the Next.js you know
