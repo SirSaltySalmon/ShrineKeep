@@ -9,14 +9,22 @@ import { sortTagsByColorThenName, getTagChipStyle } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { useConfirm } from "@/components/ui/confirm-dialog"
+import { toastError } from "@/components/ui/toaster"
 import { createTag as createTagCall, deleteTag as deleteTagCall, loadTags, updateTag } from "@/lib/data/tags/client"
-import { MAX_TAGS_PER_USER } from "@/lib/data/tags/types"
+import { DUPLICATE_TAG_MESSAGE, MAX_TAGS_PER_USER, type TagCallResult } from "@/lib/data/tags/types"
 import { useCollectionInvalidation } from "@/lib/dashboard/invalidate"
+
+/** A failed tag call as a toast; the duplicate-name constraint (23505) gets a plain sentence. */
+function toastTagError(error: NonNullable<TagCallResult<unknown>["error"]>) {
+  toastError(error.code === "23505" ? DUPLICATE_TAG_MESSAGE : error.message)
+}
 
 export default function TagSettings() {
   const supabase = createSupabaseClient()
   // A tag is shown on every card that carries it: an edit or delete reaches the dashboard's cache.
   const { invalidateAll: invalidateCollectionCaches } = useCollectionInvalidation()
+  const { confirm, dialog: confirmDialog } = useConfirm()
   const [tags, setTags] = useState<Tag[]>([])
   const [loading, setLoading] = useState(true)
   const [userId, setUserId] = useState<string | null>(null)
@@ -56,8 +64,7 @@ export default function TagSettings() {
     if (!name) return
     const { error } = await updateTag(supabase, userId, editingId, { name, color: editColor })
     if (error) {
-      if (error.code === "23505") alert("A tag with this name already exists.")
-      else alert(error.message)
+      toastTagError(error)
       return
     }
     setTags((prev) => prev.map((t) => (t.id === editingId ? { ...t, name, color: editColor } : t)))
@@ -71,10 +78,15 @@ export default function TagSettings() {
 
   const deleteTag = async (tag: Tag) => {
     if (!userId) return
-    if (!window.confirm(`Delete tag "${tag.name}"? It will be removed from all items.`)) return
+    const confirmed = await confirm({
+      title: `Delete tag "${tag.name}"?`,
+      description: "It will be removed from all items.",
+      destructive: true,
+    })
+    if (!confirmed) return
     const { error } = await deleteTagCall(supabase, userId, tag.id)
     if (error) {
-      alert(error.message)
+      toastTagError(error)
       return
     }
     setTags((prev) => prev.filter((t) => t.id !== tag.id))
@@ -85,13 +97,12 @@ export default function TagSettings() {
     const name = newName.trim()
     if (!name || !userId) return
     if (tags.length >= MAX_TAGS_PER_USER) {
-      alert(`Maximum ${MAX_TAGS_PER_USER} tags. Delete some to create more.`)
+      toastError(`Maximum ${MAX_TAGS_PER_USER} tags. Delete some to create more.`)
       return
     }
     const { data, error } = await createTagCall(supabase, userId, name, newColor)
     if (error) {
-      if (error.code === "23505") alert("A tag with this name already exists.")
-      else alert(error.message)
+      toastTagError(error)
       return
     }
     void invalidateCollectionCaches()
@@ -233,6 +244,7 @@ export default function TagSettings() {
           Create new tag
         </Button>
       )}
+      {confirmDialog}
     </div>
   )
 }
